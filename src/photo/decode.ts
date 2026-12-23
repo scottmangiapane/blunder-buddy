@@ -1,4 +1,5 @@
 import { EMPTY, problemWith, type Setup } from '../core/position';
+import type { Box } from './geometry';
 import { squareName } from '../core/squares';
 
 /** The recognizer's classes, in order. */
@@ -6,10 +7,22 @@ const CLASSES = ['', 'bb', 'bk', 'bn', 'bp', 'bq', 'br', 'wb', 'wk', 'wn', 'wp',
 /** Below this, a square is marked for checking. */
 const SURE = 0.8;
 
+/** How many pieces to offer for a square. */
+const OFFERED = 4;
+
+export interface SquareReading {
+  /** What could be here, likeliest first. '' is empty. */
+  guesses: string[];
+  /** Where it is in the photo. */
+  box: Box;
+}
+
 export interface Reading {
   setup: Setup;
   /** Squares worth checking, least certain first. */
   unsure: string[];
+  /** By square name. */
+  squares: Record<string, SquareReading>;
   /** Whether the photo was taken from Black's side. */
   flipped: boolean;
 }
@@ -26,10 +39,11 @@ function softmax(scores: ArrayLike<number>, from: number): number[] {
  * Turns scores for the 64 squares, as seen in the photo, into a position. Uses the rules of chess to
  * settle doubts: one king each, no pawns on the end rows, and no more than 8 pawns or 16 pieces.
  */
-export function decode(scores: ArrayLike<number>, topLeftLight: boolean): Reading {
+export function decode(scores: ArrayLike<number>, topLeftLight: boolean, boxes: Box[]): Reading {
   const odds = Array.from({ length: 64 }, (_, i) => softmax(scores, i * CLASSES.length));
   // A dark top left square means the photo was taken from the side of the board.
-  const turned = topLeftLight ? odds : odds.map((_, i) => odds[(7 - (i % 8)) * 8 + (i >> 3)]);
+  const inPhoto = (i: number) => (topLeftLight ? i : (7 - (i % 8)) * 8 + (i >> 3));
+  const turned = odds.map((_, i) => odds[inPhoto(i)]);
 
   const allowed = turned.map((o, i) => o.map((v, c) => ((i < 8 || i > 55) && CLASSES[c][1] === 'p' ? 0 : v)));
   const choice = allowed.map((o) => o.indexOf(Math.max(...o)));
@@ -69,8 +83,12 @@ export function decode(scores: ArrayLike<number>, topLeftLight: boolean): Readin
     .sort((a, b) => a.sure - b.sure)
     .map(({ square }) => square);
 
+  const squares = Object.fromEntries(allowed.map((o, i): [string, SquareReading] => {
+    const ranked = CLASSES.map((_, c) => c).filter((c) => o[c] > 0).sort((a, b) => o[b] - o[a]);
+    return [nameOf(i), { guesses: ranked.slice(0, OFFERED).map((c) => CLASSES[c]), box: boxes[inPhoto(i)] }];
+  }));
   const setup: Setup = { ...EMPTY, pieces };
   // A photo can't show whose turn it is, unless someone is in check.
   const blackToMove = problemWith(setup) !== null && problemWith({ ...setup, turn: 'b' }) === null;
-  return { setup: blackToMove ? { ...setup, turn: 'b' } : setup, unsure, flipped };
+  return { setup: blackToMove ? { ...setup, turn: 'b' } : setup, unsure, squares, flipped };
 }

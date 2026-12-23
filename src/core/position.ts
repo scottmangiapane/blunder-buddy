@@ -137,13 +137,15 @@ export function relocate(setup: Setup, from: string, to: string | null): Setup {
   return to ? place(lifted, to, piece) : lifted;
 }
 
+/** Where a square goes when the board is turned a quarter clockwise. */
+export function rotateSquare(square: string): string {
+  const [col, row] = colRow(square);
+  return squareName(7 - row, col);
+}
+
 /** Turns the whole board a quarter clockwise, for one that was read from the wrong side. */
 export function rotate(setup: Setup): Setup {
-  const turned = (square: string) => {
-    const [col, row] = colRow(square);
-    return squareName(7 - row, col);
-  };
-  const pieces = Object.fromEntries(Object.entries(setup.pieces).map(([square, piece]) => [turned(square), piece]));
+  const pieces = Object.fromEntries(Object.entries(setup.pieces).map(([square, piece]) => [rotateSquare(square), piece]));
   return { ...setup, pieces, castling: '', enPassant: '-' };
 }
 

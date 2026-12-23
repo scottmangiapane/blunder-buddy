@@ -1,9 +1,20 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { pvToSan } from '../core/pgn';
-import type { Evaluation, GameMove, MoveReview } from '../core/types';
+import { betterMove } from '../core/variation';
+import type { Evaluation, GameMove, Line, MoveReview } from '../core/types';
 import { formatScore } from '../core/winrate';
 import { color, LABELS } from '../theme';
+
+function EngineLine({ lead, fen, line }: { lead: string; fen: string; line: Line }) {
+  const [first, ...rest] = useMemo(() => pvToSan(fen, line.pv), [fen, line]);
+  return (
+    <Text style={styles.detail} numberOfLines={2}>
+      {lead} <Text style={styles.strong}>{first}</Text> {rest.join(' ')}
+      {'  '}({formatScore(line)})
+    </Text>
+  );
+}
 
 interface Props {
   move?: GameMove;
@@ -16,10 +27,6 @@ interface Props {
 
 /** What the engine thought of the move on the board, and what it would have played. */
 export function MoveCard({ move, review, before, opening, trying }: Props) {
-  // In the game, show the better move. When trying one, show the reply to it.
-  const top = (trying ? trying.after : before)?.lines[0];
-  const fen = trying ? move?.after : move?.before;
-  const line = useMemo(() => (fen && top ? pvToSan(fen, top.pv) : []), [fen, top]);
   if (!move) {
     return (
       <View style={styles.card}>
@@ -31,7 +38,9 @@ export function MoveCard({ move, review, before, opening, trying }: Props) {
     );
   }
   const info = review && LABELS[review.label];
-  const lead = trying ? 'Best reply' : before?.lines[0]?.pv[0] === move.uci ? 'Expected line' : 'Best was';
+  const better = betterMove(move, before);
+  const expected = trying || better ? undefined : before?.lines[0];
+  const reply = trying?.after?.lines[0];
   const pending = trying?.failed ? 'couldn’t be analyzed' : 'is being analyzed…';
   return (
     <View style={styles.card}>
@@ -39,12 +48,9 @@ export function MoveCard({ move, review, before, opening, trying }: Props) {
         {move.san} <Text style={{ color: info?.color ?? color.dim }}>{info?.phrase ?? pending}</Text>
       </Text>
       {trying && <Text style={styles.detail} numberOfLines={2}>You’re trying {trying.line}</Text>}
-      {review && top && (
-        <Text style={styles.detail} numberOfLines={2}>
-          {lead} <Text style={styles.strong}>{line[0]}</Text> {line.slice(1).join(' ')}
-          {'  '}({formatScore(top)})
-        </Text>
-      )}
+      {review && better && <EngineLine lead="Best was" fen={move.before} line={better} />}
+      {review && expected && <EngineLine lead="Expected line" fen={move.before} line={expected} />}
+      {review && reply && <EngineLine lead="Best reply" fen={move.after} line={reply} />}
     </View>
   );
 }

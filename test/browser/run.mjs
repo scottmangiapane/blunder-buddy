@@ -186,8 +186,14 @@ await Promise.all([
     await chooser.accept([path.join(import.meta.dirname, 'board.jpg')]);
     await see('The grid should line up');
     await press('Read the pieces');
-    await see('Compare this with your photo');
+    await see('see it up close');
     assert.match(page.url(), /#fen=r1bq1rk1\/pppp1ppp\/2n5\/2bBP3\/7P\/5N2\/PB4P1\/RN1Q1K1R_/);
+    const box = await (await page.waitForSelector('[aria-label="Position editor"]')).boundingBox();
+    const [x, y] = square('b2');
+    await page.touchscreen.tap(box.x + x * box.width, box.y + ((y * 8 + 1.2) / 10.4) * box.height);
+    await page.waitForSelector('[aria-label="What’s on b2?"] [aria-label="White bishop"][aria-pressed=true]');
+    await (await page.waitForSelector('[aria-label="What’s on b2?"] [role=button]:not([aria-pressed=true])')).click();
+    await page.waitForFunction(() => !document.querySelector('[aria-label="What’s on b2?"]'));
   }),
 ]);
 await browser.close();

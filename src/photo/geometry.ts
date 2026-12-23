@@ -66,7 +66,7 @@ function upward(m: Matrix, width: number, height: number): number[] {
 
 export const CROP = 112;
 
-interface Box {
+export interface Box {
   x: number;
   y: number;
   size: number;

@@ -3,7 +3,7 @@ import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } 
 import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { parseUci, SIDE } from '../core/squares';
 import type { Color, Evaluation, Game } from '../core/types';
-import { formatLine, isKeyMoment, jump, legalMoves, makeMove, play, START, step } from '../core/variation';
+import { betterMove, formatLine, isKeyMoment, jump, legalMoves, makeMove, play, START, step } from '../core/variation';
 import { useReview } from '../state/useReview';
 import { useVariation } from '../state/useVariation';
 import { color } from '../theme';
@@ -17,9 +17,6 @@ import { MoveControls } from '../components/MoveControls';
 import { MOVE_ROW_HEIGHT, MoveList } from '../components/MoveList';
 import { RetryError } from '../components/RetryError';
 import { Summary } from '../components/Summary';
-
-/** Moves whose better alternative is worth an arrow. */
-const SHOW_BEST = ['good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
 interface Props {
   game: Game;
@@ -61,11 +58,9 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const fen = move ? move.after : game.startFen;
   const legal = useMemo(() => legalMoves(fen), [fen]);
 
-  // While trying moves the arrow is the reply to expect; in the game it's what was better.
-  const best = (trying ? trying.after : before)?.lines[0]?.pv[0];
-  const arrow = best && moveReview && (trying || SHOW_BEST.includes(moveReview.label))
-    ? parseUci(best)
-    : undefined;
+  // While trying moves the arrow is the reply to expect; in the game it's what was better, if anything.
+  const best = trying ? trying.after?.lines[0] : move && betterMove(move, before);
+  const arrow = best && moveReview ? parseUci(best.pv[0]) : undefined;
 
   const player = (side: Color) => {
     const { headers } = game;

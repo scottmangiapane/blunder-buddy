@@ -71,6 +71,7 @@ export class UciEngine implements Engine {
     const moves = position.moves.length ? ` moves ${position.moves.join(' ')}` : '';
     return this.request<Evaluation>(
       [
+        ...(limits.fresh ? ['ucinewgame'] : []),
         `setoption name MultiPV value ${limits.multiPv}`,
         `position fen ${position.startFen}${moves}`,
         `go nodes ${limits.nodes}`,

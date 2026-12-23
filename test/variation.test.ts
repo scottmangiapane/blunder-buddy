@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseGame } from '../src/core/pgn';
-import { endOf, formatLine, jump, legalMoves, makeMove, play, START, step, walk, type Nav } from '../src/core/variation';
+import { START_FEN } from '../src/core/position';
+import { betterMove, endOf, formatLine, jump, legalMoves, makeMove, play, START, step, walk, type Nav } from '../src/core/variation';
 
 const game = parseGame('1. e4 e5 2. Nf3 Nc6');
 const fenAt = (nav: Nav) => (nav.at ? nav.line[nav.at - 1].after : nav.ply ? game.moves[nav.ply - 1].after : game.startFen);
@@ -51,4 +52,12 @@ describe('trying moves', () => {
     expect(endOf(parseGame('1. f3 e5 2. g4 Qh4#').moves[3].after)).toBe('checkmate');
     expect(endOf('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')).toBe('draw');
   });
+});
+
+it('names the better move, unless this was it', () => {
+  const move = makeMove(START_FEN, 1, 'e2', 'e4')!;
+  const best = (uci: string) => ({ score: { type: 'cp' as const, value: 0 }, win: 0.5, depth: 1, lines: [{ score: { type: 'cp' as const, value: 0 }, win: 0.5, pv: [uci] }] });
+  expect(betterMove(move, best('d2d4'))?.pv).toEqual(['d2d4']);
+  expect(betterMove(move, best('e2e4'))).toBeUndefined();
+  expect(betterMove(move)).toBeUndefined();
 });

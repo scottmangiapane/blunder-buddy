@@ -1,5 +1,5 @@
 import { decode, type Reading } from './decode';
-import { type Corners, CROP, cropPieces, isBoardShaped, type Pixels } from './geometry';
+import { type Corners, CROP, cropPieces, isBoardShaped, pieceBoxes, type Pixels } from './geometry';
 import { runModel } from './models';
 import { boardFit, settleCorners, toGray } from './snap';
 
@@ -53,5 +53,5 @@ export async function readPieces(photo: Pixels, corners: Corners): Promise<Readi
     { data: pixels, dims: [64, 4, CROP, CROP] },
     { data: shapes, dims: [64, 3] },
   ]);
-  return decode(scores, topLeftLight);
+  return decode(scores, topLeftLight, pieceBoxes(corners, photo.width, photo.height));
 }

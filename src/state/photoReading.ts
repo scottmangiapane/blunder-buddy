@@ -3,8 +3,9 @@ import type { Reading } from '../photo/decode';
 export interface PhotoReading extends Reading {
   /** The photo, to compare with. */
   uri: string;
-  /** Width over height. */
-  shape: number;
+  /** The size that squares are measured in, which isn't the photo's own. */
+  width: number;
+  height: number;
 }
 
 /** Too big for a link, so it's handed to the position editor here. Lost on reload, which is fine. */

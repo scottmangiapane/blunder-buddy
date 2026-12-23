@@ -1,10 +1,11 @@
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { pvToSan } from '../core/pgn';
 import { positionLink } from '../core/position';
 import { otherSide, parseUci, SIDE, turnOf } from '../core/squares';
 import type { Game } from '../core/types';
-import { endOf, legalMoves, makeMove, play, START, walk } from '../core/variation';
+import { betterMove, endOf, legalMoves, makeMove, play, START, walk } from '../core/variation';
 import { useVariation } from '../state/useVariation';
 import { color, LABELS } from '../theme';
 import { Board } from '../components/Board';
@@ -23,7 +24,7 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
   const [nav, setNav] = useState(START);
   const [flipped, setFlipped] = useState(turnOf(startFen) === 'b');
   const game = useMemo<Game>(() => ({ pgn: '', headers: {}, startFen, moves: [] }), [startFen]);
-  const { evaluation, searching, reviews, error, retry } = useVariation(game, nav, { deep: true, active: focused });
+  const { evaluation, before, searching, reviews, error, retry } = useVariation(game, nav, { deep: true, active: focused });
 
   const { at, line } = nav;
   const move = line[at - 1];
@@ -44,6 +45,7 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
     if (made) setNav((n) => play(n, game, made, !dragged));
   };
 
+  const better = move && review && betterMove(move, before);
   const best = evaluation?.lines[0]?.pv[0];
   const info = review && LABELS[review.label];
   const turn = end === 'checkmate'
@@ -93,7 +95,7 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
         <Text style={styles.title}>
           {move ? <>{move.san} <Text style={{ color: info?.color ?? color.dim }}>{info?.phrase ?? (error ? '' : 'is being analyzed…')}</Text></> : turn}
         </Text>
-        <Text style={styles.detail}>{move ? turn : end ? 'There’s nothing to analyze here.' : 'Move either side’s pieces to try ideas.'}</Text>
+        <Text style={styles.detail}>{move ? `${better ? `Best was ${pvToSan(move.before, better.pv, 1)[0]}. ` : ''}${turn}` : end ? 'There’s nothing to analyze here.' : 'Move either side’s pieces to try ideas.'}</Text>
       </View>
       {error ? (
         <RetryError message={error} onRetry={retry} />

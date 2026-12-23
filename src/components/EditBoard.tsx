@@ -4,6 +4,8 @@ import { place, relocate, type Setup } from '../core/position';
 import { color } from '../theme';
 import { Piece, Squares } from './Board';
 import { point, squareAt } from './boardGeometry';
+import type { PhotoReading } from '../state/photoReading';
+import { Guesses, GUESSES } from './Guesses';
 import { ControlIcon } from './icons';
 import { isDrag, TouchSurface } from './TouchSurface';
 
@@ -32,14 +34,18 @@ interface Props {
   flipped: boolean;
   /** Squares to mark as worth checking. */
   marked?: string[];
+  /** Makes a tap on a square show what else could be there, instead of picking up its piece. */
+  reading?: PhotoReading | null;
   onChange: (setup: Setup) => void;
+  /** A guess was chosen, which can be the piece that's already there. */
+  onSettle?: (square: string, setup: Setup) => void;
 }
 
 /**
  * Pieces can be dragged from the trays, around the board and off it. Or tap one in a tray, then tap
  * squares to place it.
  */
-export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props) {
+export function EditBoard({ setup, size, flipped, marked = [], reading, onChange, onSettle }: Props) {
   const cell = size / 8;
   const top = cell + GAP;
   const bottom = top + size + GAP;
@@ -76,6 +82,8 @@ export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props
       setBrush(held.brush === brush ? null : held.brush);
     } else if (brush) {
       onChange(place(setup, from, brush === 'erase' || setup.pieces[from] === brush ? null : brush));
+    } else if (reading) {
+      setPicked(from === picked ? null : from);
     } else if (picked) {
       setPicked(null);
       onChange(relocate(setup, picked, from));
@@ -91,6 +99,14 @@ export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props
       return { key: square, x: p.x, y: p.y + top };
     }),
   ];
+
+  const asking = reading && picked && !held?.moved ? picked : null;
+  const spot = asking ? point(asking, cell, flipped) : { x: 0, y: 0 };
+  // Below the square, or above it on the lower half of the board.
+  const guessesAt = {
+    left: Math.min(size - GUESSES.width, Math.max(0, spot.x + cell / 2 - GUESSES.width / 2)),
+    top: top + (spot.y < size / 2 ? spot.y + cell + 4 : spot.y - GUESSES.height - 4),
+  };
 
   return (
     <View style={{ width: size, height: editHeight(size) }} role="group" aria-label="Position editor">
@@ -135,6 +151,19 @@ export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props
         onDrop={onDrop}
         onCancel={() => setHeld(null)}
       />
+      {asking && (
+        <View style={[styles.guesses, guessesAt]}>
+          <Guesses
+            square={asking}
+            current={setup.pieces[asking] ?? ''}
+            reading={reading!}
+            onChoose={(piece) => {
+              setPicked(null);
+              onSettle?.(asking, place(setup, asking, piece || null));
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -142,6 +171,7 @@ export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props
 const styles = StyleSheet.create({
   // Light enough for the black pieces to show.
   tray: { position: 'absolute', borderRadius: 6, backgroundColor: color.boardDark },
+  guesses: { position: 'absolute', zIndex: 7 },
   item: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   mark: { position: 'absolute', zIndex: 3, borderWidth: 3, borderColor: color.danger, backgroundColor: 'rgba(255, 143, 135, 0.3)' },
 });

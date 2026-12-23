@@ -72,7 +72,7 @@ export function usePhotoReader() {
     try {
       const reading = await readPieces(photo.pixels, corners);
       const link = positionLink('setup', toFen(reading.setup));
-      handOver(link, { ...reading, uri: photo.uri, shape: photo.pixels.width / photo.pixels.height });
+      handOver(link, { ...reading, uri: photo.uri, width: photo.pixels.width, height: photo.pixels.height });
       return link;
     } catch (e) {
       setError(messageOf(e, 'That photo couldn’t be read.'));

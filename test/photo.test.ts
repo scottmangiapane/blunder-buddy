@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { problemWith, START_FEN, toFen } from '../src/core/position';
-import { decode } from '../src/photo/decode';
+import { decode as decodeWith } from '../src/photo/decode';
 import { type Corners, homography, pieceBoxes, type Pixels, project } from '../src/photo/geometry';
 import { boardFit, settleCorners, snapCorners, toGray } from '../src/photo/snap';
 
@@ -9,6 +9,8 @@ const CLASSES = '.bknpqrBKNPQR';
 const scoresFor = (rows: string[], sure = 8) =>
   rows.flatMap((row) => [...row].flatMap((piece) => [...CLASSES].map((c) => (c === piece ? sure : 0))));
 const START = ['rnbqkbnr', 'pppppppp', '........', '........', '........', '........', 'PPPPPPPP', 'RNBQKBNR'];
+const BOXES = Array.from({ length: 64 }, (_, i) => ({ x: i, y: 0, size: 1, shape: [0, 0, 1] as [number, number, number] }));
+const decode = (scores: number[], light: boolean) => decodeWith(scores, light, BOXES);
 const placement = (scores: number[], light = true) => toFen(decode(scores, light).setup).split(' ')[0];
 
 describe('turning scores into a position', () => {
@@ -33,6 +35,20 @@ describe('turning scores into a position', () => {
   it('never puts pawns on the end rows, or too many on the board', () => {
     const { setup } = decode(scoresFor(['k..p....', 'pppppppp', 'pppp....', '........', '........', '........', '........', 'K..P....']), true);
     expect(problemWith(setup)).toBeNull();
+  });
+  it('offers other pieces for each square, and knows where it is in the photo', () => {
+    const scores = scoresFor(START);
+    scores[0 * 13 + CLASSES.indexOf('q')] = 6; // a8 could be a queen
+    scores[0 * 13 + CLASSES.indexOf('p')] = 7; // but never a pawn
+    const { squares } = decode(scores, true);
+    expect(squares.a8.guesses.slice(0, 2)).toEqual(['br', 'bq']);
+    expect(squares.a8.guesses).not.toContain('bp');
+    expect(squares.e4.guesses[0]).toBe('');
+    expect([squares.a8.box.x, squares.h1.box.x]).toEqual([0, 63]);
+    // From the side, a8 is in another corner of the photo.
+    const fromSide = START.map((_, i) => START.map((r) => r[7 - i]).join(''));
+    const side = decode(scoresFor(fromSide), false).squares;
+    expect(side.h8).toMatchObject({ guesses: expect.arrayContaining(['br']), box: { x: 0 } });
   });
   it('marks doubtful squares, and gives the turn to whoever is in check', () => {
     const rows = ['....k...', '........', '........', '........', '....R...', '........', '........', '....K...'];

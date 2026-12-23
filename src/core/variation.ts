@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import type { Game, GameMove, Label, MoveReview } from './types';
+import type { Evaluation, Game, GameMove, Label, Line, MoveReview } from './types';
 
 export interface LegalMove {
   from: string;
@@ -95,4 +95,10 @@ export function play(nav: Nav, game: Game, move: GameMove, animate: boolean): Na
   if (!nav.at && game.moves[nav.ply]?.uci === move.uci) return { ...nav, ply: nav.ply + 1, slide };
   if (nav.line[nav.at]?.uci === move.uci) return { ...nav, at: nav.at + 1, slide };
   return { ...nav, line: [...nav.line.slice(0, nav.at), move], at: nav.at + 1, slide };
+}
+
+/** The engine's choice instead of this move, or undefined if it was this move or isn't known. */
+export function betterMove(move: GameMove, before?: Evaluation): Line | undefined {
+  const top = before?.lines[0];
+  return top && top.pv[0] !== move.uci ? top : undefined;
 }

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Evaluation } from '../src/core/types';
+import { REVIEW_LIMITS } from '../src/engine/analyzeGame';
 import { UciEngine } from '../src/engine/uci';
 
 it('reports each finished depth, and stops early with the best so far', async () => {
@@ -28,4 +29,25 @@ it('reports each finished depth, and stops early with the best so far', async ()
   expect(updates.map((u) => u.depth)).toEqual([1, 2]);
   expect(result).toMatchObject({ depth: 2, score: { value: 20 } });
   expect(result.lines).toHaveLength(2);
+});
+
+it('forgets earlier searches only when asked to', async () => {
+  const sent: string[] = [];
+  let say: (line: string) => void = () => {};
+  const engine = new UciEngine((onLine) => {
+    say = onLine;
+    return {
+      close() {},
+      send(command) {
+        sent.push(command.split(' ')[0]);
+        if (command === 'uci') queueMicrotask(() => say('uciok'));
+        if (command.startsWith('go')) queueMicrotask(() => ['info depth 1 multipv 1 score cp 5 pv e2e4', 'bestmove e2e4'].forEach(say));
+      },
+    };
+  });
+  const position = { startFen: 'x', moves: [], turn: 'w' as const };
+  await engine.analyze(position, { nodes: 9, multiPv: 1 });
+  expect(sent).not.toContain('ucinewgame');
+  await engine.analyze(position, REVIEW_LIMITS);
+  expect(sent.slice(-4)).toEqual(['ucinewgame', 'setoption', 'position', 'go']);
 });

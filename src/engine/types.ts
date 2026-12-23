@@ -10,6 +10,8 @@ export interface Position {
 export interface Limits {
   nodes: number;
   multiPv: number;
+  /** Forget earlier searches first, so that the same position always gets the same result. */
+  fresh?: boolean;
 }
 
 /** The seam between the app and whatever runs Stockfish: WASM, native, or later a server. */

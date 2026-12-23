@@ -4,8 +4,8 @@ import type { Evaluation, Game } from '../core/types';
 import { endEval } from '../core/winrate';
 import type { Engine, Limits } from './types';
 
-export const REVIEW_LIMITS: Limits = { nodes: 250_000, multiPv: 2 };
-export const DEEP_LIMITS: Limits = { nodes: 2_000_000, multiPv: 2 };
+export const REVIEW_LIMITS: Limits = { nodes: 250_000, multiPv: 2, fresh: true };
+export const DEEP_LIMITS: Limits = { nodes: 2_000_000, multiPv: 2, fresh: true };
 
 /**
  * Evaluates every position not already in `known`, sharing them out between the engines, then
