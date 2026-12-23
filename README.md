@@ -58,7 +58,6 @@ text is a PGN, a FEN or anything containing a chess.com game link, such as the a
 
 chess.com's public API only lists games by player, so the site tries the players named in the link or text,
 then the ones seen most in games opened on this device, and otherwise asks for a username.
-The first version of the shortcut used `/import?v=1#pgn=`, which still works.
 
 To rebuild it:
 
@@ -69,7 +68,7 @@ To rebuild it:
 4. **Open URLs**: the Text.
 
 An iCloud link is a snapshot, so after editing the shortcut, share it again and update
-`src/app/iphone.tsx`. Installed copies never update, so the `/import` URL has to keep working.
+`src/app/iphone.tsx`. Installed copies never update, so changing the `/import` URL breaks them.
 
 ## License
 

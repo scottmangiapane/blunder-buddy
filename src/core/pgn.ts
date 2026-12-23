@@ -67,10 +67,10 @@ export function parseGame(text: string): Game {
 
 /**
  * Reads `#game=<percent-encoded text>`, where the text is a PGN or a chess.com share message.
- * `#pgn=` is the first shortcut's name for it. The value is always last, so it may contain anything.
+ * The value is always last, so it may contain anything.
  */
 export function sharedFromHash(hash: string): string | null {
-  const match = hash.match(/^#(?:game|pgn)=([\s\S]*)$/);
+  const match = hash.match(/^#game=([\s\S]*)$/);
   if (!match) return null;
   const raw = match[1];
   try {

@@ -20,7 +20,6 @@ interface Failure {
 
 /**
  * Where the iOS Shortcut lands: /import#game=<percent-encoded PGN, FEN, or text with a chess.com game link>.
- * Installed shortcuts never update, so this and the first version, /import?v=1#pgn=, have to keep working.
  * The fragment is never sent to the host.
  */
 export default function Import() {

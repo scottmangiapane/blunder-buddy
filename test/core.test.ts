@@ -55,9 +55,9 @@ describe('pgn', () => {
     expect(() => parseGame('[White "a"]\n\n*')).toThrow();
   });
   it('round-trips through the share URL', () => {
-    expect(sharedFromHash(`#pgn=${encodeURIComponent(CHESSCOM)}`)).toBe(CHESSCOM);
-    expect(sharedFromHash('#pgn=1. e4 {100%}')).toBe('1. e4 {100%}');
-    expect(sharedFromHash('#pgn=Bb5+')).toBe('Bb5+');
+    expect(sharedFromHash(`#game=${encodeURIComponent(CHESSCOM)}`)).toBe(CHESSCOM);
+    expect(sharedFromHash('#game=1. e4 {100%}')).toBe('1. e4 {100%}');
+    expect(sharedFromHash('#game=Bb5+')).toBe('Bb5+');
     expect(sharedFromHash(`#game=${encodeURIComponent('a\nhttps://x.com/?pgn=1#chess')}`)).toBe('a\nhttps://x.com/?pgn=1#chess');
     expect(sharedFromHash('')).toBeNull();
   });

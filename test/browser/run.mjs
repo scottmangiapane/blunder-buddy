@@ -105,7 +105,7 @@ await Promise.all([
     await press('Edit position');
     await see('Set up a position');
   }),
-  check('opens what the first iPhone shortcut sends', `/import?v=1#pgn=${encodeURIComponent(MATE)}`, async ({ page }) => {
+  check('opens a PGN from the iPhone shortcut', `/import#game=${encodeURIComponent(MATE)}`, async ({ page }) => {
     await analyzed(page);
     assert.match(page.url(), /\/review$/);
   }),
