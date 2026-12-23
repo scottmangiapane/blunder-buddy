@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import type { Evaluation, MoveReview } from '../core/types';
+import { isKeyMoment } from '../core/variation';
 import { color, LABELS } from '../theme';
 
 const HEIGHT = 72;
-const MARKED = ['brilliant', 'great', 'mistake', 'miss', 'blunder'];
 
 interface Props {
   evals: (Evaluation | undefined)[];
@@ -48,7 +48,7 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
             <Line x1={0} x2={width} y1={HEIGHT / 2} y2={HEIGHT / 2} stroke="#7b8793" strokeWidth={1} />
             <Line x1={x(ply)} x2={x(ply)} y1={0} y2={HEIGHT} stroke={color.accent} strokeWidth={2} />
             {moves.map((m, i) =>
-              m && MARKED.includes(m.label) ? (
+              m && isKeyMoment(m) ? (
                 <Circle key={i} cx={x(i + 1)} cy={Math.max(4, Math.min(HEIGHT - 4, y(evals[i + 1]!.win)))}
                   r={4} fill={LABELS[m.label].color} stroke={color.bg} strokeWidth={1} />
               ) : null,

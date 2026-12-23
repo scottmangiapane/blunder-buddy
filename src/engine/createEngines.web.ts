@@ -8,9 +8,9 @@ const ENGINE_URL = `${process.env.EXPO_BASE_URL ?? ''}/engine/stockfish-19-lite-
  * Several single-threaded engines rather than one multi-threaded one: positions are independent,
  * and this needs no SharedArrayBuffer, so the site works on any static host.
  */
-export function createEngines(): Engine[] {
+export function createEngines(max = 4): Engine[] {
   const cores = navigator.hardwareConcurrency || 2;
-  const count = Math.max(1, Math.min(4, cores - 1));
+  const count = Math.max(1, Math.min(max, cores - 1));
   return Array.from({ length: count }, () =>
     new UciEngine((onLine, onError) => {
       const worker = new Worker(ENGINE_URL);
