@@ -32,13 +32,17 @@ again with 8x the nodes.
 
 ## iPhone shortcut
 
-`https://scottmangiapane.github.io/blunder-buddy/import?v=1#pgn=<percent-encoded PGN>` opens a game. In the Shortcuts app:
+`/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
+`https://scottmangiapane.github.io/blunder-buddy/import?v=1#pgn=<percent-encoded PGN>`. To rebuild it:
 
-1. New shortcut, and turn on **Show in Share Sheet**, accepting **Text**.
+1. **Receive** Text from the Share Sheet. If there's no input: Get Clipboard.
 2. **URL Encode** the Shortcut Input.
-3. **Open URLs**: `https://scottmangiapane.github.io/blunder-buddy/import?v=1#pgn=` followed by the encoded text.
+3. **Text**: `https://scottmangiapane.github.io/blunder-buddy/import?v=1#pgn=` followed by the URL
+   Encoded Text.
+4. **Open URLs**: the Text.
 
-Installed copies never update, so this URL has to keep working.
+An iCloud link is a snapshot, so after editing the shortcut, share it again and update
+`src/app/iphone.tsx`. Installed copies never update, so the `/import` URL has to keep working.
 
 ## License
 

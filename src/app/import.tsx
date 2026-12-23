@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Page } from '../components/Page';
 import { PgnForm } from '../components/PgnForm';
+import { Title } from '../components/Title';
 import { pgnFromHash } from '../core/pgn';
 import { openGame } from '../state/currentGame';
 
@@ -31,9 +32,16 @@ export default function Import() {
     return () => globalThis.removeEventListener?.('hashchange', onHash);
   }, []);
 
-  if (!failed) return <Page title="Opening game…" intro="One moment." />;
+  if (!failed) {
+    return (
+      <Page title="Opening game…" intro="One moment.">
+        <Title title="Blunder Buddy" />
+      </Page>
+    );
+  }
   return (
     <Page title="Couldn’t open that game" intro="You can paste the PGN here instead.">
+      <Title title="Blunder Buddy" />
       <PgnForm key={failed.text} initialText={failed.text} initialError={failed.error} />
     </Page>
   );
