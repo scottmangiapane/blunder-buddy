@@ -21,12 +21,6 @@ export default function Home() {
       <Title title={TITLE} />
       <PgnForm />
       <Link
-        href="/setup"
-        style={{ alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' }}
-      >
-        Set up a position
-      </Link>
-      <Link
         href="/iphone"
         style={{ alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' }}
       >
