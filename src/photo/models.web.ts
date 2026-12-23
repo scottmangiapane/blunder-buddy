@@ -37,6 +37,12 @@ export function runModel(model: ModelName, inputs: Input[]): Promise<Float32Arra
   });
 }
 
+/** Starts downloading the models before they're needed. */
+export function preloadModels() {
+  worker ??= start();
+  worker.postMessage({ preload: true });
+}
+
 /** Frees the memory. The next run starts it again. */
 export function closeModels() {
   worker?.terminate();

@@ -1,4 +1,4 @@
-import { type Corners, homography, type Pixels, type Point, project } from './geometry';
+import { type Corners, homography, type Pixels, project } from './geometry';
 
 interface Gray {
   width: number;
@@ -30,12 +30,16 @@ export function toGray({ width, height, data }: Pixels): Gray {
   return { width, height, data: from };
 }
 
-function brightness({ width, height, data }: Gray, [px, py]: Point): number {
-  const x = Math.min(width - 1.001, Math.max(0, px));
-  const y = Math.min(height - 1.001, Math.max(0, py));
-  const [x0, y0] = [Math.floor(x), Math.floor(y)];
+/** The photo's brightness at a board position. Runs millions of times, so it avoids making arrays. */
+function brightness({ width, height, data }: Gray, m: number[], u: number, v: number): number {
+  const w = m[6] * u + m[7] * v + m[8];
+  const x = Math.min(width - 1.001, Math.max(0, (m[0] * u + m[1] * v + m[2]) / w));
+  const y = Math.min(height - 1.001, Math.max(0, (m[3] * u + m[4] * v + m[5]) / w));
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
   const at = y0 * width + x0;
-  const [fx, fy] = [x - x0, y - y0];
+  const fx = x - x0;
+  const fy = y - y0;
   return (
     (data[at] * (1 - fx) + data[at + 1] * fx) * (1 - fy) + (data[at + width] * (1 - fx) + data[at + width + 1] * fx) * fy
   );
@@ -56,8 +60,8 @@ export function boardFit(gray: Gray, corners: Corners, reach = 0.12, edges = EDG
   const m = homography(corners);
   let sum = 0;
   for (const { line, along, sign } of edges) {
-    const across = brightness(gray, project(m, line + reach, along)) - brightness(gray, project(m, line - reach, along));
-    const down = brightness(gray, project(m, along, line + reach)) - brightness(gray, project(m, along, line - reach));
+    const across = brightness(gray, m, line + reach, along) - brightness(gray, m, line - reach, along);
+    const down = brightness(gray, m, along, line + reach) - brightness(gray, m, along, line - reach);
     sum += sign * (Math.tanh(across / 25) + Math.tanh(down / 25));
   }
   return sum / (edges.length * 2);
@@ -90,17 +94,31 @@ export function snapCorners(gray: Gray, rough: Corners, passes = FINE, edges = E
   return corners;
 }
 
-/** Snaps the finder's guess. It can be a square out, so nearby grids are tried too. */
+/** The same grid, moved by whole squares and grown on every side. */
+function shift(corners: Corners, dx: number, dy: number, grow = 0): Corners {
+  const m = homography(corners);
+  const [x0, y0, x1, y1] = [dx - grow, dy - grow, 8 + dx + grow, 8 + dy + grow];
+  return [project(m, x0, y0), project(m, x1, y0), project(m, x1, y1), project(m, x0, y1)];
+}
+
+const NEARBY = [0, -1, 1].flatMap((dx) => [0, -1, 1].map((dy) => [dx, dy]));
+/** A grid that fits this well is lined up with the squares, though it can still be a square out. */
+const LINED_UP = 0.7;
+
+/** Snaps the finder's guess, which can be a square out. */
 export function settleCorners(gray: Gray, guess: Corners): { corners: Corners; fit: number } {
-  const m = homography(guess);
-  const starts = [0, -1, 1].flatMap((dx) =>
-    [0, -1, 1].flatMap((dy) =>
-      [0, -0.5, 0.5].map((grow): Corners => {
-        const [x0, y0, x1, y1] = [dx - grow, dy - grow, 8 + dx + grow, 8 + dy + grow];
-        return [project(m, x0, y0), project(m, x1, y0), project(m, x1, y1), project(m, x0, y1)];
-      }),
-    ),
-  );
+  const snap = (rough: Corners) => {
+    const corners = snapCorners(gray, rough);
+    return { corners, fit: boardFit(gray, corners) };
+  };
+  const first = snap(guess);
+  if (Math.abs(first.fit) > LINED_UP) {
+    const fits = NEARBY.map(([dx, dy]) => Math.abs(boardFit(gray, shift(first.corners, dx, dy))));
+    const best = fits.indexOf(Math.max(...fits));
+    return best === 0 ? first : snap(shift(first.corners, NEARBY[best][0], NEARBY[best][1]));
+  }
+
+  const starts = NEARBY.flatMap(([dx, dy]) => [0, -0.5, 0.5].map((grow) => shift(guess, dx, dy, grow)));
   const rough = starts.map((start) => {
     const corners = snapCorners(gray, start, COARSE, FEW_EDGES);
     return { corners, fit: Math.abs(boardFit(gray, corners, 0.25)) };
@@ -108,9 +126,6 @@ export function settleCorners(gray: Gray, guess: Corners): { corners: Corners; f
   return rough
     .sort((a, b) => b.fit - a.fit)
     .slice(0, 4)
-    .map(({ corners }) => {
-      const snapped = snapCorners(gray, corners);
-      return { corners: snapped, fit: boardFit(gray, snapped) };
-    })
+    .map(({ corners }) => snap(corners))
     .reduce((a, b) => (Math.abs(b.fit) > Math.abs(a.fit) ? b : a));
 }

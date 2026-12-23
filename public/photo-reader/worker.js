@@ -7,7 +7,14 @@ ort.env.wasm.wasmPaths = new URL('./', self.location.href).href;
 const sessions = {};
 const load = (name) => (sessions[name] ??= ort.InferenceSession.create(`${name}.onnx`, { executionProviders: ['wasm'] }));
 
-self.onmessage = async ({ data: { id, model, inputs } }) => {
+self.onmessage = async ({ data: { id, model, inputs, preload } }) => {
+  if (preload) {
+    for (const name of ['find', 'read']) {
+      // Failing here is fine. It's tried again when the model is needed.
+      await load(name).catch(() => delete sessions[name]);
+    }
+    return;
+  }
   try {
     const session = await load(model);
     const tensors = inputs.map(({ data, dims }) => new ort.Tensor('float32', data, dims));

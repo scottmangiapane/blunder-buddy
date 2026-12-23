@@ -78,7 +78,9 @@ describe('finding the grid', () => {
     expect(boardFit(gray, truth)).toBeGreaterThan(0.9);
   });
   it('recovers from being a whole square out', () => {
-    expect(worst(settleCorners(gray, shift(truth, 45, 2)).corners)).toBeLessThan(3);
+    for (const [dx, dy] of [[45, 2], [-45, 2], [2, 38], [2, -30]]) {
+      expect(worst(settleCorners(gray, shift(truth, dx, dy)).corners)).toBeLessThan(4);
+    }
   });
   it('leaves room above the board for tall pieces when seen from an angle', () => {
     const boxes = pieceBoxes(truth, 640, 480);

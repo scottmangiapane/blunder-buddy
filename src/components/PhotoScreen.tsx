@@ -4,8 +4,8 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fenHash, toFen } from '../core/position';
 import { type Corners, isBoardShaped } from '../photo/geometry';
-import { closeModels } from '../photo/models';
-import { pickPhoto } from '../photo/pickPhoto';
+import { closeModels, preloadModels } from '../photo/models';
+import { hasCamera, pickPhoto } from '../photo/pickPhoto';
 import { findBoard, middle, readPieces } from '../photo/readBoard';
 import { boardFit, snapCorners, toGray } from '../photo/snap';
 import type { Photo } from '../photo/types';
@@ -25,19 +25,23 @@ export function PhotoScreen() {
   /** The latest photo, so that a slow answer about an earlier one is ignored. */
   const current = useRef<Photo | null>(null);
 
-  useEffect(
-    () => () => {
+  // Only known in the browser, not when the page is built.
+  const [camera, setCamera] = useState(false);
+
+  useEffect(() => {
+    setCamera(hasCamera());
+    preloadModels();
+    return () => {
       current.current = null;
       closeModels();
-    },
-    [],
-  );
+    };
+  }, []);
 
-  const choose = async () => {
+  const choose = async (from: 'camera' | 'library') => {
     setError('');
     let picked: Photo | null = null;
     try {
-      picked = await pickPhoto();
+      picked = await pickPhoto(from);
       if (!picked) return;
       current.current = picked;
       setPhoto(picked);
@@ -54,6 +58,12 @@ export function PhotoScreen() {
         setSure(false);
       }
     }
+  };
+
+  const startOver = () => {
+    current.current = null;
+    setPhoto(null);
+    setError('');
   };
 
   const snap = (rough: Corners) => {
@@ -88,7 +98,8 @@ export function PhotoScreen() {
           You can fix any mistakes before analyzing.
         </Text>
         {!!error && <Text role="alert" style={styles.error}>{error}</Text>}
-        <Button title="Take or choose a photo" primary onPress={() => void choose()} />
+        {camera && <Button title="Take a photo" primary onPress={() => void choose('camera')} />}
+        <Button title="Choose a photo" primary={!camera} onPress={() => void choose('library')} />
         <Button title="Set up a position by hand" onPress={() => router.replace('/setup')} />
       </Page>
     );
@@ -117,7 +128,7 @@ export function PhotoScreen() {
         <View style={styles.buttons}>
           {!!error && <Text role="alert" style={styles.error}>{error}</Text>}
           <Button title={busy ? 'Reading the pieces…' : 'Read the pieces'} primary disabled={!corners || busy} onPress={() => void read()} />
-          <Button title="Use another photo" disabled={busy} onPress={() => void choose()} />
+          <Button title="Use another photo" disabled={busy} onPress={startOver} />
         </View>
       </ScrollView>
     </SafeAreaView>

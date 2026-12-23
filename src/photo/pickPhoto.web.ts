@@ -23,12 +23,17 @@ async function open(file: File): Promise<Photo> {
   return { uri, pixels: context.getImageData(0, 0, canvas.width, canvas.height) };
 }
 
-/** On phones this offers the camera as well as the photo library. Null if nothing was chosen. */
-export function pickPhoto(): Promise<Photo | null> {
+/** Phones and tablets. Computers ignore the request for a camera and would show the file picker twice. */
+export const hasCamera = () => window.matchMedia('(pointer: coarse)').matches;
+
+/** Null if nothing was chosen. */
+export function pickPhoto(from: 'camera' | 'library'): Promise<Photo | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
+    // Asked for separately, because some phones only offer the library otherwise.
+    if (from === 'camera') input.setAttribute('capture', 'environment');
     input.style.display = 'none';
     const finish = (result: Promise<Photo> | null) => {
       input.remove();
