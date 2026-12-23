@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { GameReview } from '../core/classify';
 import type { Game, Label } from '../core/types';
 import { color, LABELS } from '../theme';
+import { LabelIcon } from './icons';
 
 export function Summary({ game, review }: { game: Game; review: GameReview }) {
   const count = (side: 'w' | 'b', label: Label) =>
@@ -21,10 +22,8 @@ export function Summary({ game, review }: { game: Game; review: GameReview }) {
       </View>
       {(Object.keys(LABELS) as Label[]).map((label) => (
         <View key={label} style={styles.row}>
-          <Text style={styles.name}>
-            <Text style={{ color: LABELS[label].color, fontWeight: '800' }}>{LABELS[label].glyph}</Text>
-            {'  '}{LABELS[label].name}
-          </Text>
+          <LabelIcon label={label} size={20} />
+          <Text style={[styles.name, { marginLeft: 10 }]}>{LABELS[label].name}</Text>
           <Text style={styles.count}>{count('w', label)}</Text>
           <Text style={styles.count}>{count('b', label)}</Text>
         </View>

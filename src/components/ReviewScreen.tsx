@@ -70,9 +70,9 @@ export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] 
     ? { from: best.slice(0, 2), to: best.slice(2, 4) }
     : undefined;
 
-  const size = 8 * Math.floor(
-    (wide ? Math.min(height - 150, width - 480) : Math.min(width - EVAL_BAR_WIDTH, height - 260, 640)) / 8,
-  );
+  const room = wide ? Math.min(height - 150, width - 480) : Math.min(width - EVAL_BAR_WIDTH, height - 260, 640);
+  // Short windows, like a phone on its side, scroll instead of shrinking the board to nothing.
+  const size = 8 * Math.floor(Math.max(240, room) / 8);
 
   const player = (side: Color) => {
     const { headers } = game;
@@ -127,10 +127,10 @@ export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] 
   const summary = <Summary game={game} review={review} />;
   const controls = (
     <View style={styles.controls}>
-      <Button title="⇅" label="Flip board" onPress={flip} style={styles.control} />
-      <Button title="⇤" label="First move" disabled={ply === 0} onPress={() => goTo(0)} style={styles.control} />
-      <Button title="←" label="Previous move" disabled={ply === 0} onPress={() => goTo((p) => p - 1)} style={styles.control} />
-      <Button title="→" label="Next move" primary disabled={ply === last} onPress={() => goTo((p) => p + 1)}
+      <Button icon="flip" title="Flip board" onPress={flip} style={styles.control} />
+      <Button icon="first" title="First move" disabled={ply === 0} onPress={() => goTo(0)} style={styles.control} />
+      <Button icon="previous" title="Previous move" disabled={ply === 0} onPress={() => goTo((p) => p - 1)} style={styles.control} />
+      <Button icon="next" title="Next move" primary disabled={ply === last} onPress={() => goTo((p) => p + 1)}
         style={{ ...styles.control, flex: 2 }} />
     </View>
   );

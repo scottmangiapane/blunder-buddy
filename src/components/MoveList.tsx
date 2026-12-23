@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GameMove, MoveReview } from '../core/types';
 import { color, LABELS } from '../theme';
+import { LabelIcon } from './icons';
 
 export const MOVE_ROW_HEIGHT = 36;
 
@@ -34,7 +35,7 @@ export function MoveList({ moves, reviews, ply, onSelect }: Props) {
                 style={[styles.move, move.ply === ply && { backgroundColor: color.raised }]}
               >
                 <Text style={styles.san}>{move.san}</Text>
-                {info && <Text style={[styles.glyph, { color: info.color }]}>{info.glyph}</Text>}
+                {label && <LabelIcon label={label} size={18} />}
               </Pressable>
             );
           })}
@@ -52,5 +53,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer',
   },
   san: { color: color.text, fontSize: 15, fontWeight: '500' },
-  glyph: { fontSize: 15, fontWeight: '800' },
 });

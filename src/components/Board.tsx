@@ -3,6 +3,7 @@ import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import type { Label } from '../core/types';
 import { color, LABELS } from '../theme';
+import { LabelIcon } from './icons';
 import { PIECES } from './pieces';
 
 export interface Slide {
@@ -141,14 +142,10 @@ export function Board({ fen, size, flipped, lastMove, slide, arrow, badge }: Pro
               top: Math.max(0, badgeAt.y - badgeSize * 0.35),
               width: badgeSize,
               height: badgeSize,
-              borderRadius: badgeSize / 2,
-              backgroundColor: LABELS[badge.label].color,
             },
           ]}
         >
-          <Text style={[styles.badgeText, { fontSize: badgeSize * 0.55, lineHeight: badgeSize }]}>
-            {LABELS[badge.label].glyph}
-          </Text>
+          <LabelIcon label={badge.label} size={badgeSize} />
         </View>
       )}
     </View>
@@ -159,6 +156,5 @@ const styles = StyleSheet.create({
   abs: { position: 'absolute' },
   rank: { position: 'absolute', top: 1, left: 2, fontWeight: '600' },
   file: { position: 'absolute', bottom: 0, right: 3, fontWeight: '600' },
-  badge: { position: 'absolute', zIndex: 4, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#10151a', fontWeight: '800', textAlign: 'center' },
+  badge: { position: 'absolute', zIndex: 4 },
 });

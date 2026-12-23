@@ -15,15 +15,15 @@ export const color = {
   highlight: 'rgba(233, 180, 76, 0.5)',
 };
 
-export const LABELS: Record<Label, { name: string; phrase: string; glyph: string; color: string }> = {
-  brilliant: { name: 'Brilliant', phrase: 'is brilliant', glyph: '!!', color: '#2bb8ad' },
-  great: { name: 'Great', phrase: 'is a great move', glyph: '!', color: '#6a9be0' },
-  best: { name: 'Best', phrase: 'is the best move', glyph: '★', color: '#79b84f' },
-  excellent: { name: 'Excellent', phrase: 'is excellent', glyph: '✓', color: '#93c069' },
-  good: { name: 'Good', phrase: 'is good', glyph: '·', color: '#9fb48f' },
-  book: { name: 'Book', phrase: 'is a book move', glyph: '≡', color: '#bd9a78' },
-  inaccuracy: { name: 'Inaccuracy', phrase: 'is an inaccuracy', glyph: '?!', color: '#efc043' },
-  mistake: { name: 'Mistake', phrase: 'is a mistake', glyph: '?', color: '#ee9544' },
-  miss: { name: 'Miss', phrase: 'misses a chance', glyph: '×', color: '#ec7f79' },
-  blunder: { name: 'Blunder', phrase: 'is a blunder', glyph: '??', color: '#e4524a' },
+export const LABELS: Record<Label, { name: string; phrase: string; color: string }> = {
+  brilliant: { name: 'Brilliant', phrase: 'is brilliant', color: '#2bb8ad' },
+  great: { name: 'Great', phrase: 'is a great move', color: '#6a9be0' },
+  best: { name: 'Best', phrase: 'is the best move', color: '#79b84f' },
+  excellent: { name: 'Excellent', phrase: 'is excellent', color: '#93c069' },
+  good: { name: 'Good', phrase: 'is good', color: '#9fb48f' },
+  book: { name: 'Book', phrase: 'is a book move', color: '#bd9a78' },
+  inaccuracy: { name: 'Inaccuracy', phrase: 'is an inaccuracy', color: '#efc043' },
+  mistake: { name: 'Mistake', phrase: 'is a mistake', color: '#ee9544' },
+  miss: { name: 'Miss', phrase: 'misses a chance', color: '#ec7f79' },
+  blunder: { name: 'Blunder', phrase: 'is a blunder', color: '#e4524a' },
 };

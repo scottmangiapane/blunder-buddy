@@ -1,20 +1,22 @@
 import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { color } from '../theme';
+import { ControlIcon, type ControlIconName } from './icons';
 
 interface Props {
+  /** Shown as text, or read out when there is an icon. */
   title: string;
-  label?: string;
+  icon?: ControlIconName;
   onPress: () => void;
   primary?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
 }
 
-export function Button({ title, label, onPress, primary, disabled, style }: Props) {
+export function Button({ title, icon, onPress, primary, disabled, style }: Props) {
   return (
     <Pressable
       role="button"
-      aria-label={label ?? title}
+      aria-label={title}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -24,7 +26,11 @@ export function Button({ title, label, onPress, primary, disabled, style }: Prop
         style,
       ]}
     >
-      <Text style={[styles.text, primary && { color: color.onAccent }]}>{title}</Text>
+      {icon ? (
+        <ControlIcon name={icon} color={primary ? color.onAccent : color.text} />
+      ) : (
+        <Text style={[styles.text, primary && { color: color.onAccent }]}>{title}</Text>
+      )}
     </Pressable>
   );
 }
