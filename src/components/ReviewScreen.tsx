@@ -51,9 +51,10 @@ export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] 
     return () => window.removeEventListener('keydown', onKey);
   }, [goTo, stepBy, last]);
 
-  const wide = width >= 900;
+  // Side by side needs enough height for the summary and the moves; otherwise everything scrolls.
+  const wide = width >= 900 && height >= 720;
   useEffect(() => {
-    if (wide) moveScroll.current?.scrollTo({ y: Math.max(0, (Math.ceil(ply / 2) - 4) * MOVE_ROW_HEIGHT), animated: true });
+    if (wide) moveScroll.current?.scrollTo({ y: Math.max(0, (Math.ceil(ply / 2) - 2) * MOVE_ROW_HEIGHT), animated: true });
   }, [ply, wide]);
 
   const flip = () => {
@@ -160,7 +161,7 @@ export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] 
   );
   const graph = <EvalGraph evals={evals} moves={review.moves} ply={ply} onSelect={goTo} />;
   const moves = <MoveList moves={game.moves} reviews={review.moves} ply={ply} onSelect={goTo} />;
-  const summary = <Summary game={game} review={review} />;
+  const summary = <Summary game={game} review={review} compact={wide} />;
   const controls = (
     <View style={styles.controls}>
       <Button icon="flip" title="Flip board" onPress={flip} style={styles.control} />
@@ -186,8 +187,8 @@ export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] 
           {status}
           {card}
           {graph}
+          {summary}
           <ScrollView ref={moveScroll} style={{ flex: 1 }}>
-            {ply === 0 && summary}
             {moves}
           </ScrollView>
           {controls}
