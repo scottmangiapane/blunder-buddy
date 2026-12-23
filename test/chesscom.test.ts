@@ -21,7 +21,7 @@ const archives = (player: string, ...months: string[]) => ({ archives: months.ma
 describe('parseShared', () => {
   it('reads the app’s message', () => {
     expect(hasPgn(MESSAGE)).toBe(false);
-    expect(parseShared(MESSAGE)).toEqual({ id: '190000000050', daily: false, players: ['white_1', 'Black-2'] });
+    expect(parseShared(MESSAGE)).toEqual({ id: '190000000050', daily: false, bot: false, players: ['white_1', 'Black-2'] });
   });
   it('reads other link styles', () => {
     expect(parseShared('https://www.chess.com/game/live/190000000050')).toMatchObject({ id: '190000000050', players: [] });
@@ -40,7 +40,7 @@ describe('parseShared', () => {
   it('copes with any wording around the link', () => {
     const link = 'https://www.chess.com/game/live/190000000050';
     for (const text of [link, `Look at this! ${link}.`, `(${link})`, `See https://www.chess.com/app then ${link}\nbye`, `<${link}?move=3>`]) {
-      expect(parseShared(text)).toEqual({ id: '190000000050', daily: false, players: [] });
+      expect(parseShared(text)).toEqual({ id: '190000000050', daily: false, bot: false, players: [] });
     }
     expect(parseShared(`ann (1200) vs. bob (900) ${link}`)?.players).toEqual(['ann', 'bob']);
   });
@@ -115,6 +115,11 @@ describe('fetchSharedPgn', () => {
     const { calls, fetcher } = server(routes);
     await expect(fetchSharedPgn({ ...shared, players: [] }, { known }, fetcher)).rejects.toMatchObject({ remedy: 'player' });
     expect(calls).toHaveLength(8);
+  });
+  it('explains that bot games aren’t shared, without asking for a name', async () => {
+    const shared = parseShared('https://www.chess.com/game/computer/123456789')!;
+    const refuse = () => Promise.reject(new Error('should not be called'));
+    await expect(fetchSharedPgn(shared, {}, refuse)).rejects.toMatchObject({ message: expect.stringMatching(/bots/), remedy: undefined });
   });
   it('stops as soon as chess.com says to slow down', async () => {
     const { calls, fetcher } = server({ '/p1/games/archives': 429, '/p2/games/archives': archives('p2', '2026/12') });

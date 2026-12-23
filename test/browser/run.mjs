@@ -8,6 +8,7 @@ import { launch } from 'puppeteer-core';
 const ROOT = path.join(import.meta.dirname, '../../dist');
 const BASE = '/blunder-buddy';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm' };
+const CHESSCOM = 'https://api.chess.com/pub/player';
 const CHROME =
   process.env.CHROME ??
   ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((file) => fs.existsSync(file));
@@ -27,14 +28,23 @@ const site = `http://127.0.0.1:${server.address().port}${BASE}`;
 const browser = await launch({ executablePath: CHROME, headless: true, args: process.env.CI ? ['--no-sandbox'] : [] });
 
 /** Opens a page in a fresh profile. Anything that goes wrong in it fails the check. */
-async function check(name, route, steps) {
+async function check(name, route, steps, { fake } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   page.setDefaultTimeout(60_000);
   const problems = [];
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && problems.push(`${r.status()} ${r.url()}`));
-  page.on('request', (r) => !/^(blob|data):/.test(r.url()) && !r.url().startsWith(site) && problems.push(`Outside request: ${r.url()}`));
+  page.on('request', (r) => !/^(blob|data):/.test(r.url()) && !r.url().startsWith(site) && !(fake && r.url().startsWith(CHESSCOM)) && problems.push(`Outside request: ${r.url()}`));
+  if (fake) {
+    await page.setRequestInterception(true);
+    page.on('request', (r) => {
+      if (!r.url().startsWith(CHESSCOM)) return r.continue();
+      const body = fake[r.url().slice(CHESSCOM.length)];
+      r.respond({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body ?? {}) });
+      if (!body) problems.push(`Unexpected request: ${r.url()}`);
+    });
+  }
   await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
   const see = (text) => page.waitForFunction((t) => document.body.innerText.includes(t), {}, text);
   const press = async (title) => (await page.waitForSelector(`[role=button][aria-label="${title}"]:not([aria-disabled=true])`)).click();
@@ -60,6 +70,19 @@ async function check(name, route, steps) {
 
 const square = (name) => ['abcdefgh'.indexOf(name[0]), 8 - Number(name[1])].map((n) => (n + 0.5) / 8);
 const MATE = '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0';
+const analyzed = (page) =>
+  page.waitForFunction(() => document.body.innerText.includes('Accuracy') && !document.querySelector('[role=progressbar]'));
+
+/** Stands in for chess.com, so the checks never depend on the real one. */
+const LINK = 'https://www.chess.com/game/live/190000000050';
+const GAMES = {
+  '/bob/games/archives': { archives: [`${CHESSCOM}/bob/games/2026/12`] },
+  '/bob/games/2026/12': {
+    games: [{ url: LINK, rules: 'chess', pgn: `[Site "Chess.com"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
+  },
+};
+/** Black's side is at the bottom when Black's name is the lower one. */
+const topPlayer = (page) => page.evaluate(() => document.body.innerText.match(/Alice|Bob/)[0]);
 
 await Promise.all([
   check('reviews a game, and moves tried from it', '/', async ({ page, see, press, drag }) => {
@@ -81,6 +104,37 @@ await Promise.all([
     await see('Black to move');
     await press('Edit position');
     await see('Set up a position');
+  }),
+  check('opens what the first iPhone shortcut sends', `/import?v=1#pgn=${encodeURIComponent(MATE)}`, async ({ page }) => {
+    await analyzed(page);
+    assert.match(page.url(), /\/review$/);
+  }),
+  check('opens a link from the iPhone shortcut, from the right side', `/import#game=${encodeURIComponent(`Look! ${LINK}?username=bob`)}`, async ({ page, see }) => {
+    await see('Alice');
+    assert.equal(await topPlayer(page), 'Alice');
+  }, { fake: GAMES }),
+  check('asks who played, then remembers the finished review', '/', async ({ page, see, press }) => {
+    await page.type('[aria-label="Game"]', LINK);
+    await press('Review game');
+    await page.type('[aria-label="chess.com username"]', 'bob');
+    await press('Find game');
+    await analyzed(page);
+    const accuracy = () => page.evaluate(() => document.body.innerText.match(/\d+\.\d\s+\d+\.\d/)?.[0]);
+    const before = await accuracy();
+    assert.ok(before);
+    let engines = 0;
+    page.on('request', (r) => (engines += r.url().includes('stockfish')));
+    await page.reload();
+    await see('Accuracy');
+    assert.equal(await accuracy(), before);
+    assert.equal(engines, 0);
+    assert.equal(await topPlayer(page), 'Alice');
+  }, { fake: GAMES }),
+  check('is dark before any JavaScript runs', '/', async ({ page }) => {
+    await page.setJavaScriptEnabled(false);
+    await page.reload();
+    const backgrounds = await page.evaluate(() => [document.documentElement, document.body].map((e) => getComputedStyle(e).backgroundColor));
+    assert.deepEqual(backgrounds, Array(2).fill('rgb(20, 24, 29)'));
   }),
   check('explains checkmate', `/analyze#fen=rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR_w_KQkq_-_1_3`, async ({ see }) => {
     await see('Checkmate. Black wins.');

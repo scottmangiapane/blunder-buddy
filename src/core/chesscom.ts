@@ -20,6 +20,8 @@ export class LookupError extends Error {
 export interface SharedGame {
   id: string;
   daily: boolean;
+  /** Against a bot. The API leaves these out. */
+  bot: boolean;
   /** Only a hint: the wording around the link is chess.com's to change. */
   players: string[];
   /** The one named by the link itself. */
@@ -39,6 +41,7 @@ export function parseShared(text: string): SharedGame | null {
   return {
     id: link[2],
     daily: /daily/i.test(link[1]),
+    bot: /computer/i.test(link[1]),
     players: [...(linkPlayer ? [linkPlayer] : []), ...(names ? [names[1], names[2]] : [])],
     linkPlayer,
   };
@@ -106,6 +109,9 @@ export async function fetchSharedPgn(
   { named, known = [] }: Candidates = {},
   fetcher: Fetch = (url) => fetch(url),
 ): Promise<string> {
+  if (shared.bot) {
+    throw new LookupError('chess.com doesn’t share games against bots. Copy the game’s PGN and paste it here instead.');
+  }
   const said = named ? [named] : shared.players;
   const tried = new Set<string>();
   let saidExists = false;

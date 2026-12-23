@@ -10,6 +10,13 @@ function findStart(text: string): number {
 
 export const hasPgn = (text: string) => findStart(text) >= 0;
 
+/** Blanks out comments and header values, which can mention a result, keeping everything else in place. */
+const blankText = (pgn: string) =>
+  pgn.replace(/\{[^}]*\}|;[^\n]*|"(?:\\.|[^"\\\n])*"/g, (text) => ' '.repeat(text.length));
+
+/** chess.js refuses the escaped quotes that PGN allows in headers. */
+const plainQuotes = (pgn: string) => pgn.replace(/^\[.*\]\s*$/gm, (header) => header.replace(/\\"/g, "'"));
+
 /** Shared text can have a link or message around the PGN, so cut it down to the game. */
 export function extractPgn(text: string): string {
   const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').trim();
@@ -19,7 +26,7 @@ export function extractPgn(text: string): string {
   }
   const body = clean.slice(start);
   // Only the first game, and nothing after its result.
-  const result = body.match(/(?:^|\s)(1-0|0-1|1\/2-1\/2|\*)(?=\s|$)/);
+  const result = blankText(body).match(/(?:^|\s)(1-0|0-1|1\/2-1\/2|\*)(?=\s|$)/);
   return result ? body.slice(0, result.index! + result[0].length) : body;
 }
 
@@ -27,7 +34,7 @@ export function parseGame(text: string): Game {
   const pgn = extractPgn(text);
   const chess = new Chess();
   try {
-    chess.loadPgn(pgn);
+    chess.loadPgn(plainQuotes(pgn));
   } catch {
     throw new PgnError('Couldn’t read that game. The PGN may be incomplete, or a chess variant.');
   }
