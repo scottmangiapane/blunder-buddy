@@ -66,6 +66,8 @@ async function check(name, route, steps, { fake, missing } = {}) {
     console.log('ok  ', name);
   } catch (error) {
     process.exitCode = 1;
+    // Shows on the run's page on GitHub, where the log needs a login.
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::${[error.message, ...problems].join(' | ').replace(/\s+/g, ' ')}`);
     console.log('FAIL', name, '\n', error.message, problems, '\n', await page.evaluate(() => document.body.innerText.slice(0, 500)));
   }
   await context.close();
@@ -76,7 +78,7 @@ const MATE = '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0';
 const analyzed = (page) =>
   page.waitForFunction(() => document.body.innerText.includes('Accuracy') && !document.querySelector('[role=progressbar]'));
 
-/** Stands in for chess.com, so the checks never depend on the real one. */
+/** Stands in for Chess.com, so the checks never depend on the real one. */
 const LINK = 'https://www.chess.com/game/live/190000000050';
 const GAMES = {
   '/bob/games/archives': { archives: [`${CHESSCOM}/bob/games/2026/12`] },
@@ -119,7 +121,7 @@ await Promise.all([
   check('asks who played, then remembers the finished review', '/', async ({ page, see, press }) => {
     await page.type('[aria-label="Game"]', LINK);
     await press('Review game');
-    await page.type('[aria-label="chess.com username"]', 'bob');
+    await page.type('[aria-label="Chess.com username"]', 'bob');
     await press('Find game');
     await analyzed(page);
     const accuracy = () => page.evaluate(() => document.body.innerText.match(/\d+\.\d\s+\d+\.\d/)?.[0]);
@@ -158,6 +160,26 @@ await Promise.all([
       await tab.waitForFunction((n) => document.body.innerText.includes(n), {}, name);
     }
   }),
+  check('goes home by the logo and back, keeping the right game', '/', async ({ page, see, press }) => {
+    const box = () => page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Game"]')].find((e) => e.checkVisibility()));
+    const game = (white) => `[White "${white}"]\n[Black "Rival"]\n\n${MATE}`;
+    const review = async (white) => {
+      await (await box()).type(game(white));
+      await page.evaluate(() => [...document.querySelectorAll('[aria-label="Review game"]')].find((e) => e.checkVisibility()).click());
+      await see(white);
+      await analyzed(page);
+    };
+    await review('First');
+    await page.click('[aria-label="Blunder Buddy home"]');
+    await review('Second');
+    await page.goBack();
+    await box();
+    await page.goBack();
+    await see('First');
+    await page.reload();
+    await see('First');
+    await see('Accuracy');
+  }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
     assert.equal(await page.title(), 'Page not found | Blunder Buddy');
@@ -182,19 +204,19 @@ await Promise.all([
   }),
   check('keeps the board the same way round between pages', '/setup', async ({ page, see, press }) => {
     // The rank numbers run down the left edge, so the first one is the row at the top.
-    const top = () => page.evaluate(() => document.body.innerText.match(/^[18]$/m)[0]);
-    assert.equal(await top(), '8');
+    const topRank = (rank) => page.waitForFunction((r) => document.body.innerText.match(/^[18]$/m)?.[0] === r, {}, rank);
+    await topRank('8');
     await press('Flip');
     await press('Analyze position');
     await see('White to move');
     await see('Best moves');
-    assert.equal(await top(), '1');
+    await topRank('1');
     await page.reload();
     await see('Best moves');
-    assert.equal(await top(), '1');
+    await topRank('1');
     await press('Edit position');
     await see('Set up a position');
-    assert.equal(await top(), '1');
+    await topRank('1');
   }),
   check('reads a photo', '/photo', async ({ page, see, press }) => {
     await page.waitForSelector('[aria-label="Take a photo"]');

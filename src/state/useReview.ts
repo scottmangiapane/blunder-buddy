@@ -6,9 +6,10 @@ import type { Evaluation, Game } from '../core/types';
 import { analyzeGame } from '../engine/analyzeGame';
 import { createEngines } from '../engine/createEngines';
 import type { Engine } from '../engine/types';
-import { saveEvals } from './currentGame';
+import { saveGame } from './currentGame';
 
-export function useReview(game: Game, saved: Evaluation[]) {
+/** `active` is false while another page is on top, when nothing should run. */
+export function useReview(game: Game, saved: Evaluation[], active: boolean) {
   const total = game.moves.length + 1;
   const [evals, setEvals] = useState<(Evaluation | undefined)[]>(() => Array.from({ length: total }, (_, i) => saved[i]));
   const [book, setBook] = useState<OpeningBook | null>(null);
@@ -25,31 +26,34 @@ export function useReview(game: Game, saved: Evaluation[]) {
   }, []);
 
   useEffect(() => {
+    if (!active) return;
+    // Another game may have been opened since, and a reload should show this one.
+    saveGame(game, done ? (evals as Evaluation[]) : undefined);
     if (done) return;
     const results = evals.slice();
-    let active = true;
+    let running = true;
     let engines: Engine[] = [];
     const run = async () => {
       engines = createEngines();
       await analyzeGame(game, engines, results, (i, e) => {
-        if (!active) return;
+        if (!running) return;
         results[i] = e;
         setEvals(results.slice());
       });
-      if (!active) return;
-      saveEvals(game, results as Evaluation[]);
+      if (!running) return;
+      saveGame(game, results as Evaluation[]);
       setDone(true);
     };
     run()
-      .catch((e: unknown) => active && setError(messageOf(e, 'Analysis failed.')))
+      .catch((e: unknown) => running && setError(messageOf(e, 'Analysis failed.')))
       .finally(() => engines.forEach((e) => e.dispose()));
     return () => {
-      active = false;
+      running = false;
       engines.forEach((e) => e.dispose());
     };
     // `evals` and `done` are only read as the starting point.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game, attempt]);
+  }, [game, attempt, active]);
 
   const review = useMemo(() => reviewGame(game, evals, book), [game, evals, book]);
   const retry = () => {

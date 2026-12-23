@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { parseUci, SIDE } from '../core/squares';
@@ -12,6 +12,7 @@ import { BoardLayout, useArrowKeys, useBoardSize } from '../components/BoardLayo
 import { Button } from '../components/Button';
 import { EVAL_BAR_WIDTH, EvalBar } from '../components/EvalBar';
 import { EvalGraph } from '../components/EvalGraph';
+import { Header } from '../components/Header';
 import { MoveCard } from '../components/MoveCard';
 import { MoveControls } from '../components/MoveControls';
 import { MOVE_ROW_HEIGHT, MoveList } from '../components/MoveList';
@@ -26,10 +27,11 @@ interface Props {
 
 export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const { wide, size } = useBoardSize();
-  const { evals, review, progress, error, retry } = useReview(game, saved);
+  const focused = useIsFocused();
+  const { evals, review, progress, error, retry } = useReview(game, saved, focused);
   const [nav, setNav] = useState(START);
   const { ply } = nav;
-  const variation = useVariation(game, nav, { evals });
+  const variation = useVariation(game, nav, { evals, active: focused });
   const trying = nav.at
     ? { ...variation, move: nav.line[nav.at - 1], after: variation.evaluation, review: variation.reviews[nav.at - 1] }
     : null;
@@ -45,7 +47,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     forward: useCallback(() => stepBy(1), [stepBy]),
     first: useCallback(() => goTo(0), [goTo]),
     last: useCallback(() => goTo(last), [goTo, last]),
-  });
+  }, focused);
 
   useEffect(() => {
     if (wide) moveScroll.current?.scrollTo({ y: Math.max(0, (Math.ceil(ply / 2) - 2) * MOVE_ROW_HEIGHT), animated: true });
@@ -154,10 +156,9 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     />
   );
   const header = (
-    <View style={styles.header}>
-      <Button title="New game" onPress={() => router.replace('/')} style={styles.back} />
+    <Header compact>
       <Text style={styles.opening} numberOfLines={1}>{opening ?? ''}</Text>
-    </View>
+    </Header>
   );
 
   return (
@@ -171,9 +172,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   context: { minHeight: 44 },
-  back: { minHeight: 40, paddingHorizontal: 14 },
   opening: { flex: 1, color: color.dim, fontSize: 14 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 8 },
   swatch: { width: 12, height: 12, borderRadius: 3, borderWidth: 1, borderColor: '#7b8793' },

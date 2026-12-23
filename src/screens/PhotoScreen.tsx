@@ -8,6 +8,7 @@ import { usePhotoReader } from '../state/usePhotoReader';
 import { color } from '../theme';
 import { Button } from '../components/Button';
 import { CornerPicker } from '../components/CornerPicker';
+import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 
 export function PhotoScreen() {
@@ -36,7 +37,11 @@ export function PhotoScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text role="heading" style={styles.title}>{corners ? 'Check the corners' : 'Finding the board…'}</Text>
+        <View style={styles.header}>
+          <Header compact>
+            <Text role="heading" style={styles.title}>{corners ? 'Check the corners' : 'Finding the board…'}</Text>
+          </Header>
+        </View>
         <Text style={styles.text}>
           {!corners
             ? 'The first time can take a few seconds.'
@@ -65,11 +70,12 @@ export function PhotoScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { alignItems: 'center', paddingVertical: 16, gap: 10 },
+  content: { alignItems: 'center', paddingVertical: 8, gap: 8 },
+  header: { width: '100%', maxWidth: 560, paddingHorizontal: 14 },
   title: { color: color.text, fontSize: 22, fontWeight: '800' },
   tip: { color: color.dim, fontSize: 16, lineHeight: 23 },
   // Always two lines tall, so the photo doesn't jump when the hint changes.
-  text: { color: color.dim, fontSize: 16, lineHeight: 23, minHeight: 46, maxWidth: 560, paddingHorizontal: 14 },
+  text: { color: color.dim, fontSize: 16, lineHeight: 23, minHeight: 46, width: '100%', maxWidth: 560, paddingHorizontal: 14 },
   buttons: { width: '100%', maxWidth: 560, paddingHorizontal: 14, gap: 10 },
   error: { color: color.danger, fontSize: 15, lineHeight: 21 },
 });

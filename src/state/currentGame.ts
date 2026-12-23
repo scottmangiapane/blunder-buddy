@@ -18,7 +18,7 @@ interface Saved {
 const playerCounts = () => read<PlayerCounts>(PLAYERS) ?? {};
 
 /**
- * Gets the page to open for a PGN, any text with a chess.com game link, or a FEN. Games are saved for
+ * Gets the page to open for a PGN, any text with a Chess.com game link, or a FEN. Games are saved for
  * the review screen; a position is all in the link. Throws an Error with a readable message.
  */
 export async function openShared(text: string, player?: string): Promise<'/review' | `/analyze#${string}`> {
@@ -47,5 +47,8 @@ export function currentGame(): { game: Game; evals: Evaluation[]; flipped: boole
   }
 }
 
-export const saveEvals = (game: Game, evals: Evaluation[]) =>
-  writeForTab(KEY, { ...readForTab<Saved>(KEY), pgn: game.pgn, evals });
+/** Makes this the game to show, with its evaluations once they're all known. */
+export function saveGame(game: Game, evals?: Evaluation[]) {
+  const saved = readForTab<Saved>(KEY);
+  writeForTab(KEY, { hint: saved?.pgn === game.pgn ? saved.hint : undefined, pgn: game.pgn, evals });
+}

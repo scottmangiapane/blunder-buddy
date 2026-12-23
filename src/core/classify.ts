@@ -33,7 +33,7 @@ export function materialBalance(move: GameMove): number {
   return balance;
 }
 
-/** Bands follow chess.com's published expected-points table. */
+/** Bands follow Chess.com's published expected-points table. */
 function band(loss: number): Label {
   if (loss <= 0.02) return 'excellent';
   if (loss <= 0.05) return 'good';

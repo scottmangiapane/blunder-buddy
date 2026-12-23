@@ -1,6 +1,6 @@
 # Blunder Buddy
 
-Free chess game review. Share a game from chess.com or paste a PGN, and Stockfish analyzes it on your own device.
+Free chess game review. Share a game from Chess.com or paste a PGN, and Stockfish analyzes it on your own device.
 You can also paste a FEN or set up a position to explore. There is no server: the web build is a folder of static files.
 
 ## Commands
@@ -51,12 +51,12 @@ each square and turns the model's scores into a legal position. The models and O
 
 `/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
 `https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
-text is a PGN, a FEN or anything containing a chess.com game link, such as the app's share message:
+text is a PGN, a FEN or anything containing a Chess.com game link, such as the app's share message:
 
     Check out this #chess game:
     white vs black - https://www.chess.com/live/game/123456789
 
-chess.com's public API only lists games by player, so the site tries the players named in the link or text,
+Chess.com's public API only lists games by player, so the site tries the players named in the link or text,
 then the ones seen most in games opened on this device, and otherwise asks for a username.
 
 To rebuild it:

@@ -7,7 +7,7 @@ import { color } from '../theme';
 
 const TITLE = 'Add Blunder Buddy to your iPhone';
 export const generateMetadata = () =>
-  pageMetadata(TITLE, 'Review your chess.com games for free, straight from the share menu.');
+  pageMetadata(TITLE, 'Review your Chess.com games for free, straight from the share menu.');
 
 /** A snapshot: after editing the shortcut, share it again and replace this link. */
 const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/e401bc0757644d199c6ca2703f2f3a93';
@@ -30,7 +30,7 @@ export default function IPhone() {
   return (
     <Page
       title="Add to your iPhone"
-      intro="Send games here straight from the chess.com app. You only need to set this up once."
+      intro="Send games here straight from the Chess.com app. You only need to set this up once."
     >
       <Title title={TITLE} />
       <Steps
@@ -44,7 +44,7 @@ export default function IPhone() {
       <Steps
         title="Review a game"
         steps={[
-          'In the chess.com app, open a finished game and tap Share.',
+          'In the Chess.com app, open a finished game and tap Share.',
           'Scroll down the share menu, past the row of apps, and tap Analyze with Blunder Buddy.',
           'If your iPhone asks for permission, tap Allow.',
         ]}

@@ -15,6 +15,7 @@ const LICENSES_URL = 'https://scottmangiapane.com/blunder-buddy/licenses.txt';
 export default function Home() {
   return (
     <Page
+      home
       title="Blunder Buddy"
       intro="Free game review. Your game is analyzed on this device and never uploaded."
     >
@@ -24,7 +25,7 @@ export default function Home() {
         href="/iphone"
         style={{ alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' }}
       >
-        Share from chess.com on iPhone
+        Share from Chess.com on iPhone
       </Link>
       <Link
         href={LICENSES_URL}

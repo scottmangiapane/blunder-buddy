@@ -1,4 +1,4 @@
-/** Finds a shared chess.com game through its public API, which lists games by player and month. */
+/** Finds a shared Chess.com game through its public API, which lists games by player and month. */
 
 const API = 'https://api.chess.com/pub/player';
 const MAX_MONTHS = 12;
@@ -22,14 +22,14 @@ export interface SharedGame {
   daily: boolean;
   /** Against a bot. The API leaves these out. */
   bot: boolean;
-  /** Only a hint: the wording around the link is chess.com's to change. */
+  /** Only a hint: the wording around the link is Chess.com's to change. */
   players: string[];
   /** The one named by the link itself. */
   linkPlayer?: string;
 }
 
 /**
- * Finds a chess.com game link anywhere in some text. Some links name a player ("?username=a"), and
+ * Finds a Chess.com game link anywhere in some text. Some links name a player ("?username=a"), and
  * some messages name both ("a vs b").
  */
 export function parseShared(text: string): SharedGame | null {
@@ -60,10 +60,10 @@ async function get<T>(url: string, fetcher: Fetch): Promise<T | null> {
   try {
     response = await fetcher(url);
   } catch {
-    throw new LookupError('Couldn’t reach chess.com. Check your connection and try again.', 'retry');
+    throw new LookupError('Couldn’t reach Chess.com. Check your connection and try again.', 'retry');
   }
   if (response.status === 404 || response.status === 410) return null;
-  if (!response.ok) throw new LookupError('chess.com isn’t answering right now. Try again in a minute.', 'retry');
+  if (!response.ok) throw new LookupError('Chess.com isn’t answering right now. Try again in a minute.', 'retry');
   return (await response.json()) as T;
 }
 
@@ -110,7 +110,7 @@ export async function fetchSharedPgn(
   fetcher: Fetch = (url) => fetch(url),
 ): Promise<string> {
   if (shared.bot) {
-    throw new LookupError('chess.com doesn’t share games against bots. Copy the game’s PGN and paste it here instead.');
+    throw new LookupError('Chess.com doesn’t share games against bots. Copy the game’s PGN and paste it here instead.');
   }
   const said = named ? [named] : shared.players;
   const tried = new Set<string>();
@@ -125,7 +125,7 @@ export async function fetchSharedPgn(
     // The user told us who played, so guessing at others won't help.
     if (named && saidExists) break;
   }
-  if (named && !saidExists) throw new LookupError(`There’s no chess.com player called ${named}.`, 'player');
+  if (named && !saidExists) throw new LookupError(`There’s no Chess.com player called ${named}.`, 'player');
   if (named) {
     throw new LookupError(
       `That game isn’t in ${named}’s recent games. If it just finished, try again in a minute.`,
@@ -133,7 +133,7 @@ export async function fetchSharedPgn(
     );
   }
   if (saidExists) {
-    throw new LookupError('chess.com hasn’t listed that game yet. If it just finished, try again in a minute.', 'retry');
+    throw new LookupError('Chess.com hasn’t listed that game yet. If it just finished, try again in a minute.', 'retry');
   }
-  throw new LookupError('Enter the chess.com username of either player to find this game.', 'player');
+  throw new LookupError('Enter the Chess.com username of either player to find this game.', 'player');
 }

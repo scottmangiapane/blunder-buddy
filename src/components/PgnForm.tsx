@@ -41,9 +41,9 @@ export function PlayerForm({ text, reason, replace }: { text: string; reason: st
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
-        placeholder="chess.com username"
+        placeholder="Chess.com username"
         placeholderTextColor={color.dim}
-        aria-label="chess.com username"
+        aria-label="Chess.com username"
         style={[styles.input, styles.single]}
       />
       <Button title={busy ? 'Finding your game…' : 'Find game'} primary disabled={busy || !player} onPress={() => void submit()} />
@@ -86,7 +86,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
-        placeholder="Paste a chess.com game link, a PGN or a FEN"
+        placeholder="Paste a Chess.com game link, a PGN or a FEN"
         placeholderTextColor={color.dim}
         aria-label="Game"
         style={styles.input}

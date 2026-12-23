@@ -107,7 +107,7 @@ describe('fetchSharedPgn', () => {
     });
     expect(await fetchSharedPgn(bare, { named: 'Ann' }, fetcher)).toBe('pgn 190000000050');
     await expect(fetchSharedPgn(bare, { named: 'bob' }, fetcher)).rejects.toThrow(/bob’s recent games/);
-    await expect(fetchSharedPgn(bare, { named: 'nobody' }, fetcher)).rejects.toThrow(/no chess.com player/);
+    await expect(fetchSharedPgn(bare, { named: 'nobody' }, fetcher)).rejects.toThrow(/no Chess.com player/);
   });
   it('limits requests spent guessing at known players', async () => {
     const months = Array.from({ length: 12 }, (_, i) => `2026/${String(i + 1).padStart(2, '0')}`);
@@ -126,7 +126,7 @@ describe('fetchSharedPgn', () => {
     const refuse = () => Promise.reject(new Error('should not be called'));
     await expect(fetchSharedPgn(shared, {}, refuse)).rejects.toMatchObject({ message: expect.stringMatching(/bots/), remedy: undefined });
   });
-  it('stops as soon as chess.com says to slow down', async () => {
+  it('stops as soon as Chess.com says to slow down', async () => {
     const { calls, fetcher } = server({ '/p1/games/archives': 429, '/p2/games/archives': archives('p2', '2026/12') });
     await expect(fetchSharedPgn({ ...shared, players: [] }, { known: ['p1', 'p2'] }, fetcher)).rejects.toMatchObject({ remedy: 'retry' });
     expect(calls).toHaveLength(1);

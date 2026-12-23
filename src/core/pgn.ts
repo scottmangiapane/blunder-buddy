@@ -76,7 +76,7 @@ export function parseGame(text: string): Game {
 }
 
 /**
- * Reads `#game=<percent-encoded text>`, where the text is a PGN or a chess.com share message.
+ * Reads `#game=<percent-encoded text>`, where the text is a PGN or a Chess.com share message.
  * The value is always last, so it may contain anything.
  */
 export function sharedFromHash(hash: string): string | null {

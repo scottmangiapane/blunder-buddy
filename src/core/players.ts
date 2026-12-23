@@ -1,4 +1,4 @@
-/** How many games opened on this device each chess.com player was in, least likely "me" first. */
+/** How many games opened on this device each Chess.com player was in, least likely "me" first. */
 export type PlayerCounts = Record<string, number>;
 
 type Headers = Record<string, string>;
