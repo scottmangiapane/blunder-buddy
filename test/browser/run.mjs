@@ -1,0 +1,106 @@
+// Checks the built site in real Chrome: npm run build:web && npm run test:browser
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { launch } from 'puppeteer-core';
+
+const ROOT = path.join(import.meta.dirname, '../../dist');
+const BASE = '/blunder-buddy';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm' };
+const CHROME =
+  process.env.CHROME ??
+  ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((file) => fs.existsSync(file));
+
+/** Like GitHub Pages: a folder wins over a page with the same name, and the site is under a path. */
+const server = http.createServer((request, response) => {
+  const { pathname } = new URL(request.url, 'http://localhost');
+  const file = path.join(ROOT, decodeURIComponent(pathname.slice(BASE.length)) || 'index.html');
+  const found = [file, `${file}.html`, path.join(file, 'index.html')].find((f) => fs.existsSync(f));
+  const target = found && fs.statSync(found).isDirectory() ? path.join(found, 'index.html') : found;
+  if (!pathname.startsWith(BASE) || !target || !fs.existsSync(target)) return response.writeHead(404).end();
+  response.writeHead(200, { 'content-type': TYPES[path.extname(target)] ?? 'application/octet-stream' });
+  fs.createReadStream(target).pipe(response);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const site = `http://127.0.0.1:${server.address().port}${BASE}`;
+const browser = await launch({ executablePath: CHROME, headless: true, args: process.env.CI ? ['--no-sandbox'] : [] });
+
+/** Opens a page in a fresh profile. Anything that goes wrong in it fails the check. */
+async function check(name, route, steps) {
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  page.setDefaultTimeout(60_000);
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(String(error)));
+  page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && problems.push(`${r.status()} ${r.url()}`));
+  page.on('request', (r) => !/^(blob|data):/.test(r.url()) && !r.url().startsWith(site) && problems.push(`Outside request: ${r.url()}`));
+  await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
+  const see = (text) => page.waitForFunction((t) => document.body.innerText.includes(t), {}, text);
+  const press = async (title) => (await page.waitForSelector(`[role=button][aria-label="${title}"]:not([aria-disabled=true])`)).click();
+  const drag = async (label, from, to) => {
+    const box = await (await page.waitForSelector(`[aria-label^="${label}"]`)).boundingBox();
+    const at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
+    const [[x0, y0], [x1, y1]] = [at(from), at(to)];
+    await page.touchscreen.touchStart(x0, y0);
+    for (let i = 1; i <= 4; i++) await page.touchscreen.touchMove(x0 + ((x1 - x0) * i) / 4, y0 + ((y1 - y0) * i) / 4);
+    await page.touchscreen.touchEnd();
+  };
+  try {
+    await page.goto(`${site}${route}`);
+    await steps({ page, see, press, drag });
+    assert.deepEqual(problems, []);
+    console.log('ok  ', name);
+  } catch (error) {
+    process.exitCode = 1;
+    console.log('FAIL', name, '\n', error.message, problems, '\n', await page.evaluate(() => document.body.innerText.slice(0, 500)));
+  }
+  await context.close();
+}
+
+const square = (name) => ['abcdefgh'.indexOf(name[0]), 8 - Number(name[1])].map((n) => (n + 0.5) / 8);
+const MATE = '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0';
+
+await Promise.all([
+  check('reviews a game, and moves tried from it', '/', async ({ page, see, press, drag }) => {
+    await page.type('[aria-label="Game"]', MATE);
+    await press('Review game');
+    await see('Accuracy');
+    await page.waitForFunction(() => !document.querySelector('[role=progressbar]'));
+    await press('Next move');
+    await drag('Chess board', square('c7'), square('c5'));
+    await see('1... c5');
+    await page.waitForFunction(() => /c5\s+is /.test(document.body.innerText) && !/being analyzed/.test(document.body.innerText));
+    await press('Back to game');
+  }),
+  check('analyzes a position, and labels moves', '/analyze#fen=4k3/8/8/8/8/8/4P3/4K2R_w_K_-_0_1', async ({ page, see, drag, press }) => {
+    await see('White to move');
+    await see('Best moves, depth');
+    await drag('Chess board', square('h1'), square('h8'));
+    await page.waitForFunction(() => /Rh8\+ is (?!being)/.test(document.body.innerText));
+    await see('Black to move');
+    await press('Edit position');
+    await see('Set up a position');
+  }),
+  check('explains checkmate', `/analyze#fen=rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR_w_KQkq_-_1_3`, async ({ see }) => {
+    await see('Checkmate. Black wins.');
+  }),
+  check('sets up a position by dragging', '/setup', async ({ page, see, drag, press }) => {
+    const editor = ([x, y]) => [x, (y * 8 + 1.2) / 10.4];
+    await drag('Position editor', editor(square('e2')), editor(square('e4')));
+    await press('Analyze position');
+    await see('Move either side’s pieces');
+    assert.match(page.url(), /#fen=rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_w/);
+  }),
+  check('reads a photo', '/photo', async ({ page, see, press }) => {
+    await page.waitForSelector('[aria-label="Take a photo"]');
+    const [chooser] = await Promise.all([page.waitForFileChooser(), press('Choose a photo')]);
+    await chooser.accept([path.join(import.meta.dirname, 'board.jpg')]);
+    await see('The grid should line up');
+    await press('Read the pieces');
+    await see('Compare this with your photo');
+    assert.match(page.url(), /#fen=r1bq1rk1\/pppp1ppp\/2n5\/2bBP3\/7P\/5N2\/PB4P1\/RN1Q1K1R_/);
+  }),
+]);
+await browser.close();
+server.close();

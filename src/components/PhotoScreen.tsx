@@ -10,6 +10,7 @@ import { findBoard, middle, readPieces } from '../photo/readBoard';
 import { boardFit, snapCorners, toGray } from '../photo/snap';
 import type { Photo } from '../photo/types';
 import { handOver } from '../state/photoReading';
+import { useInBrowser } from '../state/useInBrowser';
 import { color } from '../theme';
 import { Button } from './Button';
 import { CornerPicker } from './CornerPicker';
@@ -25,11 +26,9 @@ export function PhotoScreen() {
   /** The latest photo, so that a slow answer about an earlier one is ignored. */
   const current = useRef<Photo | null>(null);
 
-  // Only known in the browser, not when the page is built.
-  const [camera, setCamera] = useState(false);
+  const camera = useInBrowser() && hasCamera();
 
   useEffect(() => {
-    setCamera(hasCamera());
     preloadModels();
     return () => {
       current.current = null;

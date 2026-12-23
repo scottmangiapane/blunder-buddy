@@ -1,20 +1,19 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { ReviewScreen } from '../components/ReviewScreen';
 import { currentGame } from '../state/currentGame';
+import { useInBrowser } from '../state/useInBrowser';
 import { Title } from '../components/Title';
 import { color } from '../theme';
 
 export default function Review() {
-  const [current, setCurrent] = useState<ReturnType<typeof currentGame>>(null);
+  const ready = useInBrowser();
+  const current = useMemo(() => (ready ? currentGame() : null), [ready]);
 
-  // Storage only exists on the client, so load after the prerendered page hydrates.
   useEffect(() => {
-    const found = currentGame();
-    if (found) setCurrent(found);
-    else router.replace('/');
-  }, []);
+    if (ready && !current) router.replace('/');
+  }, [ready, current]);
 
   return (
     <>
