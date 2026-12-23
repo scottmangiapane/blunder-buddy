@@ -9,13 +9,18 @@ import { Button } from './Button';
 export function PgnForm({ initialText = '', initialError = '' }) {
   const [text, setText] = useState(initialText);
   const [error, setError] = useState(initialError);
+  const [busy, setBusy] = useState(false);
 
-  const submit = (pgn: string) => {
+  const submit = async (shared: string) => {
+    setBusy(true);
+    setError('');
     try {
-      openGame(pgn);
+      await openGame(shared);
       router.push('/review');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Couldn’t open that game.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -31,14 +36,14 @@ export function PgnForm({ initialText = '', initialError = '' }) {
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
-        placeholder={'Paste a PGN here\n\n1. e4 e5 2. Nf3 …'}
+        placeholder={'Paste a PGN, or a game shared from the chess.com app'}
         placeholderTextColor={color.dim}
-        aria-label="PGN"
+        aria-label="Game"
         style={styles.input}
       />
       {!!error && <Text role="alert" style={styles.error}>{error}</Text>}
-      <Button title="Review game" primary disabled={!text.trim()} onPress={() => submit(text)} />
-      <Button title="Try a sample game" onPress={() => submit(SAMPLE_PGN)} />
+      <Button title={busy ? 'Finding your game…' : 'Review game'} primary disabled={busy || !text.trim()} onPress={() => submit(text)} />
+      <Button title="Try a sample game" disabled={busy} onPress={() => submit(SAMPLE_PGN)} />
     </View>
   );
 }

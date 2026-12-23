@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { moveAccuracy } from '../src/core/accuracy';
 import { classify, materialBalance, reviewGame, suspectPositions } from '../src/core/classify';
-import { parseGame, pgnFromHash, pvToSan } from '../src/core/pgn';
+import { parseGame, sharedFromHash, pvToSan } from '../src/core/pgn';
 import { SAMPLE_PGN } from '../src/core/samples';
 import type { Evaluation, Line } from '../src/core/types';
 import { formatScore, winChance } from '../src/core/winrate';
@@ -50,16 +50,16 @@ describe('pgn', () => {
     expect(game.moves[0].color).toBe('b');
   });
   it('explains bad input', () => {
-    expect(() => parseGame('https://www.chess.com/game/live/1')).toThrow(/link/);
     expect(() => parseGame('hello')).toThrow(/No chess game/);
     expect(() => parseGame('1. e4 e5 2. Ke7')).toThrow(/read that game/);
     expect(() => parseGame('[White "a"]\n\n*')).toThrow();
   });
   it('round-trips through the share URL', () => {
-    expect(pgnFromHash(`#pgn=${encodeURIComponent(CHESSCOM)}`)).toBe(CHESSCOM);
-    expect(pgnFromHash('#pgn=1. e4 {100%}')).toBe('1. e4 {100%}');
-    expect(pgnFromHash('#pgn=Bb5+')).toBe('Bb5+');
-    expect(pgnFromHash('')).toBeNull();
+    expect(sharedFromHash(`#pgn=${encodeURIComponent(CHESSCOM)}`)).toBe(CHESSCOM);
+    expect(sharedFromHash('#pgn=1. e4 {100%}')).toBe('1. e4 {100%}');
+    expect(sharedFromHash('#pgn=Bb5+')).toBe('Bb5+');
+    expect(sharedFromHash(`#game=${encodeURIComponent('a\nhttps://x.com/?pgn=1#chess')}`)).toBe('a\nhttps://x.com/?pgn=1#chess');
+    expect(sharedFromHash('')).toBeNull();
   });
   it('converts engine lines to SAN', () => {
     expect(pvToSan(parseGame('1. e4').startFen, ['e2e4', 'e7e5', 'g1f3'])).toEqual(['e4', 'e5', 'Nf3']);

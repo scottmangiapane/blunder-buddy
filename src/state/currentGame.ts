@@ -1,4 +1,5 @@
-import { parseGame } from '../core/pgn';
+import { fetchSharedPgn, parseShared } from '../core/chesscom';
+import { hasPgn, parseGame } from '../core/pgn';
 import type { Evaluation, Game } from '../core/types';
 import { read, write } from './storage';
 
@@ -10,9 +11,13 @@ interface Saved {
   evals?: Evaluation[];
 }
 
-/** Validates and saves a game for the review screen. Throws PgnError with a readable message. */
-export function openGame(text: string) {
-  const { pgn } = parseGame(text);
+/**
+ * Saves a game for the review screen, given a PGN or a chess.com share message. Throws PgnError or
+ * LookupError with a readable message.
+ */
+export async function openGame(text: string) {
+  const shared = hasPgn(text) ? null : parseShared(text);
+  const { pgn } = parseGame(shared ? await fetchSharedPgn(shared) : text);
   if (read<Saved>(KEY)?.pgn !== pgn) write(KEY, { pgn });
 }
 

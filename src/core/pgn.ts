@@ -3,15 +3,18 @@ import type { Game } from './types';
 
 export class PgnError extends Error {}
 
+function findStart(text: string): number {
+  const tag = text.search(/\[\s*[A-Za-z]\w*\s+"/);
+  return tag >= 0 ? tag : text.search(/\b1\s*\.\s*[a-hKQRBNO]/);
+}
+
+export const hasPgn = (text: string) => findStart(text) >= 0;
+
 /** Shared text can have a link or message around the PGN, so cut it down to the game. */
 export function extractPgn(text: string): string {
   const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').trim();
-  const tag = clean.search(/\[\s*[A-Za-z]\w*\s+"/);
-  const start = tag >= 0 ? tag : clean.search(/\b1\s*\.\s*[a-hKQRBNO]/);
+  const start = findStart(clean);
   if (start < 0) {
-    if (/https?:\/\//.test(clean)) {
-      throw new PgnError('That’s a link, not a game. In chess.com, choose the PGN option when sharing.');
-    }
     throw new PgnError('No chess game found in that text.');
   }
   const body = clean.slice(start);
@@ -55,11 +58,14 @@ export function parseGame(text: string): Game {
   };
 }
 
-/** Reads `#pgn=<percent-encoded PGN>`. The PGN is always last, so it may contain anything. */
-export function pgnFromHash(hash: string): string | null {
-  const at = hash.indexOf('pgn=');
-  if (at < 0) return null;
-  const raw = hash.slice(at + 4);
+/**
+ * Reads `#game=<percent-encoded text>`, where the text is a PGN or a chess.com share message.
+ * `#pgn=` is the first shortcut's name for it. The value is always last, so it may contain anything.
+ */
+export function sharedFromHash(hash: string): string | null {
+  const match = hash.match(/^#(?:game|pgn)=([\s\S]*)$/);
+  if (!match) return null;
+  const raw = match[1];
   try {
     return decodeURIComponent(raw);
   } catch {

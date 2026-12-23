@@ -1,6 +1,6 @@
 # Blunder Buddy
 
-Free chess game review. Share or paste a PGN and Stockfish analyzes it on your own device. There is
+Free chess game review. Share a game from chess.com or paste a PGN, and Stockfish analyzes it on your own device. There is
 no server: the web build is a folder of static files.
 
 ## Commands
@@ -33,11 +33,20 @@ again with 8x the nodes.
 ## iPhone shortcut
 
 `/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
-`https://scottmangiapane.github.io/blunder-buddy/import?v=1#pgn=<percent-encoded PGN>`. To rebuild it:
+`https://scottmangiapane.github.io/blunder-buddy/import#game=<percent-encoded text>`, where the
+text is either a PGN or the message the chess.com app shares:
 
-1. **Receive** Text from the Share Sheet. If there's no input: Get Clipboard.
+    Check out this #chess game:
+    white vs black - https://www.chess.com/live/game/123456789
+
+For a message, the site finds the PGN with chess.com's public API, using the usernames and the game
+number. The first version of the shortcut used `/import?v=1#pgn=`, which still works.
+
+To rebuild it:
+
+1. **Receive** Text and URLs from the Share Sheet. If there's no input: Get Clipboard.
 2. **URL Encode** the Shortcut Input.
-3. **Text**: `https://scottmangiapane.github.io/blunder-buddy/import?v=1#pgn=` followed by the URL
+3. **Text**: `https://scottmangiapane.github.io/blunder-buddy/import#game=` followed by the URL
    Encoded Text.
 4. **Open URLs**: the Text.
 

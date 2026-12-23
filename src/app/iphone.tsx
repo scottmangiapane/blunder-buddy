@@ -44,7 +44,7 @@ export default function IPhone() {
       <Steps
         title="Review a game"
         steps={[
-          'In the chess.com app, open a finished game and share its PGN.',
+          'In the chess.com app, open a finished game and tap Share.',
           'Scroll down the share menu, past the row of apps, and tap Analyze with Blunder Buddy.',
           'If your iPhone asks for permission, tap Allow.',
         ]}
