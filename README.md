@@ -34,13 +34,14 @@ again with 8x the nodes.
 
 `/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
 `https://scottmangiapane.github.io/blunder-buddy/import#game=<percent-encoded text>`, where the
-text is either a PGN or the message the chess.com app shares:
+text is a PGN or anything containing a chess.com game link, such as the app's share message:
 
     Check out this #chess game:
     white vs black - https://www.chess.com/live/game/123456789
 
-For a message, the site finds the PGN with chess.com's public API, using the usernames and the game
-number. The first version of the shortcut used `/import?v=1#pgn=`, which still works.
+chess.com's public API only lists games by player, so the site tries the players named in the link or text,
+then the ones seen most in games opened on this device, and otherwise asks for a username.
+The first version of the shortcut used `/import?v=1#pgn=`, which still works.
 
 To rebuild it:
 

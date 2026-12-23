@@ -24,9 +24,25 @@ describe('parseShared', () => {
     expect(parseShared(MESSAGE)).toEqual({ id: '190000000050', daily: false, players: ['white_1', 'Black-2'] });
   });
   it('reads other link styles', () => {
-    expect(parseShared('https://www.chess.com/game/live/190000000050?username=a')).toMatchObject({ id: '190000000050', players: [] });
+    expect(parseShared('https://www.chess.com/game/live/190000000050')).toMatchObject({ id: '190000000050', players: [] });
     expect(parseShared('a vs b - https://www.chess.com/daily/game/700000001')).toMatchObject({ daily: true });
     expect(parseShared('https://example.com/123456')).toBeNull();
+    expect(parseShared('https://www.chess.com/member/bob/12345678')).toBeNull();
+    expect(parseShared('https://www.chess.com/analysis/game/live/190000000050/review')).toMatchObject({ id: '190000000050' });
+  });
+  it('takes the player from the link', () => {
+    const link = 'https://www.chess.com/game/live/190368878550';
+    expect(parseShared(`${link}?username=hulusi-tmgr`)?.players).toEqual(['hulusi-tmgr']);
+    expect(parseShared(`${link}?move=12&username=hulusi-tmgr#x`)?.players).toEqual(['hulusi-tmgr']);
+    expect(parseShared(`a vs b ${link}?username=b`)?.players).toEqual(['b', 'a', 'b']);
+    expect(parseShared(`${link} https://example.com/?username=nope`)?.players).toEqual([]);
+  });
+  it('copes with any wording around the link', () => {
+    const link = 'https://www.chess.com/game/live/190000000050';
+    for (const text of [link, `Look at this! ${link}.`, `(${link})`, `See https://www.chess.com/app then ${link}\nbye`, `<${link}?move=3>`]) {
+      expect(parseShared(text)).toEqual({ id: '190000000050', daily: false, players: [] });
+    }
+    expect(parseShared(`ann (1200) vs. bob (900) ${link}`)?.players).toEqual(['ann', 'bob']);
   });
 });
 
@@ -38,7 +54,7 @@ describe('fetchSharedPgn', () => {
       '/white_1/games/2026/12': { games: [live(190000000090)] },
       '/white_1/games/2026/11': { games: [live(190000000010), live(190000000050)] },
     });
-    expect(await fetchSharedPgn(shared, fetcher)).toBe('pgn 190000000050');
+    expect(await fetchSharedPgn(shared, {}, fetcher)).toBe('pgn 190000000050');
     expect(calls).toHaveLength(3);
   });
   it('stops early when a new game isn’t listed yet, and offers a retry', async () => {
@@ -46,25 +62,63 @@ describe('fetchSharedPgn', () => {
       '/white_1/games/archives': archives('white_1', '2026/11', '2026/12'),
       '/white_1/games/2026/12': { games: [live(190000000010)] },
     });
-    await expect(fetchSharedPgn(shared, fetcher)).rejects.toMatchObject({ canRetry: true });
-    expect(calls).toHaveLength(2);
+    await expect(fetchSharedPgn(shared, {}, fetcher)).rejects.toMatchObject({ remedy: 'retry' });
+    expect(calls).toHaveLength(3); // archives, one month, then the second player
   });
   it('falls back to the second player', async () => {
     const { fetcher } = server({
       '/black-2/games/archives': archives('black-2', '2026/12'),
       '/black-2/games/2026/12': { games: [live(190000000050)] },
     });
-    expect(await fetchSharedPgn(shared, fetcher)).toBe('pgn 190000000050');
+    expect(await fetchSharedPgn(shared, {}, fetcher)).toBe('pgn 190000000050');
   });
   it('explains what went wrong', async () => {
     const variant = server({
       '/white_1/games/archives': archives('white_1', '2026/12'),
       '/white_1/games/2026/12': { games: [live(190000000050, { rules: 'chess960' })] },
     });
-    await expect(fetchSharedPgn(shared, variant.fetcher)).rejects.toThrow(/variant/);
-    await expect(fetchSharedPgn(shared, server({}).fetcher)).rejects.toThrow(/players/);
-    await expect(fetchSharedPgn({ ...shared, players: [] }, server({}).fetcher)).rejects.toThrow(/who played/);
-    await expect(fetchSharedPgn(shared, server({ '/white_1/games/archives': 429 }).fetcher)).rejects.toMatchObject({ canRetry: true });
-    await expect(fetchSharedPgn(shared, () => Promise.reject(new TypeError()))).rejects.toThrow(/connection/);
+    await expect(fetchSharedPgn(shared, {}, variant.fetcher)).rejects.toThrow(/variant/);
+    await expect(fetchSharedPgn(shared, {}, server({}).fetcher)).rejects.toMatchObject({ remedy: 'player' });
+    await expect(fetchSharedPgn({ ...shared, players: [] }, {}, server({}).fetcher)).rejects.toMatchObject({ remedy: 'player' });
+    await expect(fetchSharedPgn(shared, {}, server({ '/white_1/games/archives': 429 }).fetcher)).rejects.toMatchObject({ remedy: 'retry' });
+    await expect(fetchSharedPgn(shared, {}, () => Promise.reject(new TypeError()))).rejects.toThrow(/connection/);
+  });
+
+  it('uses known players for a bare link, even when the wording misleads', async () => {
+    const routes = {
+      '/ann/games/archives': archives('ann', '2026/12'),
+      '/ann/games/2026/12': { games: [live(190000000050)] },
+    };
+    for (const players of [[], ['me', 'you']]) {
+      expect(await fetchSharedPgn({ ...shared, players }, { known: ['ann'] }, server(routes).fetcher)).toBe('pgn 190000000050');
+    }
+  });
+  it('uses a typed name, and says if it’s wrong', async () => {
+    const bare = { ...shared, players: [] };
+    const { fetcher } = server({
+      '/ann/games/archives': archives('ann', '2026/12'),
+      '/ann/games/2026/12': { games: [live(190000000050)] },
+      '/bob/games/archives': archives('bob'),
+    });
+    expect(await fetchSharedPgn(bare, { named: 'Ann' }, fetcher)).toBe('pgn 190000000050');
+    await expect(fetchSharedPgn(bare, { named: 'bob' }, fetcher)).rejects.toThrow(/bob’s recent games/);
+    await expect(fetchSharedPgn(bare, { named: 'nobody' }, fetcher)).rejects.toThrow(/no chess.com player/);
+  });
+  it('limits requests spent guessing at known players', async () => {
+    const months = Array.from({ length: 12 }, (_, i) => `2026/${String(i + 1).padStart(2, '0')}`);
+    const known = ['p1', 'p2', 'p3', 'p4', 'p5'];
+    // The worst case: every month has only newer games, so each one has to be checked.
+    const routes = Object.fromEntries(known.flatMap((p) => [
+      [`/${p}/games/archives`, archives(p, ...months)],
+      ...months.map((m) => [`/${p}/games/${m}`, { games: [live(190000000099)] }]),
+    ]));
+    const { calls, fetcher } = server(routes);
+    await expect(fetchSharedPgn({ ...shared, players: [] }, { known }, fetcher)).rejects.toMatchObject({ remedy: 'player' });
+    expect(calls).toHaveLength(8);
+  });
+  it('stops as soon as chess.com says to slow down', async () => {
+    const { calls, fetcher } = server({ '/p1/games/archives': 429, '/p2/games/archives': archives('p2', '2026/12') });
+    await expect(fetchSharedPgn({ ...shared, players: [] }, { known: ['p1', 'p2'] }, fetcher)).rejects.toMatchObject({ remedy: 'retry' });
+    expect(calls).toHaveLength(1);
   });
 });

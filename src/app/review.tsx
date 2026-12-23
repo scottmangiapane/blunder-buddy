@@ -20,7 +20,7 @@ export default function Review() {
     <>
       <Title title="Game review | Blunder Buddy" />
       {current ? (
-        <ReviewScreen game={current.game} saved={current.evals} />
+        <ReviewScreen game={current.game} saved={current.evals} startFlipped={current.flipped} />
       ) : (
         <View style={{ flex: 1, backgroundColor: color.bg }} />
       )}

@@ -4,7 +4,6 @@ import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Color, Evaluation, Game } from '../core/types';
 import { formatLine, isKeyMoment, jump, legalMoves, makeMove, play, START, step } from '../core/variation';
-import { playsBlack, rememberMe } from '../state/currentGame';
 import { useLine } from '../state/useLine';
 import { useReview } from '../state/useReview';
 import { color } from '../theme';
@@ -19,14 +18,20 @@ import { Summary } from './Summary';
 /** Moves whose better alternative is worth an arrow. */
 const SHOW_BEST = ['good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
-export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] }) {
+interface Props {
+  game: Game;
+  saved: Evaluation[];
+  startFlipped: boolean;
+}
+
+export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { evals, review, progress, error, retry } = useReview(game, saved);
   const [nav, setNav] = useState(START);
   const { ply } = nav;
   const trying = useLine(game, evals, nav);
-  const [flipped, setFlipped] = useState(() => playsBlack(game));
+  const [flipped, setFlipped] = useState(startFlipped);
   const moveScroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const last = game.moves.length;
@@ -56,11 +61,6 @@ export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] 
   useEffect(() => {
     if (wide) moveScroll.current?.scrollTo({ y: Math.max(0, (Math.ceil(ply / 2) - 2) * MOVE_ROW_HEIGHT), animated: true });
   }, [ply, wide]);
-
-  const flip = () => {
-    setFlipped(!flipped);
-    rememberMe(flipped ? game.headers.White : game.headers.Black);
-  };
 
   const move = trying ? trying.move : game.moves[ply - 1];
   const moveReview = trying ? trying.review : review.moves[ply - 1];
@@ -164,7 +164,7 @@ export function ReviewScreen({ game, saved }: { game: Game; saved: Evaluation[] 
   const summary = <Summary game={game} review={review} compact={wide} />;
   const controls = (
     <View style={styles.controls}>
-      <Button icon="flip" title="Flip board" onPress={flip} style={styles.control} />
+      <Button icon="flip" title="Flip board" onPress={() => setFlipped(!flipped)} style={styles.control} />
       <Button icon="first" title="First move" disabled={ply === 0 && !trying} onPress={() => goTo(0)} style={styles.control} />
       <Button icon="previous" title="Previous move" disabled={ply === 0 && !trying} onPress={() => stepBy(-1)} style={styles.control} />
       <Button icon="next" title="Next move" primary disabled={trying ? nav.at === nav.line.length : ply === last} onPress={() => stepBy(1)}

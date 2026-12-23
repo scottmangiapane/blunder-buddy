@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import { Page } from '../components/Page';
-import { PgnForm } from '../components/PgnForm';
+import { PgnForm, PlayerForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
 import { LookupError } from '../core/chesscom';
 import { sharedFromHash } from '../core/pgn';
@@ -14,11 +14,11 @@ const initialHash = globalThis.location?.hash ?? '';
 interface Failure {
   text: string;
   error: string;
-  canRetry: boolean;
+  remedy?: LookupError['remedy'];
 }
 
 /**
- * Where the iOS Shortcut lands: /import#game=<percent-encoded PGN or chess.com share message>.
+ * Where the iOS Shortcut lands: /import#game=<percent-encoded PGN, or text with a chess.com game link>.
  * Installed shortcuts never update, so this and the first version, /import?v=1#pgn=, have to keep working.
  * The fragment is never sent to the host.
  */
@@ -27,7 +27,7 @@ export default function Import() {
 
   const open = useCallback(async (text: string) => {
     setFailed(null);
-    if (!text.trim()) return setFailed({ text, error: 'No game was shared.', canRetry: false });
+    if (!text.trim()) return setFailed({ text, error: 'No game was shared.' });
     try {
       await openGame(text);
       router.replace('/review');
@@ -35,7 +35,7 @@ export default function Import() {
       setFailed({
         text,
         error: e instanceof Error ? e.message : 'Something went wrong.',
-        canRetry: e instanceof LookupError && e.canRetry,
+        remedy: e instanceof LookupError ? e.remedy : undefined,
       });
     }
   }, []);
@@ -55,7 +55,15 @@ export default function Import() {
       </Page>
     );
   }
-  if (failed.canRetry) {
+  if (failed.remedy === 'player') {
+    return (
+      <Page title="Who played this game?" intro="You usually only have to do this once.">
+        <Title title="Blunder Buddy" />
+        <PlayerForm key={failed.text} text={failed.text} reason={failed.error} replace />
+      </Page>
+    );
+  }
+  if (failed.remedy === 'retry') {
     return (
       <Page title="Couldn’t get that game" intro={failed.error}>
         <Title title="Blunder Buddy" />
