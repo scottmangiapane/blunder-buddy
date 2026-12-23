@@ -150,5 +150,12 @@ export function relocate(setup: Setup, from: string, to: string | null): Setup {
   return to ? place(lifted, to, piece) : lifted;
 }
 
+/** Turns the whole board a quarter clockwise, for one that was read from the wrong side. */
+export function rotate(setup: Setup): Setup {
+  const turned = (square: string) => `${FILES[Number(square[1]) - 1]}${8 - FILES.indexOf(square[0])}`;
+  const pieces = Object.fromEntries(Object.entries(setup.pieces).map(([square, piece]) => [turned(square), piece]));
+  return { ...setup, pieces, castling: '', enPassant: '-' };
+}
+
 /** Spaces would be percent-encoded in a link. */
 export const fenHash = (fen: string) => `#fen=${fen.replace(/ /g, '_')}`;

@@ -96,6 +96,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
       ) : (
         <Button title={busy ? 'Finding your game…' : isPosition ? 'Analyze position' : 'Review game'} primary disabled={busy || !text.trim()} onPress={() => submit(text)} />
       )}
+      <Button title="Read a board from a photo" disabled={busy} onPress={() => router.push('/photo')} />
       <Button title="Set up a position" disabled={busy} onPress={() => router.push('/setup')} />
       <Button title="Try a sample game" disabled={busy} onPress={() => submit(SAMPLE_PGN)} />
     </View>

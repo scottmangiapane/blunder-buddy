@@ -1,0 +1,10 @@
+{
+  "name": "photo-reader-training",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.188.0"
+  }
+}

@@ -28,6 +28,8 @@ interface Props {
   setup: Setup;
   size: number;
   flipped: boolean;
+  /** Squares to mark as worth checking. */
+  marked?: string[];
   onChange: (setup: Setup) => void;
 }
 
@@ -35,7 +37,7 @@ interface Props {
  * Pieces can be dragged from the trays, around the board and off it. Or tap one in a tray, then tap
  * squares to place it. One surface handles every touch, so a drag can start in one part and end in another.
  */
-export function EditBoard({ setup, size, flipped, onChange }: Props) {
+export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props) {
   const cell = size / 8;
   const top = cell + GAP;
   const bottom = top + size + GAP;
@@ -113,6 +115,10 @@ export function EditBoard({ setup, size, flipped, onChange }: Props) {
       )}
       <View style={{ position: 'absolute', top, width: size, height: size }}>
         <Squares cell={cell} flipped={flipped} lit={picked ?? ''} />
+        {marked.map((square) => {
+          const p = point(square, cell, flipped);
+          return <View key={square} style={[styles.mark, { left: p.x, top: p.y, width: cell, height: cell }]} />;
+        })}
         {Object.entries(setup.pieces).map(([square, piece]) => {
           if (dragging?.from === square) return null;
           const p = point(square, cell, flipped);
@@ -141,5 +147,6 @@ const styles = StyleSheet.create({
   // Light enough for the black pieces to show.
   tray: { position: 'absolute', borderRadius: 6, backgroundColor: color.boardDark },
   item: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  mark: { position: 'absolute', zIndex: 3, borderWidth: 3, borderColor: color.danger, backgroundColor: 'rgba(255, 143, 135, 0.3)' },
   grab: { position: 'absolute', cursor: 'pointer', touchAction: 'none' } as ViewStyle,
 });

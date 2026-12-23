@@ -3,6 +3,7 @@ import { SetupScreen } from '../components/SetupScreen';
 import { Title } from '../components/Title';
 import { findFen, parseSetup, START_FEN } from '../core/position';
 import { pageMetadata } from '../metadata';
+import { readingFor } from '../state/photoReading';
 import { usePositionLink } from '../state/usePositionLink';
 import { color } from '../theme';
 
@@ -23,7 +24,7 @@ export default function SetupPage() {
   return (
     <>
       <Title title={TITLE} />
-      {link === null ? <View style={{ flex: 1, backgroundColor: color.bg }} /> : <SetupScreen key={link} initial={read(link)} />}
+      {link === null ? <View style={{ flex: 1, backgroundColor: color.bg }} /> : <SetupScreen key={link} initial={read(link)} reading={readingFor(link)} />}
     </>
   );
 }

@@ -1,0 +1,395 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/three.module.js","three/addons/":"/jsm/"}}</script><script type="module">
+import * as T from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+let seed = 1;
+const R = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const U = (a, b) => a + (b - a) * R(), N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()), pick = a => a[Math.floor(R() * a.length)], ch = p => R() < p;
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.shadowMap.enabled = true;
+r.shadowMap.type = T.PCFSoftShadowMap;
+r.toneMapping = T.NeutralToneMapping;
+const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
+const V = (x, y) => new T.Vector2(Math.max(x, .0005), y);
+const col = (h, s, l) => new T.Color().setHSL(((h % 1) + 1) % 1, Math.min(1, Math.max(0, s)), Math.min(1, Math.max(0, l)));
+function wood(c, contrast, size = 256, vert = false) {
+    const k = document.createElement('canvas');
+    k.width = k.height = size;
+    const g = k.getContext('2d');
+    g.fillStyle = '#' + c.getHexString();
+    g.fillRect(0, 0, size, size);
+    for (let i = 0; i < size * .7; i++) {
+        const d = ch(.6);
+        g.strokeStyle = d ? `rgba(0,0,0,${U(0, contrast)})` : `rgba(255,240,210,${U(0, contrast * .6)})`;
+        g.lineWidth = U(.4, 3);
+        g.beginPath();
+        let x = U(0, size), a = U(2, 12), f = U(.005, .03), p = U(0, 6);
+        for (let y = 0; y <= size; y += 16) {
+            const q = x + a * Math.sin(y * f + p);
+            vert ? g.lineTo(q, y) : g.lineTo(y, q);
+        }
+        g.stroke();
+    }
+    const t = new T.CanvasTexture(k);
+    t.colorSpace = T.SRGBColorSpace;
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    return t;
+}
+// ---- pieces
+function lathe(pts, seg = 40) { const g = new T.LatheGeometry(pts.map(p => V(...p)), seg); g.computeVertexNormals(); return g.toNonIndexed(); }
+const box = (w, h, d, x = 0, y = 0, z = 0) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); return g.toNonIndexed(); };
+const strip = g => { for (const k of Object.keys(g.attributes))
+    if (!['position', 'normal', 'uv'].includes(k))
+        g.deleteAttribute(k); return g; };
+const merge = a => mergeGeometries(a.map(strip));
+function arc(cy, rx, ry, a0, a1, n = 12) { return Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [Math.cos(a) * rx, cy + Math.sin(a) * ry]; }); }
+function style() {
+    const kind = pick(['staunton', 'staunton', 'staunton', 'staunton', 'club', 'simple']);
+    return { kind,
+        neck: U(.34, .55), conc: U(1.4, 3.2), step: U(.05, .11), plinth: U(.05, .1), rings: kind === 'simple' ? pick([1, 1, 2]) : pick([1, 2, 2, 3]), ringR: U(.55, .85),
+        king: pick(['cross', 'cross', 'cross', 'flat', 'flat', 'ball', 'tip', 'block']), queen: pick(['ball', 'ball', 'spike', 'spike', 'cup', 'disc']), bishop: pick(['slit', 'slit', 'slit', 'plain', 'point', 'knob']), rook: pick(['cren', 'cren', 'cren', 'plain']), knight: pick([0, 0, 1, 2, 3]), kn: Array.from({ length: 40 }, () => N()), knw: U(.3, .5), smooth: ch(.7),
+        h: { k: U(1.55, 1.95), q: 0, b: 0, n: 0, r: 0, p: 0 }, base: U(.36, .43) };
+}
+function dims(s) { const k = s.h.k; s.h.q = k * U(.82, .93); s.h.b = k * U(.66, .8); s.h.n = k * U(.55, .7); s.h.r = k * U(.48, .62); s.h.p = k * U(.42, .56); const b = s.base; s.b = { k: b, q: b * U(.93, 1), b: b * U(.8, .93), n: b * U(.82, .95), r: b * U(.82, .97), p: b * U(.68, .82) }; return s; }
+function body(s, rb, top, nk) {
+    const p = [[0, 0], [rb * .97, 0], [rb, s.plinth * .3], [rb, s.plinth]];
+    let y = s.plinth;
+    const steps = s.kind === 'simple' ? 1 : 2;
+    let rr = rb;
+    for (let i = 0; i < steps; i++) {
+        y += s.step * .5;
+        p.push([rr * .9, y]);
+        p.push([rr * .93, y + s.step * .35]);
+        y += s.step * .8;
+        rr *= .82;
+        p.push([rr, y]);
+    }
+    for (let i = 1; i <= 10; i++) {
+        const t = i / 10;
+        p.push([nk + (rr - nk) * Math.pow(1 - t, s.conc), y + (top - y) * t]);
+    }
+    return p;
+}
+function collar(s, p, y, nk, rb, n) { for (let i = 0; i < n; i++) {
+    const w = rb * s.ringR * (1 - .17 * i), h = s.step * .42;
+    p.push([nk * 1.05, y], [w, y + h * .3], [w, y + h * .8], [nk * 1.1, y + h * 1.2]);
+    y += h * 1.5;
+} return y; }
+function piece(t, s) {
+    const h = s.h[t], rb = s.b[t], nk = rb * s.neck * (t === 'r' ? 1.5 : t === 'p' ? .95 : 1), acc = [];
+    let g;
+    if (t === 'p') {
+        const hr = rb * U(.52, .68), top = h - hr * 1.8;
+        const p = body(s, rb, top - s.step * .6, nk);
+        const y = collar(s, p, top - s.step * .6, nk, rb, 1);
+        g = [lathe([...p, ...arc(h - hr, hr, hr, -1.1, 1.5708, 14)])];
+    }
+    if (t === 'b') {
+        const hr = rb * U(.48, .62), hh = hr * (s.bishop === 'point' ? 1.7 : U(1.25, 1.55)), fin = s.bishop === 'point' ? 0 : s.bishop === 'knob' ? .09 : U(.035, .06), cy = h - fin * 1.6 - hh, top = cy - hh * .75;
+        const p = body(s, rb, top - s.step * s.rings * .5, nk);
+        collar(s, p, top - s.step * s.rings * .5, nk, rb, s.rings);
+        let head;
+        if (s.bishop === 'point') {
+            head = [...arc(cy - hh * .2, hr, hh * .55, -1.1, 0, 8), [hr * .8, cy + hh * .25], [hr * .45, cy + hh * .65], [.004, cy + hh]];
+        }
+        else
+            head = arc(cy, hr, hh, -1.1, 1.45, 14);
+        g = [lathe([...p, ...head, ...(fin ? arc(h - fin, fin, fin, -1.2, 1.5708, 8) : [])])];
+        if (s.bishop === 'slit') {
+            const b = new T.BoxGeometry(hr * 1.02, hr * .16, hr * 1.85);
+            b.rotateZ(U(.5, .9));
+            b.translate(hr * .47, cy + hh * .38, 0);
+            acc.push(b.toNonIndexed());
+        }
+    }
+    if (t === 'r') {
+        const w = rb * U(.68, .85), hh = h * U(.2, .28), top = h - hh;
+        const p = body(s, rb, top - s.step * .5, nk);
+        collar(s, p, top - s.step * .5, nk, rb, 1);
+        const cr = s.rook === 'cren', hy = cr ? h - hh * .4 : h;
+        p.push([w * .8, top + hh * .08], [w, top + hh * .3], [w, hy], [w * .68, hy], [w * .66, hy - hh * .3], [0, hy - hh * .3]);
+        g = [lathe(p)];
+        if (cr) {
+            const n = pick([4, 5, 6, 6, 8]);
+            for (let i = 0; i < n; i++) {
+                const c = new T.CylinderGeometry(w, w, hh * .4, 8, 1, false, i * 6.283 / n, 6.283 / n * .64);
+                const q = new T.CylinderGeometry(w * .68, w * .68, hh * .4, 8, 1, true, i * 6.283 / n, 6.283 / n * .64);
+                c.translate(0, h - hh * .2, 0);
+                g.push(c.toNonIndexed());
+            }
+        }
+    }
+    if (t === 'q') {
+        const w = rb * U(.55, .72), hh = h * U(.13, .19), ball = U(.045, .085), top = h - ball * 1.5 - hh;
+        const p = body(s, rb, top - s.step * s.rings * .55, nk * .95);
+        collar(s, p, top - s.step * s.rings * .55, nk * .95, rb, s.rings);
+        if (s.queen === 'disc')
+            p.push([nk, top], [w * 1.05, top + hh * .4], [w * 1.05, top + hh * .7], [w * .5, top + hh]);
+        else
+            p.push([nk * .95, top], [w * .75, top + hh * .45], [w, top + hh * .95], [w * .9, top + hh], [w * .75, top + hh * .92]);
+        if (s.queen !== 'cup')
+            p.push(...arc(top + hh * .85, w * .7, hh * .4, 0, 1.2, 6));
+        p.push(...arc(h - ball, ball, ball, -1.3, 1.5708, 8));
+        g = [lathe(p)];
+        if (s.queen === 'spike') {
+            const n = pick([6, 8, 8, 10]);
+            for (let i = 0; i < n; i++) {
+                const c = new T.ConeGeometry(w * .24, hh * .45, 5);
+                c.translate(w * .86 * Math.cos(i * 6.283 / n), top + hh * 1.12, w * .86 * Math.sin(i * 6.283 / n));
+                g.push(c.toNonIndexed());
+            }
+        }
+    }
+    if (t === 'k') {
+        const w = rb * U(.52, .68), fin = s.king === 'ball' ? U(.1, .15) : s.king === 'tip' ? U(.14, .2) : s.king === 'block' ? U(.13, .18) : U(.17, .26), hh = h * U(.13, .2), top = h - fin - hh;
+        const p = body(s, rb, top - s.step * s.rings * .55, nk);
+        collar(s, p, top - s.step * s.rings * .55, nk, rb, s.rings);
+        p.push([nk, top], [w * .72, top + hh * .4], [w, top + hh * .8], [w * .95, top + hh * .86], ...arc(top + hh * .82, w * .9, hh * .26, 0, 1.35, 6));
+        const y = h - fin, f = [];
+        if (s.king === 'ball')
+            p.push(...arc(y + fin * .5, fin * .5, fin * .5, -1.2, 1.5708, 8));
+        if (s.king === 'tip')
+            f.push(lathe([[.03, y], [fin * .34, y + fin * .35], [fin * .3, y + fin * .6], [.004, y + fin]]));
+        if (s.king === 'cross') {
+            const a = fin * .24;
+            f.push(box(a, fin * 1.05, a * .8, 0, y + fin * .5, 0), box(fin * .72, a, a * .8, 0, y + fin * .6, 0));
+        }
+        if (s.king === 'flat' || s.king === 'block') {
+            const m = new T.CylinderGeometry(fin * (s.king === 'flat' ? .42 : .4), fin * .2, fin, 4, 1);
+            m.scale(1, 1, .55);
+            m.rotateY(.785 * (s.king === 'block' ? 1 : 0));
+            m.translate(0, y + fin * .5, 0);
+            f.push(m.toNonIndexed());
+        }
+        g = [lathe(p)];
+        if (s.tip)
+            acc.push(...f.map(x => x));
+        else
+            g.push(...f);
+    }
+    if (t === 'n') {
+        const by = h * U(.2, .3), p = body(s, rb, by, rb * .6);
+        p.push([0, by]);
+        g = [lathe(p)];
+        const H = h - by * .85;
+        const S = [[[-.3, 0], [-.4, .25], [-.38, .5], [-.24, .76], [-.1, .9], [-.05, 1.02], [.03, .9], [.16, .84], [.34, .64], [.45, .5], [.4, .4], [.28, .4], [.12, .46], [.06, .4], [.16, .24], [.3, 0]], [[-.26, 0], [-.3, .3], [-.28, .62], [-.12, .92], [0, 1], [.14, .92], [.42, .66], [.44, .52], [.3, .48], [.12, .5], [.2, .2], [.26, 0]], [[-.2, 0], [-.22, .45], [-.3, .62], [-.2, .98], [.42, .98], [.46, .66], [.16, .6], [.18, 0]], [[-.28, 0], [-.26, .4], [-.36, .72], [-.18, .98], [-.02, 1.04], [.1, .9], [.48, .72], [.5, .56], [.2, .52], [.2, .25], [.28, 0]]][s.knight].map(([x, y], i) => [x + s.kn[i] * .025, y + (y > 0 ? s.kn[i + 20] * .02 : 0)]);
+        const w = rb * 2.05, sh = new T.Shape();
+        sh.moveTo(S[0][0] * w, 0);
+        if (s.smooth && s.knight !== 2)
+            sh.splineThru(S.slice(1).map(([x, y]) => new T.Vector2(x * w, y * H)));
+        else
+            S.slice(1).forEach(([x, y]) => sh.lineTo(x * w, y * H));
+        sh.closePath();
+        const d = rb * 2 * s.knw;
+        const e = new T.ExtrudeGeometry(sh, { depth: d * .55, bevelEnabled: true, bevelThickness: d * .22, bevelSize: d * .13, bevelSegments: 4, curveSegments: 5 });
+        e.translate(0, 0, -d * .275);
+        const q = e.attributes.position;
+        for (let i = 0; i < q.count; i++) {
+            const y = q.getY(i) / H, x = q.getX(i) / w;
+            q.setZ(i, q.getZ(i) * (1.25 - .45 * y - Math.max(0, x) * .5));
+        }
+        e.computeVertexNormals();
+        e.translate(0, by * .85, 0);
+        g.push(e.index ? e.toNonIndexed() : e);
+    }
+    return { g: merge(g), a: acc.length ? merge(acc) : null };
+}
+// ---- scene
+const WHITE = [[.11, .55, .72], [.12, .45, .8], [.1, .5, .62], [.13, .65, .76], [.09, .2, .9], [.07, .6, .6], [.05, .55, .55], [.1, .6, .5], [.12, .1, .93]], BLACK = [[.03, .5, .13], [.05, .35, .08], [.02, .6, .2], [.06, .1, .05], [.04, .5, .26], [.6, .15, .08], [.07, .45, .17], [0, .05, .04]];
+const LIGHT = [[.11, .5, .76], [.12, .4, .82], [.1, .55, .66], [.13, .2, .9], [.08, .3, .78], [.03, .3, .75], [.12, .05, .93]], DARK = [[.06, .4, .26], [.05, .5, .18], [.04, .6, .3], [.02, .65, .25], [.07, .3, .35], [.38, .5, .22], [.06, .45, .42], [0, .02, .08], [.35, .3, .35]];
+const jit = c => col(c[0] + N() * .012, c[1] + N() * .08, c[2] + N() * .045);
+function boardTex(l, d, border, opt) {
+    const px = 128, m = opt.margin, n = Math.round((8 + 2 * m) * px), k = document.createElement('canvas');
+    k.width = k.height = n;
+    const g = k.getContext('2d');
+    const o = m * px;
+    const tex = (c, x, y, w, h, ct) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, y, w, h); if (ct)
+        for (let i = 0; i < 26 * Math.max(w, h) / px; i++) {
+            g.strokeStyle = ch(.6) ? `rgba(0,0,0,${U(0, ct)})` : `rgba(255,235,200,${U(0, ct * .6)})`;
+            g.lineWidth = U(.5, 4);
+            const b = y + U(0, h), a = U(-5, 5);
+            g.beginPath();
+            g.moveTo(x, b);
+            g.bezierCurveTo(x + w / 3, b + a, x + w * .6, b - a, x + w, b);
+            g.stroke();
+        } g.restore(); };
+    tex(border, 0, 0, n, n, opt.grain);
+    for (let r = 0; r < 8; r++)
+        for (let c = 0; c < 8; c++)
+            tex((r + c) % 2 ? d : l, o + c * px, o + r * px, px, px, opt.grain * ((r + c) % 2 ? 1 : .5));
+    if (opt.line) {
+        g.strokeStyle = opt.lineCol;
+        g.lineWidth = opt.line;
+        g.strokeRect(o, o, 8 * px, 8 * px);
+        if (ch(.4)) {
+            const z = m * px * U(.15, .85);
+            g.strokeRect(o - z, o - z, 8 * px + 2 * z, 8 * px + 2 * z);
+        }
+    }
+    if (opt.grid) {
+        g.strokeStyle = 'rgba(0,0,0,.6)';
+        g.lineWidth = 2;
+        for (let i = 0; i < 9; i++) {
+            g.strokeRect(o, o + i * px, 8 * px, .1);
+            g.strokeRect(o + i * px, o, .1, 8 * px);
+        }
+    }
+    if (ch(.35)) {
+        g.strokeStyle = 'rgba(0,0,0,.7)';
+        g.lineWidth = U(1, 4);
+        g.beginPath();
+        g.moveTo(0, n / 2);
+        g.lineTo(n, n / 2);
+        g.stroke();
+    }
+    if (opt.coord && m > .35) {
+        g.fillStyle = opt.lineCol;
+        g.font = `${pick(['', 'bold '])}${Math.min(m * .55, .42) * px}px ${pick(['Arial', 'Georgia', 'Courier', 'Helvetica'])}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        for (let i = 0; i < 8; i++) {
+            const f = opt.flip ? 'hgfedcba'[i] : 'abcdefgh'[i], q = opt.flip ? i + 1 : 8 - i, F = opt.up ? f.toUpperCase() : f;
+            g.fillText(F, o + (i + .5) * px, n - o / 2);
+            g.fillText(q, o / 2, o + (i + .5) * px);
+            g.save();
+            g.translate(n, n);
+            g.rotate(Math.PI);
+            g.fillText(opt.flip ? 'abcdefgh'[i].toUpperCase() : F, o + (i + .5) * px, n - o / 2);
+            g.fillText(9 - q, o / 2, o + (i + .5) * px);
+            g.restore();
+        }
+    }
+    const t = new T.CanvasTexture(k);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+}
+let geo = null, S = null;
+const cam = new T.PerspectiveCamera();
+window.make = async (sd, rows, newSet) => {
+    seed = sd * 7919 + 13;
+    if (newSet || !geo) {
+        if (geo)
+            for (const v of Object.values(geo)) {
+                v.g.dispose();
+                v.a?.dispose();
+            }
+        S = dims(style());
+        S.tip = ch(.35);
+        geo = {};
+        for (const t of 'kqbnrp')
+            geo[t] = piece(t, S);
+    }
+    const sc = new T.Scene(), trash = [];
+    const t3 = x => (trash.push(x), x);
+    const w = jit(pick(WHITE)), b = jit(pick(BLACK)), gl = U(.15, .8), grain = ch(.6) ? U(.05, .3) : 0;
+    const mat = (c) => t3(new T.MeshPhysicalMaterial({ color: grain ? 0xffffff : c, map: grain ? t3(wood(c, grain, 128, ch(.5))) : null, roughness: gl, clearcoat: ch(.4) ? U(.2, 1) : 0, clearcoatRoughness: U(.05, .4), envMapIntensity: U(.3, 1.1) }));
+    const mw = mat(w), mb = mat(b), aw = t3(new T.MeshStandardMaterial({ color: S.tip ? b : w.clone().multiplyScalar(.25), roughness: .6 })), ab = t3(new T.MeshStandardMaterial({ color: S.tip ? w : b.clone().multiplyScalar(.3), roughness: .6 }));
+    const add = (p, x, z, y = 0, lie = false) => { const wh = p === p.toUpperCase(), q = geo[p.toLowerCase()], G = new T.Group(), m = new T.Mesh(q.g, wh ? mw : mb); m.castShadow = m.receiveShadow = true; G.add(m); if (q.a) {
+        const a = new T.Mesh(q.a, wh ? aw : ab);
+        a.castShadow = true;
+        G.add(a);
+    } const facing = wh === (sideW) ? -1 : 1; G.rotation.y = p.toLowerCase() === 'n' ? facing * 1.57 + N() * .6 + (ch(.12) ? 3.14 : 0) + (ch(.25) ? 1.57 : 0) : U(0, 6.28); if (p.toLowerCase() === 'k' && ch(.7))
+        G.rotation.y = N() * .35; if (p.toLowerCase() === 'b')
+        G.rotation.y = U(0, 6.28); if (lie) {
+        G.rotation.z = 1.5;
+        y += .3;
+    } G.position.set(x, y, z); const sc2 = 1 + N() * .01; G.scale.setScalar(sc2); sc.add(G); };
+    const cw = rows.join('').split('').reduce((a, c, i) => a + (/[A-Z]/.test(c) ? (i > 31 ? 1 : -1) : 0), 0);
+    const sideW = cw >= 0;
+    let m = ch(.12) ? U(.02, .15) : U(.3, 1.1);
+    const l = jit(pick(LIGHT)), d = jit(pick(DARK)), same = ch(.75);
+    const border = pick([d.clone(), d.clone().multiplyScalar(U(.6, 1.2)), l.clone(), jit(pick(DARK))]);
+    const bl = border.getHSL({}).l;
+    const bt = t3(boardTex(l, d, border, { margin: m, grain: ch(.75) ? U(.05, .4) : 0, line: ch(.7) ? U(1, 9) : 0, lineCol: bl > .45 ? '#1a120c' : pick(['#eee0c0', '#111', '#d9b45a']), grid: ch(.2), coord: ch(.65), flip: !sideW, up: ch(.5) }));
+    const th = ch(.25) ? .02 : U(.1, .6), bg = t3(new T.BoxGeometry(8 + 2 * m, th, 8 + 2 * m)), tm = t3(new T.MeshPhysicalMaterial({ map: bt, roughness: U(.25, .95), clearcoat: ch(.3) ? U(.1, .8) : 0, clearcoatRoughness: U(.1, .5), envMapIntensity: U(.2, .9) })), sm = t3(new T.MeshStandardMaterial({ color: border, roughness: .7 }));
+    const bd = new T.Mesh(bg, [sm, sm, tm, sm, sm, sm]);
+    bd.position.y = -th / 2;
+    bd.receiveShadow = bd.castShadow = true;
+    sc.add(bd);
+    const tc = ch(.5) ? jit(pick(DARK)) : col(R(), U(0, .35), U(.1, .9));
+    const tt = t3(wood(tc, U(.02, .45), 512, ch(.5)));
+    tt.repeat.set(U(1, 5), U(1, 5));
+    const tb = new T.Mesh(t3(new T.PlaneGeometry(90, 90)), t3(new T.MeshStandardMaterial({ map: tt, roughness: U(.3, 1) })));
+    tb.rotation.x = -1.5708;
+    tb.rotation.z = U(0, 3);
+    tb.position.y = -th - .001;
+    tb.receiveShadow = true;
+    sc.add(tb);
+    for (let r = 0; r < 8; r++)
+        for (let c = 0; c < 8; c++) {
+            const p = rows[r][c];
+            if (p !== '.') {
+                const j = .055;
+                add(p, c - 3.5 + Math.max(-.2, Math.min(.2, N() * j)), r - 3.5 + Math.max(-.2, Math.min(.2, N() * j)));
+            }
+        }
+    if (ch(.55))
+        for (let i = 0, n = Math.floor(U(1, 9)), sd = ch(.5) ? 1 : -1; i < n; i++) {
+            const s2 = ch(.8) ? sd : -sd, back = ch(.2);
+            add(pick('ppppnbrqPPPPNBRQ'.split('')), back ? U(-3, 3) : s2 * (4.5 + m + U(.1, 1.8)), back ? -4.6 - m - U(0, 1) : U(-4, 4), -th, ch(.3));
+        }
+    for (let i = 0, n = Math.floor(U(0, 5)); i < n; i++) {
+        const a = U(0, 6.28), e = U(8.5, 18), q = new T.Mesh(t3(ch(.5) ? new T.BoxGeometry(U(1, 8), U(.3, 5), U(1, 6)) : new T.CylinderGeometry(U(.5, 2), U(.5, 2), U(.5, 4), 20)), t3(new T.MeshStandardMaterial({ color: col(R(), U(0, .8), U(.05, .9)), roughness: U(.2, 1) })));
+        q.position.set(Math.cos(a) * e, 0, Math.sin(a) * e - (2));
+        if (q.position.z > 4)
+            q.position.z *= -1;
+        q.rotation.y = U(0, 3);
+        q.castShadow = true;
+        sc.add(q);
+    }
+    sc.background = col(R(), U(0, .4), U(.05, .9));
+    sc.environment = env;
+    sc.environmentIntensity = U(.08, .6);
+    const warm = col(U(.06, .13), U(0, .5), .85);
+    sc.add(new T.HemisphereLight(0xffffff, tc, U(.15, .9)));
+    for (let i = 0, n = pick([1, 1, 1, 2]); i < n; i++) {
+        const L = new T.DirectionalLight(warm, U(.8, 3.2)), a = U(0, 6.28), e = U(.45, 1.4);
+        L.position.set(Math.cos(a) * Math.cos(e) * 20, Math.sin(e) * 20, Math.sin(a) * Math.cos(e) * 20);
+        L.castShadow = true;
+        L.shadow.mapSize.set(2048, 2048);
+        Object.assign(L.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far: 50 });
+        L.shadow.radius = U(1, 9);
+        L.shadow.blurSamples = 8;
+        L.shadow.normalBias = .02;
+        L.shadow.intensity = U(.4, 1);
+        sc.add(L);
+        trash.push(L.shadow);
+    }
+    const asp = pick([[3, 4], [3, 4], [4, 3], [4, 3], [1, 1]]), W = asp[0] >= asp[1] ? 896 : 672, Hh = asp[0] > asp[1] ? 672 : 896;
+    r.setSize(W, Hh, false);
+    r.toneMappingExposure = U(.38, .95);
+    const q = R(), el = (q < .45 ? U(24, 50) : q < .8 ? U(50, 75) : U(75, 89.5)) * Math.PI / 180, az = Math.max(-.7, Math.min(.7, N() * (ch(.25) ? .4 : .1)));
+    cam.fov = U(28, 68);
+    cam.aspect = W / Hh;
+    const tg = new T.Vector3(N() * .35, 0, N() * .35);
+    let dist = 8;
+    const cs = [[-4, -4], [4, -4], [4, 4], [-4, 4]].map(([x, z]) => new T.Vector3(x, 0, z));
+    let pr;
+    const fill = U(.68, 1.02);
+    for (let i = 0; i < 40; i++) {
+        cam.position.set(tg.x + Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, tg.z + Math.cos(az) * Math.cos(el) * dist);
+        cam.up.set(0, 1, 0);
+        if (el > 1.4)
+            cam.up.set(-Math.sin(az), 0, -Math.cos(az));
+        cam.lookAt(tg);
+        cam.rotateZ(rollv);
+        cam.updateProjectionMatrix();
+        cam.updateMatrixWorld();
+        pr = cs.map(v => v.clone().project(cam));
+        const mx = Math.max(...pr.flatMap(v => [Math.abs(v.x), Math.abs(v.y)]));
+        if (mx <= fill && pr.every(v => v.z < 1))
+            break;
+        dist *= 1.05;
+    }
+    r.render(sc, cam);
+    const out = { rows, corners: pr.map(v => [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]), w: W, h: Hh, img: r.domElement.toDataURL('image/jpeg', .9) };
+    sc.traverse(o => { if (o.isLight && o.shadow)
+        o.shadow.dispose?.(); });
+    trash.forEach(x => x.dispose?.());
+    return out;
+};
+let rollv = 0;
+window.roll = () => { rollv = N() * .05; };
+window.ready = true;
+</script>

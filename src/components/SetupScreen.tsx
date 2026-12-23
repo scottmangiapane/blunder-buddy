@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { EMPTY, fenHash, parseSetup, possibleCastling, problemWith, type Setup, START_FEN, toFen } from '../core/position';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { EMPTY, fenHash, parseSetup, possibleCastling, problemWith, rotate, type Setup, START_FEN, toFen } from '../core/position';
+import type { PhotoReading } from '../state/photoReading';
 import { color } from '../theme';
 import { BoardLayout, useBoardSize } from './BoardLayout';
 import { Button } from './Button';
@@ -19,12 +20,30 @@ function Choice({ title, on, role, onPress }: { title: string; on: boolean; role
   );
 }
 
-export function SetupScreen({ initial }: { initial: Setup }) {
+interface Props {
+  initial: Setup;
+  /** Set when the position was read from a photo. */
+  reading: PhotoReading | null;
+}
+
+export function SetupScreen({ initial, reading }: Props) {
   const { wide, size } = useBoardSize(EDIT_ROWS);
   const [setup, setSetup] = useState(initial);
-  const [flipped, setFlipped] = useState(false);
+  // Seen from the same side as the photo, so the two are easy to compare.
+  const [flipped, setFlipped] = useState(reading?.flipped ?? false);
+  const [marked, setMarked] = useState(reading?.unsure ?? []);
   const problem = problemWith(setup);
   const possible = possibleCastling(setup.pieces);
+
+  const edit = (next: Setup) => {
+    setSetup(next);
+    setMarked(marked.filter((square) => next.pieces[square] === setup.pieces[square]));
+  };
+  /** For anything that changes the whole board, after which the marks mean nothing. */
+  const replace = (next: Setup) => {
+    setSetup(next);
+    setMarked([]);
+  };
 
   const toggle = (right: string) =>
     setSetup({
@@ -42,7 +61,7 @@ export function SetupScreen({ initial }: { initial: Setup }) {
           <Text role="heading" style={styles.title}>Set up a position</Text>
         </View>
       }
-      board={<EditBoard setup={setup} size={size} flipped={flipped} onChange={setSetup} />}
+      board={<EditBoard setup={setup} size={size} flipped={flipped} marked={marked} onChange={edit} />}
       controls={
         <Button
           title="Analyze position"
@@ -52,13 +71,29 @@ export function SetupScreen({ initial }: { initial: Setup }) {
         />
       }
     >
+      {reading && (
+        <>
+          <Text style={styles.help}>
+            {marked.length
+              ? `Compare this with your photo. The ${marked.length === 1 ? 'square marked in red is a guess' : `${marked.length} squares marked in red are guesses`}, and others could be wrong too.`
+              : 'Compare this with your photo and fix anything that’s wrong.'}
+          </Text>
+          <Image
+            source={{ uri: reading.uri }}
+            resizeMode="contain"
+            aria-label="Your photo"
+            style={{ width: '100%', aspectRatio: reading.shape, maxHeight: wide ? 260 : 480, alignSelf: 'center' }}
+          />
+        </>
+      )}
       <Text style={styles.help}>
         Drag pieces onto the board, or tap one and then the squares it goes on. Drag a piece off the board to remove it.
       </Text>
       <View style={styles.row}>
-        <Button title="Clear" onPress={() => setSetup(EMPTY)} style={styles.action} />
-        <Button title="Reset" onPress={() => setSetup(parseSetup(START_FEN))} style={styles.action} />
+        <Button title="Clear" onPress={() => replace(EMPTY)} style={styles.action} />
+        <Button title="Reset" onPress={() => replace(parseSetup(START_FEN))} style={styles.action} />
         <Button title="Flip" onPress={() => setFlipped(!flipped)} style={styles.action} />
+        {reading && <Button title="Rotate" onPress={() => replace(rotate(setup))} style={styles.action} />}
       </View>
       <View role="radiogroup" aria-label="Whose turn it is" style={styles.row}>
         {(['w', 'b'] as const).map((turn) => (

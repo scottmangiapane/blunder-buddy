@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { problemWith, START_FEN, toFen } from '../src/core/position';
+import { decode } from '../src/photo/decode';
+import { type Corners, homography, pieceBoxes, type Pixels, project } from '../src/photo/geometry';
+import { boardFit, settleCorners, snapCorners, toGray } from '../src/photo/snap';
+
+const CLASSES = '.bknpqrBKNPQR';
+/** Scores that favor these pieces, written as seen in the photo. */
+const scoresFor = (rows: string[], sure = 8) =>
+  rows.flatMap((row) => [...row].flatMap((piece) => [...CLASSES].map((c) => (c === piece ? sure : 0))));
+const START = ['rnbqkbnr', 'pppppppp', '........', '........', '........', '........', 'PPPPPPPP', 'RNBQKBNR'];
+const placement = (scores: number[], light = true) => toFen(decode(scores, light).setup).split(' ')[0];
+
+describe('turning scores into a position', () => {
+  const start = START_FEN.split(' ')[0];
+  it('works from any side of the board', () => {
+    expect(placement(scoresFor(START))).toBe(start);
+    const fromBlack = START.map((r) => [...r].reverse().join('')).reverse();
+    expect(decode(scoresFor(fromBlack), true).flipped).toBe(true);
+    expect(placement(scoresFor(fromBlack))).toBe(start);
+    // From the side, White's back row runs down the left or right of the photo.
+    const fromSide = START.map((_, i) => START.map((r) => r[7 - i]).join(''));
+    expect(placement(scoresFor(fromSide), false)).toBe(start);
+  });
+  it('makes sure each side has exactly one king', () => {
+    const none = scoresFor(START.map((r) => r.replace(/k/, 'q').replace(/K/, 'Q')), 3);
+    none[4 * 13 + 2] = 2; // the king is second best on e8
+    none[60 * 13 + 8] = 2;
+    expect(problemWith(decode(none, true).setup)).toBeNull();
+    const many = scoresFor(['k..k....', '........', '........', '........', '........', '........', '........', 'K..K....']);
+    expect(problemWith(decode(many, true).setup)).toBeNull();
+  });
+  it('never puts pawns on the end rows, or too many on the board', () => {
+    const { setup } = decode(scoresFor(['k..p....', 'pppppppp', 'pppp....', '........', '........', '........', '........', 'K..P....']), true);
+    expect(problemWith(setup)).toBeNull();
+  });
+  it('marks doubtful squares, and gives the turn to whoever is in check', () => {
+    const rows = ['....k...', '........', '........', '........', '....R...', '........', '........', '....K...'];
+    const scores = scoresFor(rows);
+    scores[36 * 13 + 11] = 7.5; // rook or queen?
+    const { setup, unsure } = decode(scores, true);
+    expect(unsure).toEqual(['e4']);
+    expect(setup.turn).toBe('b');
+  });
+});
+
+describe('finding the grid', () => {
+  const truth: Corners = [[150, 90], [470, 100], [560, 400], [60, 390]];
+  // Paints a checkerboard in perspective, with a border the same color as the dark squares.
+  const photo: Pixels = { width: 640, height: 480, data: new Uint8ClampedArray(640 * 480 * 4) };
+  const back = homography(truth);
+  const invert = (x: number, y: number) => {
+    let [u, v] = [4, 4];
+    for (let i = 0; i < 12; i++) {
+      const [px, py] = project(back, u, v);
+      const [ax, ay] = project(back, u + 0.01, v);
+      const [bx, by] = project(back, u, v + 0.01);
+      const [a, b, c, d] = [(ax - px) * 100, (bx - px) * 100, (ay - py) * 100, (by - py) * 100];
+      const det = a * d - b * c;
+      u += ((x - px) * d - (y - py) * b) / det;
+      v += ((y - py) * a - (x - px) * c) / det;
+    }
+    return [u, v];
+  };
+  for (let y = 0; y < 480; y++) {
+    for (let x = 0; x < 640; x++) {
+      const [u, v] = invert(x, y);
+      const inside = u >= 0 && u < 8 && v >= 0 && v < 8;
+      photo.data.fill(inside && (Math.floor(u) + Math.floor(v)) % 2 === 0 ? 220 : 70, (y * 640 + x) * 4, (y * 640 + x) * 4 + 3);
+    }
+  }
+  const gray = toGray(photo);
+  const worst = (corners: Corners) => Math.max(...corners.map(([x, y], i) => Math.hypot(x - truth[i][0], y - truth[i][1])));
+  const shift = (corners: Corners, dx: number, dy: number) => corners.map(([x, y], i) => [x + dx + i * 3, y + dy - i * 4]) as Corners;
+
+  it('snaps rough corners into place and tells light from dark', () => {
+    expect(worst(snapCorners(gray, shift(truth, 14, 12)))).toBeLessThan(3);
+    expect(boardFit(gray, truth)).toBeGreaterThan(0.9);
+  });
+  it('recovers from being a whole square out', () => {
+    expect(worst(settleCorners(gray, shift(truth, 45, 2)).corners)).toBeLessThan(3);
+  });
+  it('leaves room above the board for tall pieces when seen from an angle', () => {
+    const boxes = pieceBoxes(truth, 640, 480);
+    const [x, y] = project(back, 4.5, 4.5);
+    const box = boxes[36];
+    expect(x).toBeGreaterThan(box.x + box.size * 0.35);
+    expect(x).toBeLessThan(box.x + box.size * 0.65);
+    expect(y).toBeGreaterThan(box.y + box.size * 0.55);
+  });
+});

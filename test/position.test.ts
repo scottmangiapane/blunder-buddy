@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFen, EMPTY, fenHash, findFen, parseSetup, place, problemWith, relocate, START_FEN, toFen } from '../src/core/position';
+import { checkFen, EMPTY, fenHash, findFen, parseSetup, place, problemWith, relocate, rotate, START_FEN, toFen } from '../src/core/position';
 
 const ENDGAME = '8/5k2/8/8/3P4/8/4K3/8 b - - 12 60';
 
@@ -57,4 +57,11 @@ describe('impossible positions', () => {
     expect(problemWith(parseSetup('R3k3/7R/8/8/8/8/8/4K3 b - - 0 1'))).toBeNull();
     expect(problemWith(parseSetup('4k3/8/8/8/8/QQQQQQQ1/PPPPPPPP/4K3 b - - 0 1'))).toBeNull();
   });
+});
+
+it('rotates a quarter clockwise', () => {
+  const corner = place(EMPTY, 'a1', 'wr');
+  const once = rotate(corner);
+  expect(Object.keys(once.pieces)).toEqual(['a8']);
+  expect(rotate(rotate(rotate(once))).pieces).toEqual(corner.pieces);
 });
