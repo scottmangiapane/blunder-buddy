@@ -1,7 +1,8 @@
 import type { Engine } from './types';
 import { UciEngine } from './uci';
 
-const ENGINE_URL = '/engine/stockfish-19-lite-single.js';
+// Files in public/ don't get the base path added for them. It's empty in development.
+const ENGINE_URL = `${process.env.EXPO_BASE_URL ?? ''}/engine/stockfish-19-lite-single.js`;
 
 /**
  * Several single-threaded engines rather than one multi-threaded one: positions are independent,

@@ -26,6 +26,9 @@
     "plugins": [
       "expo-router"
     ],
-    "scheme": "blunderbuddy"
+    "scheme": "blunderbuddy",
+    "experiments": {
+      "baseUrl": "/blunder-buddy"
+    }
   }
 }

@@ -1,0 +1,13 @@
+Blunder Buddy
+Source code: https://github.com/scottmangiapane/blunder-buddy (MIT)
+
+This project also includes:
+
+- Stockfish 19, GPLv3. License: engine/COPYING.txt
+  Source: https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+- Cburnett chess pieces by Colin M.L. Burnett, GPLv2 or later.
+  Source: https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
+- Opening names from https://github.com/lichess-org/chess-openings, CC0.
+
+Because of the GPL parts, the app as a whole is distributed under GPLv3,
+with no warranty.
