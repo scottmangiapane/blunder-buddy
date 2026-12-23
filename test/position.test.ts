@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFen, EMPTY, findFen, parseSetup, place, positionLink, problemWith, relocate, rotate, START_FEN, toFen } from '../src/core/position';
+import { checkFen, EMPTY, findFen, parseSetup, place, positionLink, problemWith, relocate, rotate, sideOf, START_FEN, toFen } from '../src/core/position';
 
 const ENDGAME = '8/5k2/8/8/3P4/8/4K3/8 b - - 12 60';
 
@@ -14,6 +14,12 @@ describe('finding a FEN', () => {
     expect(findFen(`https://www.chess.com/analysis?fen=${encoded.replace(/%20/g, '+')}`)).toBe(ENDGAME);
     expect(findFen(`https://lichess.org/analysis/standard/${START_FEN.replace(/ /g, '_')}`)).toBe(START_FEN);
     expect(findFen(positionLink('setup', ENDGAME))).toBe(ENDGAME);
+    expect(findFen(positionLink('setup', ENDGAME, 'w'))).toBe(ENDGAME);
+  });
+  it('remembers whose side the board is seen from', () => {
+    expect(sideOf(positionLink('analyze', ENDGAME, 'w'))).toBe('w');
+    expect(sideOf(positionLink('analyze', ENDGAME, 'b'))).toBe('b');
+    expect(sideOf(positionLink('analyze', ENDGAME))).toBeUndefined();
   });
   it('ignores games, links and dates', () => {
     expect(findFen('1. e4 e5 2. Nf3 1/2-1/2')).toBeNull();

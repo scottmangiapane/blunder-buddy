@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { pvToSan } from '../core/pgn';
 import { positionLink } from '../core/position';
 import { otherSide, parseUci, SIDE, turnOf } from '../core/squares';
-import type { Game } from '../core/types';
+import type { Color, Game } from '../core/types';
 import { betterMove, endOf, legalMoves, makeMove, play, START, walk } from '../core/variation';
 import { useVariation } from '../state/useVariation';
 import { color, LABELS } from '../theme';
@@ -18,11 +18,11 @@ import { MoveList } from '../components/MoveList';
 import { RetryError } from '../components/RetryError';
 
 /** Explores from one position. It's a game with no moves, where everything is a line being tried. */
-export function AnalysisScreen({ startFen }: { startFen: string }) {
+export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { startFen: string; side?: Color }) {
   const { wide, size } = useBoardSize();
   const focused = useIsFocused();
   const [nav, setNav] = useState(START);
-  const [flipped, setFlipped] = useState(turnOf(startFen) === 'b');
+  const [flipped, setFlipped] = useState(bottom === 'b');
   const game = useMemo<Game>(() => ({ pgn: '', headers: {}, startFen, moves: [] }), [startFen]);
   const { evaluation, before, searching, reviews, error, retry } = useVariation(game, nav, { deep: true, active: focused });
 
@@ -59,7 +59,7 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
       header={
         <View style={styles.row}>
           <Button title="Home" onPress={() => router.replace('/')} style={styles.small} />
-          <Button title="Edit position" onPress={() => router.push(positionLink('setup', fen))} style={styles.small} />
+          <Button title="Edit position" onPress={() => router.push(positionLink('setup', fen, flipped ? 'b' : 'w'))} style={styles.small} />
         </View>
       }
       board={

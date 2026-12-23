@@ -149,6 +149,9 @@ export function rotate(setup: Setup): Setup {
   return { ...setup, pieces, castling: '', enPassant: '-' };
 }
 
-/** A link to a page that shows one position. Spaces would be percent-encoded. */
-export const positionLink = <Page extends 'analyze' | 'setup'>(page: Page, fen: string) =>
-  `/${page}#fen=${fen.replace(/ /g, '_')}` as const;
+/** A link to a page that shows one position, seen from `side` if given. Spaces would be percent-encoded. */
+export const positionLink = <Page extends 'analyze' | 'setup'>(page: Page, fen: string, side?: Color) =>
+  `/${page}#fen=${fen.replace(/ /g, '_')}${side ? `&side=${side}` : ''}` as const;
+
+/** Whose side a position link shows the board from, if it says. */
+export const sideOf = (link: string) => link.match(/&side=([wb])$/)?.[1] as Color | undefined;

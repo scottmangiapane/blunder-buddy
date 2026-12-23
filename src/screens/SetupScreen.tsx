@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate, rotateSquare, type Setup, START_FEN, toFen } from '../core/position';
+import type { Color } from '../core/types';
 import type { PhotoReading } from '../state/photoReading';
 import { color } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
@@ -22,11 +23,13 @@ function Choice({ title, on, role, onPress }: { title: string; on: boolean; role
 
 interface Props {
   initial: Setup;
+  /** Whose side to see the board from, if the link says. */
+  side?: Color;
   /** Set when the position was read from a photo. */
   reading: PhotoReading | null;
 }
 
-export function SetupScreen({ initial, reading: read }: Props) {
+export function SetupScreen({ initial, side, reading: read }: Props) {
   const { height } = useWindowDimensions();
   const { wide, size } = useBoardSize(EDIT_ROWS);
   const [setup, setSetup] = useState(initial);
@@ -34,7 +37,7 @@ export function SetupScreen({ initial, reading: read }: Props) {
   /** Until the board is cleared or reset, after which the guesses mean nothing. */
   const [fromPhoto, setFromPhoto] = useState(!!read);
   // Seen from the same side as the photo, so the two are easy to compare.
-  const [flipped, setFlipped] = useState(reading?.flipped ?? false);
+  const [flipped, setFlipped] = useState(side ? side === 'b' : (reading?.flipped ?? false));
   const [marked, setMarked] = useState(reading?.unsure ?? []);
   const problem = problemWith(setup);
   const possible = possibleCastling(setup.pieces);
@@ -95,7 +98,7 @@ export function SetupScreen({ initial, reading: read }: Props) {
           title="Analyze position"
           primary
           disabled={!!problem}
-          onPress={() => router.push(positionLink('analyze', toFen(setup)))}
+          onPress={() => router.push(positionLink('analyze', toFen(setup), flipped ? 'b' : 'w'))}
         />
       }
     >

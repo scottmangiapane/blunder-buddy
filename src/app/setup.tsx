@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { SetupScreen } from '../screens/SetupScreen';
 import { Title } from '../components/Title';
-import { findFen, parseSetup, START_FEN } from '../core/position';
+import { findFen, parseSetup, sideOf, START_FEN } from '../core/position';
 import { pageMetadata } from '../metadata';
 import { readingFor } from '../state/photoReading';
 import { usePositionLink } from '../state/usePositionLink';
@@ -18,13 +18,13 @@ function read(link: string) {
   }
 }
 
-/** /setup, or /setup#fen=<FEN> to start from a position. */
+/** /setup, or /setup#fen=<FEN>&side=<w or b> to start from a position. */
 export default function SetupPage() {
   const link = usePositionLink();
   return (
     <>
       <Title title={TITLE} />
-      {link === null ? <View style={{ flex: 1, backgroundColor: color.bg }} /> : <SetupScreen key={link} initial={read(link)} reading={readingFor(link)} />}
+      {link === null ? <View style={{ flex: 1, backgroundColor: color.bg }} /> : <SetupScreen key={link} initial={read(link)} side={sideOf(link)} reading={readingFor(link)} />}
     </>
   );
 }

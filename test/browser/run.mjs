@@ -180,6 +180,22 @@ await Promise.all([
     await see('Move either side’s pieces');
     assert.match(page.url(), /#fen=rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_w/);
   }),
+  check('keeps the board the same way round between pages', '/setup', async ({ page, see, press }) => {
+    // The rank numbers run down the left edge, so the first one is the row at the top.
+    const top = () => page.evaluate(() => document.body.innerText.match(/^[18]$/m)[0]);
+    assert.equal(await top(), '8');
+    await press('Flip');
+    await press('Analyze position');
+    await see('White to move');
+    await see('Best moves');
+    assert.equal(await top(), '1');
+    await page.reload();
+    await see('Best moves');
+    assert.equal(await top(), '1');
+    await press('Edit position');
+    await see('Set up a position');
+    assert.equal(await top(), '1');
+  }),
   check('reads a photo', '/photo', async ({ page, see, press }) => {
     await page.waitForSelector('[aria-label="Take a photo"]');
     const [chooser] = await Promise.all([page.waitForFileChooser(), press('Choose a photo')]);

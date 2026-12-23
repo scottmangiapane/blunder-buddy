@@ -4,7 +4,7 @@ import { AnalysisScreen } from '../screens/AnalysisScreen';
 import { Page } from '../components/Page';
 import { Title } from '../components/Title';
 import { messageOf } from '../core/errors';
-import { checkFen } from '../core/position';
+import { checkFen, sideOf } from '../core/position';
 import { pageMetadata } from '../metadata';
 import { usePositionLink } from '../state/usePositionLink';
 import { color } from '../theme';
@@ -20,7 +20,7 @@ function read(link: string) {
   }
 }
 
-/** /analyze#fen=<FEN, with "_" for spaces>. */
+/** /analyze#fen=<FEN, with "_" for spaces>, then &side=w or b to choose who is at the bottom. */
 export default function Analyze() {
   const link = usePositionLink();
   if (link === null) return <View style={{ flex: 1, backgroundColor: color.bg }}><Title title={TITLE} /></View>;
@@ -29,7 +29,7 @@ export default function Analyze() {
     <>
       <Title title={TITLE} />
       {fen ? (
-        <AnalysisScreen key={fen} startFen={fen} />
+        <AnalysisScreen key={link} startFen={fen} side={sideOf(link)} />
       ) : (
         <Page title="Can’t analyze that position" intro={error!}>
           <Link href="/setup" style={{ color: color.text, fontSize: 16, textDecorationLine: 'underline' }}>Set up a position</Link>
