@@ -10,7 +10,7 @@ export const generateMetadata = () =>
   pageMetadata(TITLE, 'Free chess game review, powered by Stockfish in your browser.');
 
 // A static file from public/, so it needs the full address to bypass the router.
-const LICENSES_URL = 'https://scottmangiapane.github.io/blunder-buddy/licenses.txt';
+const LICENSES_URL = 'https://scottmangiapane.com/blunder-buddy/licenses.txt';
 
 export default function Home() {
   return (

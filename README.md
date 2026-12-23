@@ -17,8 +17,8 @@ no server: the web build is a folder of static files.
 Pushing to `main` runs the checks and deploys to GitHub Pages (`.github/workflows/deploy.yml`). In the
 repo settings, set **Pages > Source** to **GitHub Actions**.
 
-The site is built for `/blunder-buddy/`. For a custom domain, remove `experiments.baseUrl` from
-`app.json`.
+The site is served from `https://scottmangiapane.com/blunder-buddy/`. The path is set by
+`experiments.baseUrl` in `app.json`; to serve it from the root of a domain, remove that.
 
 ## Layout
 
@@ -33,7 +33,7 @@ again with 8x the nodes.
 ## iPhone shortcut
 
 `/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
-`https://scottmangiapane.github.io/blunder-buddy/import#game=<percent-encoded text>`, where the
+`https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
 text is a PGN or anything containing a chess.com game link, such as the app's share message:
 
     Check out this #chess game:
@@ -47,7 +47,7 @@ To rebuild it:
 
 1. **Receive** Text and URLs from the Share Sheet. If there's no input: Get Clipboard.
 2. **URL Encode** the Shortcut Input.
-3. **Text**: `https://scottmangiapane.github.io/blunder-buddy/import#game=` followed by the URL
+3. **Text**: `https://scottmangiapane.com/blunder-buddy/import#game=` followed by the URL
    Encoded Text.
 4. **Open URLs**: the Text.
 

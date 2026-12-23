@@ -10,7 +10,7 @@ export const generateMetadata = () =>
   pageMetadata(TITLE, 'Review your chess.com games for free, straight from the share menu.');
 
 /** A snapshot: after editing the shortcut, share it again and replace this link. */
-const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/cea0255a250b4334847713ad72ee595e';
+const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/e401bc0757644d199c6ca2703f2f3a93';
 
 function Steps({ title, steps }: { title: string; steps: string[] }) {
   return (

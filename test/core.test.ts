@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveAccuracy } from '../src/core/accuracy';
+import { gameAccuracy, moveAccuracy } from '../src/core/accuracy';
 import { classify, materialBalance, reviewGame, suspectPositions } from '../src/core/classify';
 import { parseGame, sharedFromHash, pvToSan } from '../src/core/pgn';
 import { SAMPLE_PGN } from '../src/core/samples';
@@ -156,5 +156,11 @@ it('formats scores', () => {
 });
 it('maps loss to accuracy', () => {
   expect(moveAccuracy(0)).toBe(100);
-  expect(moveAccuracy(0.3)).toBeLessThan(30);
+  expect(moveAccuracy(0.01)).toBeGreaterThan(95);
+  expect(moveAccuracy(0.1)).toBeLessThan(10);
+});
+it('averages each side’s moves', () => {
+  const game = parseGame('1. e4 e5 2. Nf3');
+  const moves = [100, 40, 50].map((accuracy) => ({ label: 'good' as const, loss: 0, accuracy }));
+  expect(gameAccuracy(game, moves)).toEqual({ w: 75, b: 40 });
 });

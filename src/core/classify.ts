@@ -116,5 +116,5 @@ export function reviewGame(game: Game, evals: (Evaluation | undefined)[], book: 
     return { ...result, accuracy: moveAccuracy(result.loss) };
   });
   const done = evals.length === game.moves.length + 1 && evals.every(Boolean);
-  return { moves, opening, accuracy: done ? gameAccuracy(game, evals as Evaluation[], moves as MoveReview[]) : undefined };
+  return { moves, opening, accuracy: done ? gameAccuracy(game, moves as MoveReview[]) : undefined };
 }

@@ -1,40 +1,19 @@
-import type { Color, Evaluation, Game, MoveReview } from './types';
-
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-
-/** 0..100, from Lichess's published accuracy curve. */
-export function moveAccuracy(loss: number): number {
-  if (loss <= 0) return 100;
-  return clamp(103.1668 * Math.exp(-0.04354 * loss * 100) - 3.1669, 0, 100);
-}
-
-function stdDev(xs: number[]): number {
-  const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
-  return Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / xs.length);
-}
+import type { Color, Game, MoveReview } from './types';
 
 /**
- * Lichess's game accuracy: the average of a harmonic mean, which punishes bad moves, and a mean
- * weighted by how volatile the position was, which stops quiet moves from padding the score.
+ * 0..100. chess.com's formula isn't public, so this curve is fitted to the scores it gave 49 games
+ * (98 players), using this app's own engine settings. It is typically within about 3 points.
+ * Small losses cost little, and anything from a clear inaccuracy up scores close to nothing.
  */
-export function gameAccuracy(game: Game, evals: Evaluation[], moves: MoveReview[]): Record<Color, number | undefined> {
-  const wins = evals.map((e) => e.win * 100);
-  const size = clamp(Math.floor(moves.length / 10), 2, 8);
-  const weights = moves.map((_, i) => {
-    const start = Math.max(0, i + 2 - size);
-    return clamp(stdDev(wins.slice(start, start + size)), 0.5, 12);
-  });
+export function moveAccuracy(loss: number): number {
+  return 100 * Math.exp(-((Math.max(0, loss) / 0.06) ** 2));
+}
+
+/** A plain average. Weighting moves by how sharp the game was tracked chess.com's scores less well. */
+export function gameAccuracy(game: Game, moves: MoveReview[]): Record<Color, number | undefined> {
   const side = (color: Color) => {
-    let sum = 0, weight = 0, inverse = 0, n = 0;
-    game.moves.forEach((m, i) => {
-      if (m.color !== color) return;
-      const a = moves[i].accuracy;
-      sum += a * weights[i];
-      weight += weights[i];
-      inverse += 1 / Math.max(a, 1);
-      n++;
-    });
-    return n ? (sum / weight + n / inverse) / 2 : undefined;
+    const scores = moves.filter((_, i) => game.moves[i].color === color).map((m) => m.accuracy);
+    return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : undefined;
   };
   return { w: side('w'), b: side('b') };
 }
