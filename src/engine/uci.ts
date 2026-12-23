@@ -64,9 +64,10 @@ export class UciEngine implements Engine {
     this.ready.catch(() => {}); // surfaced by analyze()
   }
 
-  async analyze(position: Position, limits: Limits): Promise<Evaluation> {
+  async analyze(position: Position, limits: Limits, onUpdate?: (evaluation: Evaluation) => void): Promise<Evaluation> {
     await this.ready;
     const infos: InfoLine[] = [];
+    let shown = 0;
     const moves = position.moves.length ? ` moves ${position.moves.join(' ')}` : '';
     return this.request<Evaluation>(
       [
@@ -77,12 +78,23 @@ export class UciEngine implements Engine {
       (line, done, fail) => {
         const info = parseInfo(line, position.turn);
         if (info) infos.push(info);
-        if (!line.startsWith('bestmove')) return;
+        if (!line.startsWith('bestmove')) {
+          const update = info && onUpdate && pickEvaluation(infos);
+          if (update && update.depth > shown) {
+            shown = update.depth;
+            onUpdate(update);
+          }
+          return;
+        }
         const result = pickEvaluation(infos);
         if (result) done(result);
         else fail(new Error('The engine returned no evaluation.'));
       },
     );
+  }
+
+  stop() {
+    this.transport.send('stop');
   }
 
   dispose() {

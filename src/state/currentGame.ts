@@ -1,5 +1,6 @@
 import { fetchSharedPgn, parseShared } from '../core/chesscom';
 import { hasPgn, parseGame } from '../core/pgn';
+import { checkFen, fenHash, findFen } from '../core/position';
 import { countPlayers, knownPlayers, playsBlack, type PlayerCounts } from '../core/players';
 import type { Evaluation, Game } from '../core/types';
 import { read, write } from './storage';
@@ -17,15 +18,17 @@ interface Saved {
 const playerCounts = () => read<PlayerCounts>(PLAYERS) ?? {};
 
 /**
- * Saves a game for the review screen, given a PGN or any text with a chess.com game link. Throws PgnError or
- * LookupError with a readable message.
+ * Gets the page to open for a PGN, any text with a chess.com game link, or a FEN. Games are saved for
+ * the review screen; a position is all in the link. Throws an Error with a readable message.
  */
-export async function openGame(text: string, player?: string) {
+export async function openShared(text: string, player?: string): Promise<'/review' | `/analyze#${string}`> {
   const shared = hasPgn(text) ? null : parseShared(text);
+  if (!shared && !hasPgn(text) && findFen(text)) return `/analyze${fenHash(checkFen(text)) as `#${string}`}`;
   const game = parseGame(shared ? await fetchSharedPgn(shared, { named: player, known: knownPlayers(playerCounts()) }) : text);
-  if (read<Saved>(KEY)?.pgn === game.pgn) return;
+  if (read<Saved>(KEY)?.pgn === game.pgn) return '/review';
   write(KEY, { pgn: game.pgn, hint: player ?? shared?.linkPlayer });
   write(PLAYERS, countPlayers(playerCounts(), game.headers));
+  return '/review';
 }
 
 export function currentGame(): { game: Game; evals: Evaluation[]; flipped: boolean } | null {

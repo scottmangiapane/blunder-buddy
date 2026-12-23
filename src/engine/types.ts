@@ -14,7 +14,9 @@ export interface Limits {
 
 /** The seam between the app and whatever runs Stockfish: WASM, native, or later a server. */
 export interface Engine {
-  /** One call at a time per engine. */
-  analyze(position: Position, limits: Limits): Promise<Evaluation>;
+  /** One call at a time per engine. `onUpdate` gets each deeper result while the search runs. */
+  analyze(position: Position, limits: Limits, onUpdate?: (evaluation: Evaluation) => void): Promise<Evaluation>;
+  /** Ends the search early. Its promise resolves with the best result so far. */
+  stop(): void;
   dispose(): void;
 }

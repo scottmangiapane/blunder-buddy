@@ -35,6 +35,7 @@ const CONTROL_PATHS = {
   flip: 'M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5',
   first: 'M6 6v12M18 6l-6 6 6 6',
   previous: 'M15 5.5L8.5 12l6.5 6.5',
+  erase: 'M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5',
   next: 'M9 5.5l6.5 6.5L9 18.5',
 };
 export type ControlIconName = keyof typeof CONTROL_PATHS;

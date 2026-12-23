@@ -81,6 +81,14 @@ export function step(nav: Nav, game: Game, by: 1 | -1): Nav {
   return nav.at > 1 ? { ...nav, at: nav.at - 1, slide } : { ply: nav.ply, line: [], at: 0, slide };
 }
 
+/** Goes to a point in the line, keeping the moves after it. */
+export function walk(nav: Nav, target: number): Nav {
+  const at = Math.max(0, Math.min(nav.line.length, target));
+  if (at === nav.at) return nav;
+  const slide = at === nav.at + 1 ? forward(nav.line[at - 1]) : at === nav.at - 1 ? backward(nav.line[at]) : null;
+  return { ...nav, at, slide };
+}
+
 /** Plays a move from the current position. Following the game's own move just moves along it. */
 export function play(nav: Nav, game: Game, move: GameMove, animate: boolean): Nav {
   const slide = animate ? forward(move) : null;

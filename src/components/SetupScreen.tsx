@@ -1,0 +1,104 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { EMPTY, fenHash, parseSetup, possibleCastling, problemWith, type Setup, START_FEN, toFen } from '../core/position';
+import { color } from '../theme';
+import { BoardLayout, useBoardSize } from './BoardLayout';
+import { Button } from './Button';
+import { EDIT_ROWS, EditBoard, editHeight } from './EditBoard';
+
+const CASTLING: [right: string, name: string][] = [
+  ['K', 'White short (O-O)'], ['Q', 'White long (O-O-O)'], ['k', 'Black short (O-O)'], ['q', 'Black long (O-O-O)'],
+];
+
+function Choice({ title, on, role, onPress }: { title: string; on: boolean; role: 'radio' | 'checkbox'; onPress: () => void }) {
+  return (
+    <Pressable role={role} aria-label={title} aria-checked={on} onPress={onPress} style={[styles.choice, on && styles.on]}>
+      <Text style={[styles.choiceText, on && { color: color.onAccent }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function SetupScreen({ initial }: { initial: Setup }) {
+  const { wide, size } = useBoardSize(EDIT_ROWS);
+  const [setup, setSetup] = useState(initial);
+  const [flipped, setFlipped] = useState(false);
+  const problem = problemWith(setup);
+  const possible = possibleCastling(setup.pieces);
+
+  const toggle = (right: string) =>
+    setSetup({
+      ...setup,
+      castling: setup.castling.includes(right) ? setup.castling.replace(right, '') : setup.castling + right,
+    });
+
+  return (
+    <BoardLayout
+      wide={wide}
+      height={editHeight(size)}
+      header={
+        <View style={styles.header}>
+          <Button title="Home" onPress={() => router.replace('/')} style={styles.small} />
+          <Text role="heading" style={styles.title}>Set up a position</Text>
+        </View>
+      }
+      board={<EditBoard setup={setup} size={size} flipped={flipped} onChange={setSetup} />}
+      controls={
+        <Button
+          title="Analyze position"
+          primary
+          disabled={!!problem}
+          onPress={() => router.push(`/analyze${fenHash(toFen(setup)) as `#${string}`}`)}
+        />
+      }
+    >
+      <Text style={styles.help}>
+        Drag pieces onto the board, or tap one and then the squares it goes on. Drag a piece off the board to remove it.
+      </Text>
+      <View style={styles.row}>
+        <Button title="Clear" onPress={() => setSetup(EMPTY)} style={styles.action} />
+        <Button title="Reset" onPress={() => setSetup(parseSetup(START_FEN))} style={styles.action} />
+        <Button title="Flip" onPress={() => setFlipped(!flipped)} style={styles.action} />
+      </View>
+      <View role="radiogroup" aria-label="Whose turn it is" style={styles.row}>
+        {(['w', 'b'] as const).map((turn) => (
+          <Choice
+            key={turn}
+            role="radio"
+            title={turn === 'w' ? 'White to move' : 'Black to move'}
+            on={setup.turn === turn}
+            onPress={() => setSetup({ ...setup, turn })}
+          />
+        ))}
+      </View>
+      {!!possible && (
+        <View style={{ gap: 8 }}>
+          <Text style={styles.label}>Can still castle</Text>
+          <View style={[styles.row, { flexWrap: 'wrap' }]}>
+            {CASTLING.filter(([right]) => possible.includes(right)).map(([right, name]) => (
+              <Choice key={right} role="checkbox" title={name} on={setup.castling.includes(right)} onPress={() => toggle(right)} />
+            ))}
+          </View>
+        </View>
+      )}
+      {problem && <Text role="status" style={styles.problem}>{problem}</Text>}
+    </BoardLayout>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  small: { minHeight: 40, paddingHorizontal: 14 },
+  title: { flex: 1, color: color.text, fontSize: 18, fontWeight: '700' },
+  help: { color: color.dim, fontSize: 15, lineHeight: 21 },
+  row: { flexDirection: 'row', gap: 8 },
+  action: { flex: 1, minHeight: 44, paddingHorizontal: 8 },
+  label: { color: color.dim, fontSize: 15 },
+  choice: {
+    flexGrow: 1, flexBasis: '45%', minHeight: 44, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: color.line,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  on: { backgroundColor: color.accent, borderColor: color.accent },
+  choiceText: { color: color.text, fontSize: 15, fontWeight: '600' },
+  problem: { color: color.danger, fontSize: 15, lineHeight: 21 },
+});

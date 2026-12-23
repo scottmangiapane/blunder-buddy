@@ -2,8 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { LookupError } from '../core/chesscom';
+import { hasPgn } from '../core/pgn';
+import { findFen } from '../core/position';
 import { SAMPLE_PGN } from '../core/samples';
-import { openGame } from '../state/currentGame';
+import { openShared } from '../state/currentGame';
 import { color } from '../theme';
 import { Button } from './Button';
 
@@ -18,9 +20,9 @@ export function PlayerForm({ text, reason, replace }: { text: string; reason: st
     if (!player || busy) return;
     setBusy(true);
     try {
-      await openGame(text, player);
-      if (replace) router.replace('/review');
-      else router.push('/review');
+      const page = await openShared(text, player);
+      if (replace) router.replace(page);
+      else router.push(page);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Couldn’t open that game.');
     } finally {
@@ -54,13 +56,14 @@ export function PgnForm({ initialText = '', initialError = '' }) {
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
 
+  const isPosition = !hasPgn(text) && !!findFen(text);
+
   const submit = async (shared: string) => {
     setBusy(true);
     setError('');
     setAsking('');
     try {
-      await openGame(shared);
-      router.push('/review');
+      router.push(await openShared(shared));
     } catch (e) {
       if (e instanceof LookupError && e.remedy === 'player') setAsking(e.message);
       else setError(e instanceof Error ? e.message : 'Couldn’t open that game.');
@@ -82,7 +85,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
-        placeholder={'Paste a chess.com game link or a PGN'}
+        placeholder="Paste a chess.com game link, a PGN or a FEN"
         placeholderTextColor={color.dim}
         aria-label="Game"
         style={styles.input}
@@ -91,7 +94,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
       {asking ? (
         <PlayerForm text={text} reason={asking} />
       ) : (
-        <Button title={busy ? 'Finding your game…' : 'Review game'} primary disabled={busy || !text.trim()} onPress={() => submit(text)} />
+        <Button title={busy ? 'Finding your game…' : isPosition ? 'Analyze position' : 'Review game'} primary disabled={busy || !text.trim()} onPress={() => submit(text)} />
       )}
       <Button title="Try a sample game" disabled={busy} onPress={() => submit(SAMPLE_PGN)} />
     </View>

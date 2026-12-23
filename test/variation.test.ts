@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseGame } from '../src/core/pgn';
-import { endOf, formatLine, jump, legalMoves, makeMove, play, START, step, type Nav } from '../src/core/variation';
+import { endOf, formatLine, jump, legalMoves, makeMove, play, START, step, walk, type Nav } from '../src/core/variation';
 
 const game = parseGame('1. e4 e5 2. Nf3 Nc6');
 const fenAt = (nav: Nav) => (nav.at ? nav.line[nav.at - 1].after : nav.ply ? game.moves[nav.ply - 1].after : game.startFen);
@@ -29,6 +29,15 @@ describe('trying moves', () => {
     expect(formatLine(nav.line)).toBe('1. d4 Nf6');
     nav = tryMove(step(nav, game, -1), 'g8', 'f6');
     expect(nav.at).toBe(2);
+  });
+  it('walks a line without losing the rest of it', () => {
+    const nav = tryMove(tryMove(START, 'd2', 'd4'), 'd7', 'd5');
+    const start = walk(nav, 0);
+    expect(start).toMatchObject({ at: 0, slide: null });
+    expect(start.line).toHaveLength(2);
+    expect(walk(start, 1)).toMatchObject({ at: 1, slide: { from: 'd2', to: 'd4' } });
+    expect(walk(nav, 1)).toMatchObject({ at: 1, slide: { from: 'd5', to: 'd7' } });
+    expect(walk(nav, 9)).toBe(nav);
   });
   it('numbers a line that starts with Black', () => {
     expect(formatLine(tryMove(jump(START, game, 1), 'c7', 'c5').line)).toBe('1... c5');

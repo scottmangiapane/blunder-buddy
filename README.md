@@ -1,7 +1,7 @@
 # Blunder Buddy
 
-Free chess game review. Share a game from chess.com or paste a PGN, and Stockfish analyzes it on your own device. There is
-no server: the web build is a folder of static files.
+Free chess game review. Share a game from chess.com or paste a PGN, and Stockfish analyzes it on your own device.
+You can also paste a FEN or set up a position to explore. There is no server: the web build is a folder of static files.
 
 ## Commands
 
@@ -30,11 +30,17 @@ The site is served from `https://scottmangiapane.com/blunder-buddy/`. The path i
 Every position gets a quick search. Positions whose evaluation contradicts the next one are searched
 again with 8x the nodes.
 
+## Positions
+
+`/analyze#fen=<FEN, with "_" for spaces>` explores one position, searching deeper while it stays on the
+board. `/setup` is the position editor, and takes the same `#fen=`. Impossible positions are refused in
+`src/core/position.ts`, because they can crash the engine.
+
 ## iPhone shortcut
 
 `/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
 `https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
-text is a PGN or anything containing a chess.com game link, such as the app's share message:
+text is a PGN, a FEN or anything containing a chess.com game link, such as the app's share message:
 
     Check out this #chess game:
     white vs black - https://www.chess.com/live/game/123456789

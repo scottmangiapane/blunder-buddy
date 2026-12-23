@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Color, Evaluation, Game } from '../core/types';
 import { formatLine, isKeyMoment, jump, legalMoves, makeMove, play, START, step } from '../core/variation';
 import { useLine } from '../state/useLine';
 import { useReview } from '../state/useReview';
 import { color } from '../theme';
 import { Board } from './Board';
+import { BoardLayout, useArrowKeys, useBoardSize } from './BoardLayout';
 import { Button } from './Button';
 import { EVAL_BAR_WIDTH, EvalBar } from './EvalBar';
 import { EvalGraph } from './EvalGraph';
@@ -25,8 +25,7 @@ interface Props {
 }
 
 export function ReviewScreen({ game, saved, startFlipped }: Props) {
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const { wide, size } = useBoardSize();
   const { evals, review, progress, error, retry } = useReview(game, saved);
   const [nav, setNav] = useState(START);
   const { ply } = nav;
@@ -38,26 +37,13 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const goTo = useCallback((target: number) => setNav((n) => jump(n, game, target)), [game]);
   const stepBy = useCallback((by: 1 | -1) => setNav((n) => step(n, game, by)), [game]);
 
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const action = {
-        ArrowLeft: () => stepBy(-1),
-        ArrowRight: () => stepBy(1),
-        Home: () => goTo(0),
-        End: () => goTo(last),
-      }[e.key];
-      if (!action) return;
-      e.preventDefault();
-      action();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [goTo, stepBy, last]);
+  useArrowKeys({
+    back: useCallback(() => stepBy(-1), [stepBy]),
+    forward: useCallback(() => stepBy(1), [stepBy]),
+    first: useCallback(() => goTo(0), [goTo]),
+    last: useCallback(() => goTo(last), [goTo, last]),
+  });
 
-  // Side by side needs enough height for the summary and the moves; otherwise everything scrolls.
-  const wide = width >= 900 && height >= 720;
   useEffect(() => {
     if (wide) moveScroll.current?.scrollTo({ y: Math.max(0, (Math.ceil(ply / 2) - 2) * MOVE_ROW_HEIGHT), animated: true });
   }, [ply, wide]);
@@ -74,10 +60,6 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const arrow = best && moveReview && (trying || SHOW_BEST.includes(moveReview.label))
     ? { from: best.slice(0, 2), to: best.slice(2, 4) }
     : undefined;
-
-  const room = wide ? Math.min(height - 150, width - 480) : Math.min(width - EVAL_BAR_WIDTH, height - 260, 640);
-  // Short windows, like a phone on its side, scroll instead of shrinking the board to nothing.
-  const size = 8 * Math.floor(Math.max(240, room) / 8);
 
   const player = (side: Color) => {
     const { headers } = game;
@@ -178,49 +160,18 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     </View>
   );
 
-  if (wide) {
-    return (
-      <View style={styles.wide}>
-        {board}
-        <View style={[styles.panel, { height: size + 72 }]}>
-          {header}
-          {status}
-          {card}
-          {graph}
-          {summary}
-          <ScrollView ref={moveScroll} style={{ flex: 1 }}>
-            {moves}
-          </ScrollView>
-          {controls}
-        </View>
-      </View>
-    );
-  }
   return (
-    <View style={[styles.page, { paddingTop: insets.top }]}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center' }}>
-        <View style={styles.top}>{header}</View>
-        {board}
-        <View style={styles.sections}>
-          {status}
-          {card}
-          {graph}
-          {summary}
-          {moves}
-        </View>
-      </ScrollView>
-      <View style={[styles.dock, { paddingBottom: Math.max(10, insets.bottom) }]}>{controls}</View>
-    </View>
+    <BoardLayout wide={wide} height={size + 72} header={header} board={board} moves={moves} movesRef={moveScroll} controls={controls}>
+      {status}
+      {card}
+      {graph}
+      {summary}
+    </BoardLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.bg },
-  wide: { flex: 1, flexDirection: 'row', gap: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: color.bg },
-  panel: { width: 400, gap: 12 },
-  sections: { width: '100%', maxWidth: 666, paddingHorizontal: 14, paddingBottom: 24, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  top: { width: '100%', maxWidth: 666, paddingHorizontal: 8, paddingTop: 6 },
   context: { minHeight: 44 },
   back: { minHeight: 40, paddingHorizontal: 14 },
   opening: { flex: 1, color: color.dim, fontSize: 14 },
@@ -235,5 +186,4 @@ const styles = StyleSheet.create({
   errorText: { color: color.danger, fontSize: 15 },
   controls: { flexDirection: 'row', gap: 8 },
   control: { flex: 1, paddingHorizontal: 0 },
-  dock: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderColor: color.line, backgroundColor: color.surface },
 });

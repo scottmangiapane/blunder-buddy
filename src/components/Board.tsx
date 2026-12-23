@@ -27,13 +27,13 @@ interface Props {
 
 const FILES = 'abcdefgh';
 
-function point(square: string, cell: number, flipped: boolean) {
+export function point(square: string, cell: number, flipped: boolean) {
   const file = FILES.indexOf(square[0]);
   const rank = Number(square[1]) - 1;
   return { x: (flipped ? 7 - file : file) * cell, y: (flipped ? rank : 7 - rank) * cell };
 }
 
-function squareAt(x: number, y: number, cell: number, flipped: boolean): string | null {
+export function squareAt(x: number, y: number, cell: number, flipped: boolean): string | null {
   const col = Math.floor(x / cell);
   const row = Math.floor(y / cell);
   if (col < 0 || col > 7 || row < 0 || row > 7) return null;
@@ -55,7 +55,7 @@ function parseFen(fen: string): { square: string; piece: string }[] {
   });
 }
 
-const Piece = memo(function Piece(props: { piece: string; cell: number; x: number; y: number; dx: number; dy: number; lifted: boolean }) {
+export const Piece = memo(function Piece(props: { piece: string; cell: number; x: number; y: number; dx: number; dy: number; lifted: boolean }) {
   const { piece, cell, x, y, dx, dy, lifted } = props;
   const [progress] = useState(() => new Animated.Value(dx || dy ? 1 : 0));
   useEffect(() => {
@@ -97,7 +97,7 @@ function Arrow({ from, to, cell, flipped }: Slide & { cell: number; flipped: boo
   );
 }
 
-const Squares = memo(function Squares({ cell, flipped, lit }: { cell: number; flipped: boolean; lit: string }) {
+export const Squares = memo(function Squares({ cell, flipped, lit }: { cell: number; flipped: boolean; lit: string }) {
   return Array.from({ length: 64 }, (_, i) => {
     const [col, row] = [i % 8, i >> 3];
     const file = FILES[flipped ? 7 - col : col];

@@ -6,7 +6,7 @@ import { PgnForm, PlayerForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
 import { LookupError } from '../core/chesscom';
 import { sharedFromHash } from '../core/pgn';
-import { openGame } from '../state/currentGame';
+import { openShared } from '../state/currentGame';
 
 // Read as the module loads, before the router can rewrite the URL.
 const initialHash = globalThis.location?.hash ?? '';
@@ -18,7 +18,7 @@ interface Failure {
 }
 
 /**
- * Where the iOS Shortcut lands: /import#game=<percent-encoded PGN, or text with a chess.com game link>.
+ * Where the iOS Shortcut lands: /import#game=<percent-encoded PGN, FEN, or text with a chess.com game link>.
  * Installed shortcuts never update, so this and the first version, /import?v=1#pgn=, have to keep working.
  * The fragment is never sent to the host.
  */
@@ -29,8 +29,7 @@ export default function Import() {
     setFailed(null);
     if (!text.trim()) return setFailed({ text, error: 'No game was shared.' });
     try {
-      await openGame(text);
-      router.replace('/review');
+      router.replace(await openShared(text));
     } catch (e) {
       setFailed({
         text,

@@ -129,6 +129,7 @@ describe('classify', () => {
     const calls: [number, number][] = [];
     const engine = {
       dispose() {},
+      stop() {},
       // The quick search thinks 1... e5 is fine; it is really losing.
       async analyze(p: { moves: string[] }, limits: { nodes: number }) {
         calls.push([p.moves.length, limits.nodes]);

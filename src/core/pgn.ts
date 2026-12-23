@@ -15,7 +15,7 @@ export function extractPgn(text: string): string {
   const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').trim();
   const start = findStart(clean);
   if (start < 0) {
-    throw new PgnError('No chess game found in that text.');
+    throw new PgnError('No chess game or position found in that text.');
   }
   const body = clean.slice(start);
   // Only the first game, and nothing after its result.
