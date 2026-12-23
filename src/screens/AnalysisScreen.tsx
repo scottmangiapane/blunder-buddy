@@ -1,26 +1,29 @@
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { fenHash } from '../core/position';
+import { positionLink } from '../core/position';
+import { otherSide, parseUci, SIDE, turnOf } from '../core/squares';
 import type { Game } from '../core/types';
 import { endOf, legalMoves, makeMove, play, START, walk } from '../core/variation';
-import { useAnalysis } from '../state/useAnalysis';
+import { useVariation } from '../state/useVariation';
 import { color, LABELS } from '../theme';
-import { Board } from './Board';
-import { BoardLayout, useArrowKeys, useBoardSize } from './BoardLayout';
-import { Button } from './Button';
-import { EngineLines } from './EngineLines';
-import { EvalBar } from './EvalBar';
-import { MoveList } from './MoveList';
+import { Board } from '../components/Board';
+import { BoardLayout, useArrowKeys, useBoardSize } from '../components/BoardLayout';
+import { Button } from '../components/Button';
+import { EngineLines } from '../components/EngineLines';
+import { EvalBar } from '../components/EvalBar';
+import { MoveControls } from '../components/MoveControls';
+import { MoveList } from '../components/MoveList';
+import { RetryError } from '../components/RetryError';
 
 /** Explores from one position. It's a game with no moves, where everything is a line being tried. */
 export function AnalysisScreen({ startFen }: { startFen: string }) {
   const { wide, size } = useBoardSize();
   const focused = useIsFocused();
   const [nav, setNav] = useState(START);
-  const [flipped, setFlipped] = useState(startFen.split(' ')[1] === 'b');
+  const [flipped, setFlipped] = useState(turnOf(startFen) === 'b');
   const game = useMemo<Game>(() => ({ pgn: '', headers: {}, startFen, moves: [] }), [startFen]);
-  const { evaluation, searching, reviews, error, retry } = useAnalysis(startFen, nav, focused);
+  const { evaluation, searching, reviews, error, retry } = useVariation(game, nav, { deep: true, active: focused });
 
   const { at, line } = nav;
   const move = line[at - 1];
@@ -28,7 +31,7 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
   const fen = move ? move.after : startFen;
   const legal = useMemo(() => legalMoves(fen), [fen]);
   const end = useMemo(() => endOf(fen), [fen]);
-  const whiteToMove = fen.split(' ')[1] === 'w';
+  const side = turnOf(fen);
 
   const back = useCallback(() => setNav((n) => walk(n, n.at - 1)), []);
   const forward = useCallback(() => setNav((n) => walk(n, n.at + 1)), []);
@@ -44,8 +47,8 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
   const best = evaluation?.lines[0]?.pv[0];
   const info = review && LABELS[review.label];
   const turn = end === 'checkmate'
-    ? `Checkmate. ${whiteToMove ? 'Black' : 'White'} wins.`
-    : end === 'draw' ? 'Draw.' : `${whiteToMove ? 'White' : 'Black'} to move`;
+    ? `Checkmate. ${SIDE[otherSide(side)]} wins.`
+    : end === 'draw' ? 'Draw.' : `${SIDE[side]} to move`;
 
   return (
     <BoardLayout
@@ -54,7 +57,7 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
       header={
         <View style={styles.row}>
           <Button title="Home" onPress={() => router.replace('/')} style={styles.small} />
-          <Button title="Edit position" onPress={() => router.push(`/setup${fenHash(fen) as `#${string}`}`)} style={styles.small} />
+          <Button title="Edit position" onPress={() => router.push(positionLink('setup', fen))} style={styles.small} />
         </View>
       }
       board={
@@ -66,7 +69,7 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
             flipped={flipped}
             lastMove={move}
             slide={nav.slide}
-            arrow={best ? { from: best.slice(0, 2), to: best.slice(2, 4) } : undefined}
+            arrow={best ? parseUci(best) : undefined}
             legal={legal}
             onMove={(from, to, { promotion, dragged }) => tryMove(from, to, promotion, dragged)}
             badge={move && review ? { square: move.to, label: review.label } : undefined}
@@ -75,12 +78,15 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
       }
       moves={line.length ? <MoveList moves={line} reviews={reviews} ply={at} onSelect={(n) => setNav((v) => walk(v, n))} /> : undefined}
       controls={
-        <View style={styles.controls}>
-          <Button icon="flip" title="Flip board" onPress={() => setFlipped(!flipped)} style={styles.control} />
-          <Button icon="first" title="First position" disabled={!at} onPress={first} style={styles.control} />
-          <Button icon="previous" title="Previous move" disabled={!at} onPress={back} style={styles.control} />
-          <Button icon="next" title="Next move" primary disabled={at === line.length} onPress={forward} style={{ ...styles.control, flex: 2 }} />
-        </View>
+        <MoveControls
+          first="First position"
+          atStart={!at}
+          atEnd={at === line.length}
+          onFlip={() => setFlipped(!flipped)}
+          onFirst={first}
+          onBack={back}
+          onForward={forward}
+        />
       }
     >
       <View style={styles.card}>
@@ -90,17 +96,17 @@ export function AnalysisScreen({ startFen }: { startFen: string }) {
         <Text style={styles.detail}>{move ? turn : end ? 'There’s nothing to analyze here.' : 'Move either side’s pieces to try ideas.'}</Text>
       </View>
       {error ? (
-        <View style={{ gap: 10 }}>
-          <Text role="alert" style={styles.error}>{error}</Text>
-          <Button title="Try again" onPress={retry} />
-        </View>
+        <RetryError message={error} onRetry={retry} />
       ) : end ? null : (
         <EngineLines
           fen={fen}
           evaluation={evaluation}
           count={Math.min(3, legal.length)}
           searching={searching}
-          onPlay={(uci) => tryMove(uci.slice(0, 2), uci.slice(2, 4), uci[4])}
+          onPlay={(uci) => {
+            const { from, to, promotion } = parseUci(uci);
+            tryMove(from, to, promotion);
+          }}
         />
       )}
     </BoardLayout>
@@ -113,7 +119,4 @@ const styles = StyleSheet.create({
   card: { gap: 3, paddingTop: 4 },
   title: { color: color.text, fontSize: 18, fontWeight: '700' },
   detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
-  error: { color: color.danger, fontSize: 15 },
-  controls: { flexDirection: 'row', gap: 8 },
-  control: { flex: 1, paddingHorizontal: 0 },
 });

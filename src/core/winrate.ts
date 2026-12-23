@@ -12,12 +12,12 @@ export function winChance(score: Score, winner?: Color): number {
 
 export const forColor = (win: number, color: Color) => (color === 'w' ? win : 1 - win);
 
-export function checkmateEval(winner: Color): Evaluation {
+function checkmateEval(winner: Color): Evaluation {
   const score: Score = { type: 'mate', value: 0 };
   return { score, win: winChance(score, winner), depth: 0, lines: [] };
 }
 
-export const drawEval = (): Evaluation => ({ score: { type: 'cp', value: 0 }, win: 0.5, depth: 0, lines: [] });
+const drawEval = (): Evaluation => ({ score: { type: 'cp', value: 0 }, win: 0.5, depth: 0, lines: [] });
 
 export function formatScore(e: { score: Score; win: number }): string {
   const { type, value } = e.score;
@@ -29,3 +29,6 @@ export function formatScore(e: { score: Score; win: number }): string {
   if (pawns === '0.0' || pawns === '-0.0') return '0.0';
   return value > 0 ? `+${pawns}` : pawns;
 }
+
+/** For a game that's over. `mover` made the last move, so won if it's checkmate. */
+export const endEval = (end: 'checkmate' | 'draw', mover: Color) => (end === 'draw' ? drawEval() : checkmateEval(mover));

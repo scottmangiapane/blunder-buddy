@@ -1,4 +1,4 @@
-import { PhotoScreen } from '../components/PhotoScreen';
+import { PhotoScreen } from '../screens/PhotoScreen';
 import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
 

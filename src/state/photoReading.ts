@@ -8,10 +8,11 @@ export interface PhotoReading extends Reading {
 }
 
 /** Too big for a link, so it's handed to the position editor here. Lost on reload, which is fine. */
-let latest: { hash: string; reading: PhotoReading } | null = null;
+let latest: { link: string; reading: PhotoReading } | null = null;
 
-export function handOver(hash: string, reading: PhotoReading) {
-  latest = { hash, reading };
+export function handOver(link: string, reading: PhotoReading) {
+  latest = { link, reading };
 }
 
-export const readingFor = (hash: string) => (latest && hash.endsWith(latest.hash.slice(1)) ? latest.reading : null);
+/** The reading behind the position editor's link, if it came from a photo. `hash` may lack its "#". */
+export const readingFor = (hash: string) => (hash && latest?.link.endsWith(hash) ? latest.reading : null);

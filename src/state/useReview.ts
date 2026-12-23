@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { messageOf } from '../core/errors';
 import { reviewGame } from '../core/classify';
 import { loadOpenings, type OpeningBook } from '../core/openings';
 import type { Evaluation, Game } from '../core/types';
@@ -40,7 +41,7 @@ export function useReview(game: Game, saved: Evaluation[]) {
       setDone(true);
     };
     run()
-      .catch((e: unknown) => active && setError(e instanceof Error ? e.message : 'Analysis failed.'))
+      .catch((e: unknown) => active && setError(messageOf(e, 'Analysis failed.')))
       .finally(() => engines.forEach((e) => e.dispose()));
     return () => {
       active = false;

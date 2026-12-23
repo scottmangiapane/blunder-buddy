@@ -8,8 +8,9 @@ You can also paste a FEN or set up a position to explore. There is no server: th
 | | |
 | --- | --- |
 | `npm run web` | Dev server |
-| `npm test` / `npm run typecheck` | Checks |
+| `npm test` / `npm run typecheck` / `npm run lint` | Checks |
 | `npm run build:web` | Static site in `dist/` |
+| `npm run test:browser` | Try the site in `dist/` in Chrome, with the real engine and photo reader |
 | `npm run build:openings` | Rebuild `src/core/openings.json` from `data/openings` |
 
 ## Hosting
@@ -25,7 +26,11 @@ The site is served from `https://scottmangiapane.com/blunder-buddy/`. The path i
 - `src/core`: PGN parsing, move labels, accuracy, openings. Plain TypeScript, no UI.
 - `src/engine`: the `Engine` interface and UCI client. `createEngines.web.ts` runs WASM Stockfish in
   workers; `createEngines.ts` is the placeholder for native Stockfish.
-- `src/components`, `src/app`: UI and routes, shared by web and native.
+  `Searcher.ts` decides what to search next while moves are being tried.
+- `src/photo`: finds a board in a photo and reads its pieces. See Photos below.
+- `src/state`: React hooks and storage that connect the above to the UI.
+- `src/app`: one small file per page. `src/screens` has the bigger pages, and `src/components` the parts
+  they're made of. Shared by web and native.
 
 Every position gets a quick search. Positions whose evaluation contradicts the next one are searched
 again with 8x the nodes.

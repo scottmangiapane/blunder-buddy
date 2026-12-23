@@ -1,8 +1,8 @@
 import { EMPTY, problemWith, type Setup } from '../core/position';
+import { squareName } from '../core/squares';
 
 /** The recognizer's classes, in order. */
 const CLASSES = ['', 'bb', 'bk', 'bn', 'bp', 'bq', 'br', 'wb', 'wk', 'wn', 'wp', 'wq', 'wr'];
-const FILES = 'abcdefgh';
 /** Below this, a square is marked for checking. */
 const SURE = 0.8;
 
@@ -60,7 +60,7 @@ export function decode(scores: ArrayLike<number>, topLeftLight: boolean): Readin
   const flipped = nearness < 0;
   const nameOf = (i: number) => {
     const [col, row] = [i % 8, i >> 3];
-    return `${FILES[flipped ? 7 - col : col]}${flipped ? row + 1 : 8 - row}`;
+    return flipped ? squareName(7 - col, 7 - row) : squareName(col, row);
   };
   const pieces = Object.fromEntries(choice.flatMap((c, i) => (c ? [[nameOf(i), CLASSES[c]]] : [])));
   const unsure = choice

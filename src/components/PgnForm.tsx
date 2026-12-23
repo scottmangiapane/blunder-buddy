@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { messageOf } from '../core/errors';
 import { LookupError } from '../core/chesscom';
 import { hasPgn } from '../core/pgn';
 import { findFen } from '../core/position';
@@ -24,7 +25,7 @@ export function PlayerForm({ text, reason, replace }: { text: string; reason: st
       if (replace) router.replace(page);
       else router.push(page);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Couldn’t open that game.');
+      setError(messageOf(e, 'Couldn’t open that game.'));
     } finally {
       setBusy(false);
     }
@@ -66,7 +67,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
       router.push(await openShared(shared));
     } catch (e) {
       if (e instanceof LookupError && e.remedy === 'player') setAsking(e.message);
-      else setError(e instanceof Error ? e.message : 'Couldn’t open that game.');
+      else setError(messageOf(e, 'Couldn’t open that game.'));
     } finally {
       setBusy(false);
     }

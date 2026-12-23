@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { EMPTY, fenHash, parseSetup, possibleCastling, problemWith, rotate, type Setup, START_FEN, toFen } from '../core/position';
+import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate, type Setup, START_FEN, toFen } from '../core/position';
 import type { PhotoReading } from '../state/photoReading';
 import { color } from '../theme';
-import { BoardLayout, useBoardSize } from './BoardLayout';
-import { Button } from './Button';
-import { EDIT_ROWS, EditBoard, editHeight } from './EditBoard';
+import { BoardLayout, useBoardSize } from '../components/BoardLayout';
+import { Button } from '../components/Button';
+import { EDIT_ROWS, EditBoard, editHeight } from '../components/EditBoard';
 
 const CASTLING: [right: string, name: string][] = [
   ['K', 'White short (O-O)'], ['Q', 'White long (O-O-O)'], ['k', 'Black short (O-O)'], ['q', 'Black long (O-O-O)'],
@@ -67,7 +67,7 @@ export function SetupScreen({ initial, reading }: Props) {
           title="Analyze position"
           primary
           disabled={!!problem}
-          onPress={() => router.push(`/analyze${fenHash(toFen(setup)) as `#${string}`}`)}
+          onPress={() => router.push(positionLink('analyze', toFen(setup)))}
         />
       }
     >

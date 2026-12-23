@@ -70,6 +70,12 @@ export function classify({ move, prev, before, after, beforePrev }: Context): { 
   return { label: band(loss), loss };
 }
 
+/** A move's label along with its accuracy. */
+export function reviewMove(context: Context): MoveReview {
+  const result = classify(context);
+  return { ...result, accuracy: moveAccuracy(result.loss) };
+}
+
 /**
  * Positions whose evaluation can't be squared with the next one, meaning the quick search missed
  * something: the engine's own choice made things worse, or a move beat the engine's best.
@@ -106,14 +112,14 @@ export function reviewGame(game: Game, evals: (Evaluation | undefined)[], book: 
     const before = evals[i];
     const after = evals[i + 1];
     if (!before || !after) return undefined;
-    const result = classify({
+    const result = reviewMove({
       move, before, after,
       prev: game.moves[i - 1],
       beforePrev: i > 0 ? evals[i - 1] : undefined,
     });
     // Every move up to the last known position is theory, unless it's an outright error.
     if (move.ply <= bookPly && result.loss <= 0.1) result.label = 'book';
-    return { ...result, accuracy: moveAccuracy(result.loss) };
+    return result;
   });
   const done = evals.length === game.moves.length + 1 && evals.every(Boolean);
   return { moves, opening, accuracy: done ? gameAccuracy(game, moves as MoveReview[]) : undefined };

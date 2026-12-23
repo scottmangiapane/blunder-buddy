@@ -1,8 +1,9 @@
 import { Link } from 'expo-router';
 import { View } from 'react-native';
-import { AnalysisScreen } from '../components/AnalysisScreen';
+import { AnalysisScreen } from '../screens/AnalysisScreen';
 import { Page } from '../components/Page';
 import { Title } from '../components/Title';
+import { messageOf } from '../core/errors';
 import { checkFen } from '../core/position';
 import { pageMetadata } from '../metadata';
 import { usePositionLink } from '../state/usePositionLink';
@@ -15,7 +16,7 @@ function read(link: string) {
   try {
     return { fen: checkFen(link) };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : 'That position couldn’t be read.' };
+    return { error: messageOf(e, 'That position couldn’t be read.') };
   }
 }
 

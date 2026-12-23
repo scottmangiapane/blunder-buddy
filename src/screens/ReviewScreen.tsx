@@ -1,19 +1,22 @@
 import { router } from 'expo-router';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type ScrollView, StyleSheet, Text, View } from 'react-native';
+import { parseUci, SIDE } from '../core/squares';
 import type { Color, Evaluation, Game } from '../core/types';
 import { formatLine, isKeyMoment, jump, legalMoves, makeMove, play, START, step } from '../core/variation';
-import { useLine } from '../state/useLine';
 import { useReview } from '../state/useReview';
+import { useVariation } from '../state/useVariation';
 import { color } from '../theme';
-import { Board } from './Board';
-import { BoardLayout, useArrowKeys, useBoardSize } from './BoardLayout';
-import { Button } from './Button';
-import { EVAL_BAR_WIDTH, EvalBar } from './EvalBar';
-import { EvalGraph } from './EvalGraph';
-import { MoveCard } from './MoveCard';
-import { MOVE_ROW_HEIGHT, MoveList } from './MoveList';
-import { Summary } from './Summary';
+import { Board } from '../components/Board';
+import { BoardLayout, useArrowKeys, useBoardSize } from '../components/BoardLayout';
+import { Button } from '../components/Button';
+import { EVAL_BAR_WIDTH, EvalBar } from '../components/EvalBar';
+import { EvalGraph } from '../components/EvalGraph';
+import { MoveCard } from '../components/MoveCard';
+import { MoveControls } from '../components/MoveControls';
+import { MOVE_ROW_HEIGHT, MoveList } from '../components/MoveList';
+import { RetryError } from '../components/RetryError';
+import { Summary } from '../components/Summary';
 
 /** Moves whose better alternative is worth an arrow. */
 const SHOW_BEST = ['good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
@@ -29,7 +32,10 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const { evals, review, progress, error, retry } = useReview(game, saved);
   const [nav, setNav] = useState(START);
   const { ply } = nav;
-  const trying = useLine(game, evals, nav);
+  const variation = useVariation(game, nav, { evals });
+  const trying = nav.at
+    ? { ...variation, move: nav.line[nav.at - 1], after: variation.evaluation, review: variation.reviews[nav.at - 1] }
+    : null;
   const [flipped, setFlipped] = useState(startFlipped);
   const moveScroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -58,12 +64,12 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   // While trying moves the arrow is the reply to expect; in the game it's what was better.
   const best = (trying ? trying.after : before)?.lines[0]?.pv[0];
   const arrow = best && moveReview && (trying || SHOW_BEST.includes(moveReview.label))
-    ? { from: best.slice(0, 2), to: best.slice(2, 4) }
+    ? parseUci(best)
     : undefined;
 
   const player = (side: Color) => {
     const { headers } = game;
-    const name = (side === 'w' ? headers.White : headers.Black) || (side === 'w' ? 'White' : 'Black');
+    const name = (side === 'w' ? headers.White : headers.Black) || SIDE[side];
     const elo = side === 'w' ? headers.WhiteElo : headers.BlackElo;
     const clock = game.moves.slice(0, ply).findLast((m) => m.color === side)?.clock;
     return (
@@ -102,10 +108,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   );
 
   const status = error ? (
-    <View style={styles.error}>
-      <Text role="alert" style={styles.errorText}>{error}</Text>
-      <Button title="Try again" onPress={retry} />
-    </View>
+    <RetryError message={error} onRetry={retry} />
   ) : progress < 1 ? (
     <View role="progressbar" aria-label="Analyzing" aria-valuenow={Math.round(progress * 100)} style={styles.track}>
       <View style={[styles.fill, { width: `${progress * 100}%` }]} />
@@ -127,7 +130,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
         review={moveReview}
         before={before}
         opening={opening}
-        trying={trying ? { after: trying.after, line: formatLine(nav.line.slice(0, nav.at)), failed: trying.error } : undefined}
+        trying={trying ? { after: trying.after, line: formatLine(nav.line.slice(0, nav.at)), failed: !!trying.error } : undefined}
       />
       {trying ? (
         <Button title="Back to game" onPress={() => goTo(ply)} style={styles.context} />
@@ -145,13 +148,15 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const moves = <MoveList moves={game.moves} reviews={review.moves} ply={ply} onSelect={goTo} />;
   const summary = <Summary game={game} review={review} compact={wide} />;
   const controls = (
-    <View style={styles.controls}>
-      <Button icon="flip" title="Flip board" onPress={() => setFlipped(!flipped)} style={styles.control} />
-      <Button icon="first" title="First move" disabled={ply === 0 && !trying} onPress={() => goTo(0)} style={styles.control} />
-      <Button icon="previous" title="Previous move" disabled={ply === 0 && !trying} onPress={() => stepBy(-1)} style={styles.control} />
-      <Button icon="next" title="Next move" primary disabled={trying ? nav.at === nav.line.length : ply === last} onPress={() => stepBy(1)}
-        style={{ ...styles.control, flex: 2 }} />
-    </View>
+    <MoveControls
+      first="First move"
+      atStart={ply === 0 && !trying}
+      atEnd={trying ? nav.at === nav.line.length : ply === last}
+      onFlip={() => setFlipped(!flipped)}
+      onFirst={() => goTo(0)}
+      onBack={() => stepBy(-1)}
+      onForward={() => stepBy(1)}
+    />
   );
   const header = (
     <View style={styles.header}>
@@ -182,8 +187,4 @@ const styles = StyleSheet.create({
   clock: { color: color.dim, fontSize: 14, fontVariant: ['tabular-nums'] },
   track: { height: 4, borderRadius: 2, backgroundColor: color.raised, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: color.accent },
-  error: { gap: 10 },
-  errorText: { color: color.danger, fontSize: 15 },
-  controls: { flexDirection: 'row', gap: 8 },
-  control: { flex: 1, paddingHorizontal: 0 },
 });

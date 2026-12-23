@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { SetupScreen } from '../components/SetupScreen';
+import { SetupScreen } from '../screens/SetupScreen';
 import { Title } from '../components/Title';
 import { findFen, parseSetup, START_FEN } from '../core/position';
 import { pageMetadata } from '../metadata';

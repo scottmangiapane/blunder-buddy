@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { type GestureResponderEvent, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { place, relocate, type Setup } from '../core/position';
 import { color } from '../theme';
-import { Piece, point, squareAt, Squares } from './Board';
+import { Piece, Squares } from './Board';
+import { point, squareAt } from './boardGeometry';
 import { ControlIcon } from './icons';
+import { isDrag, TouchSurface } from './TouchSurface';
 
 const TYPES = ['k', 'q', 'r', 'b', 'n', 'p'];
 const GAP = 8;
@@ -35,7 +37,7 @@ interface Props {
 
 /**
  * Pieces can be dragged from the trays, around the board and off it. Or tap one in a tray, then tap
- * squares to place it. One surface handles every touch, so a drag can start in one part and end in another.
+ * squares to place it.
  */
 export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props) {
   const cell = size / 8;
@@ -52,16 +54,14 @@ export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props
   const trayAt = (x: number, y: number) =>
     trays.find((t) => y >= t.y && y < t.y + cell)?.items.find((i) => i.col === Math.floor(x / cell))?.brush;
 
-  const onGrant = ({ nativeEvent: { locationX: x, locationY: y } }: GestureResponderEvent) => {
+  const onGrab = (x: number, y: number) => {
     const from = squareAt(x, y - top, cell, flipped);
     setHeld({ from, brush: from ? (setup.pieces[from] ?? null) : (trayAt(x, y) ?? null), start: { x, y }, x, y, moved: false });
   };
-  const onDrag = ({ nativeEvent: { locationX: x, locationY: y } }: GestureResponderEvent) => {
-    if (!held) return;
-    // A small wobble is still a tap.
-    setHeld({ ...held, x, y, moved: held.moved || Math.hypot(x - held.start.x, y - held.start.y) > 6 });
+  const onDrag = (x: number, y: number) => {
+    if (held) setHeld({ ...held, x, y, moved: held.moved || isDrag(held.start, x, y) });
   };
-  const onRelease = ({ nativeEvent: { locationX: x, locationY: y } }: GestureResponderEvent) => {
+  const onDrop = (x: number, y: number) => {
     if (!held) return;
     setHeld(null);
     const { from, moved } = held;
@@ -126,19 +126,15 @@ export function EditBoard({ setup, size, flipped, marked = [], onChange }: Props
         })}
       </View>
       {dragging && lifted && <Piece piece={dragging.brush!} cell={cell} x={lifted.x} y={lifted.y} dx={0} dy={0} lifted />}
-      <View
-        style={[StyleSheet.absoluteFill, { zIndex: 6 }]}
-        onStartShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => !held?.brush}
-        onResponderGrant={onGrant}
-        onResponderMove={onDrag}
-        onResponderRelease={onRelease}
-        onResponderTerminate={() => setHeld(null)}
-      >
-        {Platform.OS === 'web' &&
-          // Dragging a piece must not scroll the page, but dragging anywhere else should.
-          grabbable.map(({ key, x, y }) => <View key={key} style={[styles.grab, { left: x, top: y, width: cell, height: cell }]} />)}
-      </View>
+      <TouchSurface
+        cell={cell}
+        grabbable={grabbable}
+        holding={!!held?.brush}
+        onGrab={onGrab}
+        onDrag={onDrag}
+        onDrop={onDrop}
+        onCancel={() => setHeld(null)}
+      />
     </View>
   );
 }
@@ -148,5 +144,4 @@ const styles = StyleSheet.create({
   tray: { position: 'absolute', borderRadius: 6, backgroundColor: color.boardDark },
   item: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   mark: { position: 'absolute', zIndex: 3, borderWidth: 3, borderColor: color.danger, backgroundColor: 'rgba(255, 143, 135, 0.3)' },
-  grab: { position: 'absolute', cursor: 'pointer', touchAction: 'none' } as ViewStyle,
 });

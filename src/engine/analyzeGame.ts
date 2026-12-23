@@ -1,6 +1,7 @@
 import { suspectPositions } from '../core/classify';
+import { turnOf } from '../core/squares';
 import type { Evaluation, Game } from '../core/types';
-import { checkmateEval, drawEval } from '../core/winrate';
+import { endEval } from '../core/winrate';
 import type { Engine, Limits } from './types';
 
 export const REVIEW_LIMITS: Limits = { nodes: 250_000, multiPv: 2 };
@@ -26,7 +27,7 @@ export async function analyzeGame(
   for (let i = 0; i <= last; i++) {
     if (known[i]) continue;
     if (i === last && game.end) {
-      report(i, game.end === 'draw' ? drawEval() : checkmateEval(game.moves[last - 1].color));
+      report(i, endEval(game.end, game.moves[last - 1].color));
     } else queue.push(i);
   }
   const uci = game.moves.map((m) => m.uci);
@@ -35,7 +36,7 @@ export async function analyzeGame(
       engines.map(async (engine) => {
         for (let i = indexes.shift(); i !== undefined; i = indexes.shift()) {
           const fen = i ? game.moves[i - 1].after : game.startFen;
-          const turn = fen.split(' ')[1] as 'w' | 'b';
+          const turn = turnOf(fen);
           report(i, await engine.analyze({ startFen: game.startFen, moves: uci.slice(0, i), turn }, limits));
         }
       }),

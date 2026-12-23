@@ -4,6 +4,7 @@ import { Button } from '../components/Button';
 import { Page } from '../components/Page';
 import { PgnForm, PlayerForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
+import { messageOf } from '../core/errors';
 import { LookupError } from '../core/chesscom';
 import { sharedFromHash } from '../core/pgn';
 import { openShared } from '../state/currentGame';
@@ -33,7 +34,7 @@ export default function Import() {
     } catch (e) {
       setFailed({
         text,
-        error: e instanceof Error ? e.message : 'Something went wrong.',
+        error: messageOf(e, 'Something went wrong.'),
         remedy: e instanceof LookupError ? e.remedy : undefined,
       });
     }
