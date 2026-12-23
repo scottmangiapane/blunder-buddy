@@ -7,7 +7,6 @@ import type { PhotoReading } from '../state/photoReading';
 import { color } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
-import { Header } from '../components/Header';
 import { EDIT_ROWS, EditBoard, editHeight } from '../components/EditBoard';
 
 const CASTLING: [right: string, name: string][] = [
@@ -75,10 +74,9 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
       wide={wide}
       height={editHeight(size)}
       header={
-        <Header compact>
-          <Text role="heading" style={styles.title}>{fromPhoto ? 'Tap a square to fix it' : 'Set up a position'}</Text>
-        </Header>
+        <Text role="heading" style={styles.title}>{fromPhoto ? 'Tap a square to fix it' : 'Set up a position'}</Text>
       }
+      compact
       board={
         <EditBoard
           setup={setup}
@@ -148,7 +146,7 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
 }
 
 const styles = StyleSheet.create({
-  title: { flex: 1, color: color.text, fontSize: 18, fontWeight: '700' },
+  title: { flexShrink: 1, color: color.text, fontSize: 18, fontWeight: '700' },
   help: { color: color.dim, fontSize: 15, lineHeight: 21 },
   row: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minHeight: 44, paddingHorizontal: 8 },

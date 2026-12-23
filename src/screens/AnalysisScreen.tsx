@@ -13,7 +13,6 @@ import { BoardLayout, useArrowKeys, useBoardSize } from '../components/BoardLayo
 import { Button } from '../components/Button';
 import { EngineLines } from '../components/EngineLines';
 import { EvalBar } from '../components/EvalBar';
-import { Header } from '../components/Header';
 import { MoveControls } from '../components/MoveControls';
 import { MoveList } from '../components/MoveList';
 import { RetryError } from '../components/RetryError';
@@ -57,12 +56,7 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
     <BoardLayout
       wide={wide}
       height={size}
-      header={
-        <Header>
-          <View style={{ flex: 1 }} />
-          <Button title="Edit position" onPress={() => router.push(positionLink('setup', fen, flipped ? 'b' : 'w'))} style={styles.small} />
-        </Header>
-      }
+      header={<Button title="Edit position" onPress={() => router.push(positionLink('setup', fen, flipped ? 'b' : 'w'))} style={wide ? styles.small : { ...styles.small, marginLeft: 'auto' }} />}
       board={
         <View style={{ flexDirection: 'row' }}>
           <EvalBar evaluation={evaluation} height={size} flipped={flipped} />

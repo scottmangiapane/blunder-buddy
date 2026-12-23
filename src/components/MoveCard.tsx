@@ -20,20 +20,17 @@ interface Props {
   move?: GameMove;
   review?: MoveReview;
   before?: Evaluation;
-  opening?: string;
   /** Set while trying moves: what the engine would answer, and the moves so far. */
   trying?: { after?: Evaluation; line: string; failed: boolean };
 }
 
 /** What the engine thought of the move on the board, and what it would have played. */
-export function MoveCard({ move, review, before, opening, trying }: Props) {
+export function MoveCard({ move, review, before, trying }: Props) {
   if (!move) {
     return (
       <View style={styles.card}>
         <Text style={styles.title}>Starting position</Text>
-        <Text style={styles.detail}>
-          {opening ? `${opening}. ` : ''}Move a piece at any point to try your own idea.
-        </Text>
+        <Text style={styles.detail}>Move a piece at any point to try your own idea.</Text>
       </View>
     );
   }

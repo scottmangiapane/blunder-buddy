@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { color } from '../theme';
 import { Logo } from './Logo';
 
+export const HEADER_HEIGHT = 44;
+
 interface Props {
   /** Leaves out the name, to make room for other text. */
   compact?: boolean;
@@ -26,7 +28,7 @@ export function Header({ compact, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: HEADER_HEIGHT },
   // At least 44 each way, to be easy to tap.
   home: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, minWidth: 44 },
   name: { color: color.text, fontSize: 18, fontWeight: '800' },

@@ -12,7 +12,6 @@ import { BoardLayout, useArrowKeys, useBoardSize } from '../components/BoardLayo
 import { Button } from '../components/Button';
 import { EVAL_BAR_WIDTH, EvalBar } from '../components/EvalBar';
 import { EvalGraph } from '../components/EvalGraph';
-import { Header } from '../components/Header';
 import { MoveCard } from '../components/MoveCard';
 import { MoveControls } from '../components/MoveControls';
 import { MOVE_ROW_HEIGHT, MoveList } from '../components/MoveList';
@@ -126,7 +125,6 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
         move={move}
         review={moveReview}
         before={before}
-        opening={opening}
         trying={trying ? { after: trying.after, line: formatLine(nav.line.slice(0, nav.at)), failed: !!trying.error } : undefined}
       />
       {trying ? (
@@ -155,14 +153,10 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
       onForward={() => stepBy(1)}
     />
   );
-  const header = (
-    <Header compact>
-      <Text style={styles.opening} numberOfLines={1}>{opening ?? ''}</Text>
-    </Header>
-  );
+  const header = <Text style={styles.opening} numberOfLines={2}>{opening ?? ''}</Text>;
 
   return (
-    <BoardLayout wide={wide} height={size + 72} header={header} board={board} moves={moves} movesRef={moveScroll} controls={controls}>
+    <BoardLayout wide={wide} height={size + 72} header={header} compact board={board} moves={moves} movesRef={moveScroll} controls={controls}>
       {status}
       {card}
       {graph}
@@ -173,7 +167,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
 
 const styles = StyleSheet.create({
   context: { minHeight: 44 },
-  opening: { flex: 1, color: color.dim, fontSize: 14 },
+  opening: { flexShrink: 1, color: color.dim, fontSize: 14, lineHeight: 18 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 8 },
   swatch: { width: 12, height: 12, borderRadius: 3, borderWidth: 1, borderColor: '#7b8793' },
   playerName: { flex: 1, color: color.text, fontSize: 15, fontWeight: '600' },
