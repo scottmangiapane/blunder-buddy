@@ -23,7 +23,7 @@
       "output": "static"
     },
     "plugins": [
-      "expo-router"
+      ["expo-router", { "sitemap": false }]
     ],
     "scheme": "blunderbuddy",
     "experiments": {

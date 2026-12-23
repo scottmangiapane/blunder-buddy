@@ -17,13 +17,20 @@ function exchangeGain(chess: Chess, square: Square): number {
   return Math.max(0, gain);
 }
 
+/** Working out captures is slow, and a game is graded again each time another position is analyzed. */
+const balances = new WeakMap<GameMove, number>();
+
 /** Net material for the mover after the opponent's best capture. Negative means material is offered. */
 export function materialBalance(move: GameMove): number {
+  const known = balances.get(move);
+  if (known !== undefined) return known;
   const chess = new Chess(move.after);
   const targets = new Set(chess.moves({ verbose: true }).filter((m) => m.captured).map((m) => m.to));
   let worst = 0;
   for (const square of targets) worst = Math.max(worst, exchangeGain(chess, square));
-  return (move.captured ? VALUE[move.captured] : 0) - worst;
+  const balance = (move.captured ? VALUE[move.captured] : 0) - worst;
+  balances.set(move, balance);
+  return balance;
 }
 
 /** Bands follow chess.com's published expected-points table. */

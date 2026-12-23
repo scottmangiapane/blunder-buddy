@@ -23,6 +23,11 @@ describe('parseShared', () => {
     expect(hasPgn(MESSAGE)).toBe(false);
     expect(parseShared(MESSAGE)).toEqual({ id: '190000000050', daily: false, bot: false, players: ['white_1', 'Black-2'] });
   });
+  it.each(['Round 1. bob vs amy', 'Game 1. great win', '1. best game ever!', '1. Bob won'])('doesn’t take “%s” for a PGN', (words) => {
+    const text = `${words} https://www.chess.com/game/live/190000000050`;
+    expect(hasPgn(text)).toBe(false);
+    expect(parseShared(text)?.id).toBe('190000000050');
+  });
   it('reads other link styles', () => {
     expect(parseShared('https://www.chess.com/game/live/190000000050')).toMatchObject({ id: '190000000050', players: [] });
     expect(parseShared('a vs b - https://www.chess.com/daily/game/700000001')).toMatchObject({ daily: true });

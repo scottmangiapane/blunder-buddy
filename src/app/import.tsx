@@ -7,7 +7,11 @@ import { Title } from '../components/Title';
 import { messageOf } from '../core/errors';
 import { LookupError } from '../core/chesscom';
 import { sharedFromHash } from '../core/pgn';
+import { pageMetadata } from '../metadata';
 import { openShared } from '../state/currentGame';
+
+const TITLE = 'Open a game | Blunder Buddy';
+export const generateMetadata = () => pageMetadata(TITLE, 'Free chess game review, powered by Stockfish in your browser.');
 
 // Read as the module loads, before the router can rewrite the URL.
 const initialHash = globalThis.location?.hash ?? '';
@@ -50,14 +54,14 @@ export default function Import() {
   if (!failed) {
     return (
       <Page title="Finding your game…" intro="This should only take a moment.">
-        <Title title="Blunder Buddy" />
+        <Title title={TITLE} />
       </Page>
     );
   }
   if (failed.remedy === 'player') {
     return (
       <Page title="Who played this game?" intro="You usually only have to do this once.">
-        <Title title="Blunder Buddy" />
+        <Title title={TITLE} />
         <PlayerForm key={failed.text} text={failed.text} reason={failed.error} replace />
       </Page>
     );
@@ -65,7 +69,7 @@ export default function Import() {
   if (failed.remedy === 'retry') {
     return (
       <Page title="Couldn’t get that game" intro={failed.error}>
-        <Title title="Blunder Buddy" />
+        <Title title={TITLE} />
         <Button title="Try again" primary onPress={() => void open(failed.text)} />
         <Button title="Paste a game instead" onPress={() => router.replace('/')} />
       </Page>
@@ -73,7 +77,7 @@ export default function Import() {
   }
   return (
     <Page title="Couldn’t open that game" intro="You can paste it here instead.">
-      <Title title="Blunder Buddy" />
+      <Title title={TITLE} />
       <PgnForm key={failed.text} initialText={failed.text} initialError={failed.error} />
     </Page>
   );

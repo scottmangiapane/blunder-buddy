@@ -3,9 +3,12 @@ import type { Game } from './types';
 
 export class PgnError extends Error {}
 
+/** The first move, which can have comments before it. Strict, so that "Round 1. bob vs amy" isn't a game. */
+const FIRST_MOVE = /\b1\s*\.\s*(?:\{[^}]*\}\s*)*(?:[KQRBN]?[a-h]?[1-8]?[x-]?[a-h][1-8]|[O0]-[O0])/;
+
 function findStart(text: string): number {
   const tag = text.search(/\[\s*[A-Za-z]\w*\s+"/);
-  return tag >= 0 ? tag : text.search(/\b1\s*\.\s*[a-hKQRBNO]/);
+  return tag >= 0 ? tag : text.search(FIRST_MOVE);
 }
 
 export const hasPgn = (text: string) => findStart(text) >= 0;
@@ -16,6 +19,13 @@ const blankText = (pgn: string) =>
 
 /** chess.js refuses the escaped quotes that PGN allows in headers. */
 const plainQuotes = (pgn: string) => pgn.replace(/^\[.*\]\s*$/gm, (header) => header.replace(/\\"/g, "'"));
+
+/** chess.js refuses a comment between a number and its move, or straight after another comment. */
+const plainComments = (pgn: string) =>
+  pgn.replace(/"(?:\\.|[^"\\\n])*"|;[^\n]*|\d+\s*\.+\s*(?=\{)|\{[^}]*\}(?:\s*(?:\d+\s*\.+\s*)?\{[^}]*\})*/g, (text) => {
+    if (/^\d/.test(text)) return '';
+    return text[0] === '{' ? text.replace(/\}[^{}]*\{/g, ' ') : text;
+  });
 
 /** Shared text can have a link or message around the PGN, so cut it down to the game. */
 export function extractPgn(text: string): string {
@@ -34,7 +44,7 @@ export function parseGame(text: string): Game {
   const pgn = extractPgn(text);
   const chess = new Chess();
   try {
-    chess.loadPgn(plainQuotes(pgn));
+    chess.loadPgn(plainComments(plainQuotes(pgn)));
   } catch {
     throw new PgnError('Couldn’t read that game. The PGN may be incomplete, or a chess variant.');
   }

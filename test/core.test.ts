@@ -110,6 +110,12 @@ describe('classify', () => {
     const trade = parseGame('1. e4 d5 2. exd5 Qxd5 3. Nc3').moves;
     expect(materialBalance(trade[2])).toBeGreaterThanOrEqual(0);
   });
+  it('works out each move’s captures only once', () => {
+    let reads = 0;
+    const move = { ...e4, get after() { reads++; return e4.after; } };
+    expect([materialBalance(move), materialBalance(move)]).toEqual([0, 0]);
+    expect(reads).toBe(1);
+  });
   it('labels theory as book, with an opening name', () => {
     const g = parseGame('1. e4 e5');
     const e = evaluation(line(20, 'a2a3'), line(10, 'b2b3'));

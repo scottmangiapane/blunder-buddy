@@ -16,6 +16,10 @@ describe('PGN styles', () => {
     ['a result in a comment', '1. e4 {White hoped for 1-0 here} e5 2. Nf3 0-1 thanks!', 'e4 e5 Nf3'],
     ['a result in a line comment', '1. e4 ; not 1-0 yet\ne5 2. Nf3 *', 'e4 e5 Nf3'],
     ['a result in a header', '[Event "Won 1-0 today"]\n\n1. e4 e5 *', 'e4 e5'],
+    ['a comment before the first move', '1. {[%clk 0:10:00]} {Hi} e4 e5 *', 'e4 e5'],
+    ['a comment before any move', '[White "a {b}"]\n\n1. e4 {x} {1. d4 y} 1... {z} e5 2. {q} Nf3 *', 'e4 e5 Nf3'],
+    ['a first move by a knight', 'Look: 1.Nf3 d5', 'Nf3 d5'],
+    ['long moves', '1. e2-e4 e7-e5 2. Ng1-f3 *', 'e4 e5 Nf3'],
     ['a result right after a comment', '1. e4 e5 {White resigns}1-0 thanks!', 'e4 e5'],
   ])('reads %s', (_, pgn, moves) => {
     expect(parseGame(pgn).moves.map((m) => m.san).join(' ')).toBe(moves);

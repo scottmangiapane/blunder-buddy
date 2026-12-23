@@ -19,7 +19,10 @@ const server = http.createServer((request, response) => {
   const file = path.join(ROOT, decodeURIComponent(pathname.slice(BASE.length)) || 'index.html');
   const found = [file, `${file}.html`, path.join(file, 'index.html')].find((f) => fs.existsSync(f));
   const target = found && fs.statSync(found).isDirectory() ? path.join(found, 'index.html') : found;
-  if (!pathname.startsWith(BASE) || !target || !fs.existsSync(target)) return response.writeHead(404).end();
+  if (!pathname.startsWith(BASE) || !target || !fs.existsSync(target)) {
+    response.writeHead(404, { 'content-type': 'text/html' });
+    return fs.createReadStream(path.join(ROOT, '+not-found.html')).pipe(response);
+  }
   response.writeHead(200, { 'content-type': TYPES[path.extname(target)] ?? 'application/octet-stream' });
   fs.createReadStream(target).pipe(response);
 });
@@ -28,13 +31,13 @@ const site = `http://127.0.0.1:${server.address().port}${BASE}`;
 const browser = await launch({ executablePath: CHROME, headless: true, args: process.env.CI ? ['--no-sandbox'] : [] });
 
 /** Opens a page in a fresh profile. Anything that goes wrong in it fails the check. */
-async function check(name, route, steps, { fake } = {}) {
+async function check(name, route, steps, { fake, missing } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   page.setDefaultTimeout(60_000);
   const problems = [];
   page.on('pageerror', (error) => problems.push(String(error)));
-  page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && problems.push(`${r.status()} ${r.url()}`));
+  page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && !(missing && r.url() === `${site}${route}`) && problems.push(`${r.status()} ${r.url()}`));
   page.on('request', (r) => !/^(blob|data):/.test(r.url()) && !r.url().startsWith(site) && !(fake && r.url().startsWith(CHESSCOM)) && problems.push(`Outside request: ${r.url()}`));
   if (fake) {
     await page.setRequestInterception(true);
@@ -130,6 +133,37 @@ await Promise.all([
     assert.equal(engines, 0);
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: GAMES }),
+  check('turns the board when a link names the other player', '/', async ({ page, see, press }) => {
+    await page.type('[aria-label="Game"]', GAMES['/bob/games/2026/12'].games[0].pgn);
+    await press('Review game');
+    await analyzed(page);
+    assert.equal(await topPlayer(page), 'Bob');
+    await page.goto(`${site}/import#game=${encodeURIComponent(`${LINK}?username=bob`)}`);
+    await see('Accuracy');
+    assert.equal(await topPlayer(page), 'Alice');
+  }, { fake: GAMES }),
+  check('keeps each tab’s own game', '/', async ({ page, see, press }) => {
+    const game = (white) => `[White "${white}"]\n[Black "Rival"]\n\n${MATE}`;
+    await page.type('[aria-label="Game"]', game('First'));
+    await press('Review game');
+    await see('Accuracy');
+    const other = await page.browserContext().newPage();
+    await other.goto(`${site}/import#game=${encodeURIComponent(game('Second'))}`);
+    await analyzed(other);
+    await page.bringToFront();
+    await analyzed(page);
+    for (const [tab, name] of [[page, 'First'], [other, 'Second']]) {
+      await tab.bringToFront();
+      await tab.reload();
+      await tab.waitForFunction((n) => document.body.innerText.includes(n), {}, name);
+    }
+  }),
+  check('explains a wrong address', '/nope', async ({ page, see }) => {
+    await see('Page not found');
+    assert.equal(await page.title(), 'Page not found | Blunder Buddy');
+    await (await page.waitForSelector('a')).click();
+    await page.waitForSelector('[aria-label="Game"]');
+  }, { missing: true }),
   check('is dark before any JavaScript runs', '/', async ({ page }) => {
     await page.setJavaScriptEnabled(false);
     await page.reload();
