@@ -1,12 +1,11 @@
-"""Counts mistakes on the test photos."""
-import json, cv2, numpy as np, sys
-import os
-TEST = json.load(open('test.json')) if os.path.exists('test.json') else {}
-P = {k: v['rows'] for k, v in TEST.items()}
+"""Counts mistakes on the test pictures: each folder here that has a test.json."""
+import glob, json, os, numpy as np
+TESTS = {os.path.dirname(f): json.load(open(f)) for f in sorted(glob.glob('*/test.json'))}
 K = 'bknpqrBKNPQR'
 
 
 def report(name, pred, verbose=True):
+    P = {k: v['rows'] for k, v in TESTS[name].items()}
     tot = occ = col = typ = n = 0
     per = []
     conf = {}

@@ -1,9 +1,8 @@
-"""Trains the piece model on drawn boards, plus real photos with --real."""
+"""Trains the piece model on drawn boards, plus real photos with --real and drawn chess apps with --digital."""
 import sys
 from data import *
 from net import Net
-from evaluate import report
-from evaluate import P, TEST
+from evaluate import report, TESTS
 import time, argparse, torch.nn.functional as F, os
 a = argparse.ArgumentParser()
 a.add_argument('--arch', default='small')
@@ -14,17 +13,17 @@ a.add_argument('--out', default='pieces.pt')
 a.add_argument('--init')
 a.add_argument('--real', type=int, default=0)
 a.add_argument('--syn', default='syn')
+a.add_argument('--digital', type=int, default=0, help='how many, with at most as many drawn boards')
 a = a.parse_args()
 dev = 'mps'
-C = {k: v['corners'] for k, v in TEST.items()}
 
 
-def samples(net):
+def samples(net, folder):
     net.eval()
     pred = {}
     with torch.no_grad():
-        for k in P:
-            X, G = crops(cv2.imread(f'img/{k}.jpg'), C[k])
+        for k, v in TESTS[folder].items():
+            X, G = crops(cv2.imread(f'{folder}/{k}.jpg'), v['corners'])
             x = torch.from_numpy(X[:, :, :, [2, 1, 0, 3]].transpose(0, 3, 1, 2).copy()).to(dev).float() / 255
             o = net(x, torch.from_numpy(G).to(dev))[0][0].argmax(-1).cpu().numpy()
             pred[k] = [''.join((CL[j] for j in o[r * 8:r * 8 + 8])) for r in range(8)]
@@ -36,6 +35,8 @@ if __name__ == '__main__':
     n = min(200, len(it) // 5)
     val = it[:n]
     tr = it[n:]
+    if a.digital:
+        tr = tr[:a.digital] + load('digital')[:a.digital]
     if a.real:
         tr = tr + load('real') * a.real + load('real_sam') + load('real_felix') * 2 + load('real_fenit') * 3
     print(len(tr), flush=True)
@@ -76,6 +77,7 @@ if __name__ == '__main__':
                 ok += (o == y).sum().item()
                 n += y.numel()
         print(f'epoch {e} syn val {100 * ok / n:.2f}% ({(1 - ok / n) * 64:.2f}/board) {time.time() - t:.0f}s', flush=True)
-        P and report('test photos', samples(net))
+        for folder in TESTS:
+            report(folder, samples(net, folder))
         sys.stdout.flush()
         torch.save(net.state_dict(), a.out)

@@ -20,6 +20,15 @@ This project also includes:
     https://huggingface.co/datasets/dopaul/chess-pieces-merged
   - Chess Board Dataset, (c) 2019 Samuel Ryan, Mukund Venkateswaran, Kurt Convey,
     Michael Deng, MIT. https://github.com/samryan18/chess-dataset
+  and drawings of chess apps that use these piece sets, from
+  https://github.com/lichess-org/lila/tree/master/public/piece:
+  - Cburnett by Colin M.L. Burnett and Merida by Armando Hernandez Marroquin, GPLv2 or later.
+  - MPChess by Maxime Chupin, GPLv3 or later.
+  - Pirouetti by pirouetti and Pixel by therealqtpi, AGPLv3 or later.
+  - Chessnut by Alexis Luengas, Apache 2.0.
+  - Fantasy, Spatial and Celtic by Maurizio Monge, MIT.
+  - Totoy by Kosal Sen and Papercut by Nikolay Anzarov, CC BY 4.0.
+  - RhosGFX by RhosGFX, CC0.
 
 Because of the GPL parts, the app as a whole is distributed under GPLv3,
 with no warranty.

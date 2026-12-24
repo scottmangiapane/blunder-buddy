@@ -118,7 +118,7 @@ if __name__ == '__main__':
     opt = torch.optim.AdamW(net.parameters(), 0.0015, weight_decay=0.01)
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, 0.0015, total_steps=ep * len(dl) + 1)
     t = time.time()
-    C = {k: v['corners'] for k, v in json.load(open('test.json')).items()} if os.path.exists('test.json') else {}
+    C = {k: v['corners'] for k, v in json.load(open('img/test.json')).items()} if os.path.exists('img/test.json') else {}
     for e in range(ep):
         net.train()
         s = 0

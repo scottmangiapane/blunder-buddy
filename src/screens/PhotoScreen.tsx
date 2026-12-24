@@ -22,7 +22,7 @@ export function PhotoScreen() {
 
   if (!photo) {
     return (
-      <Page title="Read a board from a photo" intro="Take a photo of a real chess board and explore the position. The photo never leaves this device.">
+      <Page title="Read a board from a photo" intro="Take a photo of a chess board, or choose a screenshot, and explore the position. The picture never leaves this device.">
         <Text style={textStyle.intro}>
           For the best result, fit the whole board in the photo and hold the camera high, so that pieces don’t hide each other.
           You can fix any mistakes before analyzing.

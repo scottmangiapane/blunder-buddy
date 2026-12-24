@@ -4,10 +4,11 @@ These scripts made the two models in `public/photo-reader/`. The site doesn't us
 for improving the models.
 
 - `finder`: guesses a board's four corners. Trained on drawn boards.
-- `pieces`: says what is on each of the 64 squares. Trained on drawn boards and about 1,400 real photos.
+- `pieces`: says what is on each of the 64 squares. Trained on drawn boards, about 1,400 real photos
+  and drawn chess apps.
 
 They are written for a Mac with Apple silicon (`mps`) and Google Chrome. Training both takes about an
-hour and a quarter on one that stays awake.
+hour and a half on one that stays awake.
 
 ## Setup
 
@@ -29,22 +30,31 @@ Everything below runs from an empty work folder outside the project, because it 
    zip first. Then `python $T/check_labels.py real real_sam real_felix real_fenit`, and look at some with
    `show_labels.py`. Don't skip this: bad labels are easy to miss and do real harm.
 6. **Train on both.** `python $T/train.py --init pieces.pt --ep 2 --lr 4e-4 --real 3 --out pieces2.pt`
-7. **Export.** `python $T/export.py small pieces2.pt finder.pt <project>/public/photo-reader`
+7. **Draw chess apps.** Put piece sets in `sets/<name>/wK.svg` and so on, such as the ones from Lichess credited
+   in `public/licenses.txt`. Then `node $T/render/draw.mjs positions.json digital 0 2500 sets`, and again from
+   2500.
+8. **Train on everything.** `python $T/train.py --init pieces2.pt --ep 2 --lr 4e-4 --real 3 --digital 4500 --out pieces3.pt`.
+   The real photos and drawn boards are there so that it doesn't forget them.
+9. **Export.** `python $T/export.py small pieces3.pt finder.pt <project>/public/photo-reader`
 
 `crops.py` and `snap.py` must do the same as `src/photo/geometry.ts` and `src/photo/snap.ts`.
 
 ## Testing
 
-Test photos are never trained on. `prepare_test.py <folder>` resizes them into `img/`, and `test.json` holds
-the answers: `{"01": {"corners": [[x, y], ...], "rows": ["rnbqkbnr", ...]}}`, with corners clockwise from
-the top left and rows as seen in the photo. When both are in the work folder, training prints the number of
-mistakes per board. The current models average 4.0 in the app on 16 boards.
+Test pictures are never trained on. `prepare_test.py <folder>` resizes them into `img/`, and `img/test.json`
+holds the answers: `{"01": {"corners": [[x, y], ...], "rows": ["rnbqkbnr", ...]}}`, with corners clockwise from
+the top left and rows as seen in the photo. Training prints the number of mistakes per board for every folder
+in the work folder that has a `test.json`, so photos and screenshots can be kept apart.
+
+The current models average 4.0 mistakes in the app on 16 photos of real boards, and none on 11 screenshots of
+Chess.com and Lichess. On 60 boards from [Chess Positions](https://www.kaggle.com/datasets/koryakinp/chess-positions),
+in styles it never saw, they average 0.8. Those use Chess.com's pieces, so test on them but don't train on them.
 
 ## `local/`
 
 Not in git. It holds the latest checkpoints (`finder.pt`, `pieces.pt`), which are what to continue training
-from, and the `test.json` and `positions.json` used so far.
+from, the answers for the test pictures (`test-*.json`), and the `positions.json` used so far.
 
-## Photos
+## Photos and pieces
 
 Credits are in `public/licenses.txt`. Add any new set there, and check that its license allows this.

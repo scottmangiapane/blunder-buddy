@@ -45,7 +45,7 @@ board. `/setup` is the position editor, and takes the same `#fen=`. Impossible p
 
 ## Photos
 
-`/photo` reads a position from a photo of a real board, on the device. `src/photo` finds the corners, cuts out
+`/photo` reads a position from a photo of a board or a screenshot, on the device. `src/photo` finds the corners, cuts out
 each square and turns the model's scores into a legal position. The models and ONNX Runtime are in
 `public/photo-reader`, and only download when someone uses them. `training/` has the scripts that made them.
 

@@ -1,4 +1,5 @@
-// Draws random boards: node draw.mjs <positions.json> <folder> <first number> <count>
+// Draws random boards: node draw.mjs <positions.json> <folder> <first number> <count> [folder of piece sets]
+// With piece sets, it draws chess apps instead of real boards.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -7,13 +8,16 @@ import puppeteer from 'puppeteer-core';
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 /** A new chess set, board and room after this many pictures. */
 const PER_SET = 4;
-const [, , positionsFile, out, first, count] = process.argv;
+const [, , positionsFile, out, first, count, sets] = process.argv;
 fs.mkdirSync(out, { recursive: true });
 
 const three = path.join(import.meta.dirname, '../node_modules/three');
 const server = http.createServer(({ url }, response) => {
+  if (url === '/sets') return response.end(JSON.stringify(fs.readdirSync(sets).filter((name) => fs.existsSync(path.join(sets, name, 'wK.svg')))));
   const file =
-    url === '/' ? path.join(import.meta.dirname, 'page.html') : path.join(three, url.startsWith('/jsm/') ? 'examples' : 'build', url);
+    url === '/' ? path.join(import.meta.dirname, sets ? 'digital.html' : 'page.html')
+    : url.startsWith('/sets/') ? path.join(sets, url.slice(6))
+    : path.join(three, url.startsWith('/jsm/') ? 'examples' : 'build', url);
   if (!fs.existsSync(file)) return response.writeHead(404).end();
   response.writeHead(200, { 'content-type': file.endsWith('html') ? 'text/html' : 'text/javascript' });
   response.end(fs.readFileSync(file));
