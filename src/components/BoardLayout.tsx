@@ -1,5 +1,5 @@
-import { type ComponentRef, type ReactNode, type Ref, useEffect } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, type ReactNode, type Ref } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '../theme';
 import { EVAL_BAR_WIDTH } from './EvalBar';
@@ -17,28 +17,6 @@ export function useBoardSize(rows = 8) {
   const room = wide ? Math.min(tall, width - 480) : Math.min(width - EVAL_BAR_WIDTH, tall, 640);
   // Short windows, like a phone on its side, scroll instead of shrinking the board to nothing.
   return { wide, size: 8 * Math.floor(Math.max(240, room) / 8) };
-}
-
-interface Keys {
-  back: () => void;
-  forward: () => void;
-  first: () => void;
-  last: () => void;
-}
-
-export function useArrowKeys({ back, forward, first, last }: Keys, active = true) {
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !active) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const action = { ArrowLeft: back, ArrowRight: forward, Home: first, End: last }[e.key];
-      if (!action) return;
-      e.preventDefault();
-      action();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [back, forward, first, last, active]);
 }
 
 interface Props {

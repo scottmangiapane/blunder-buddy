@@ -4,7 +4,7 @@ import { formatScore } from '../core/winrate';
 
 export const EVAL_BAR_WIDTH = 26;
 
-export function EvalBar({ evaluation, height, flipped }: { evaluation?: Evaluation; height: number; flipped: boolean }) {
+export function EvalBar({ evaluation, height, flipped }: { evaluation?: Pick<Evaluation, 'score' | 'win'>; height: number; flipped: boolean }) {
   const win = evaluation?.win ?? 0.5;
   const whiteAhead = win >= 0.5;
   return (

@@ -140,6 +140,20 @@ await Promise.all([
     await drag('Chess board', square('h1'), square('h8'));
     await page.waitForFunction(() => /Rh8\+ is (?!being)/.test(document.body.innerText));
     await see('Black to move');
+    // Watching a line leaves the moves being tried alone.
+    await (await page.waitForSelector('[aria-label^="Watch the line starting"]')).click();
+    await see('The engine’s line');
+    await press('Pause');
+    await press('Next move');
+    await press('Back to your move');
+    await see('Rh8+ is ');
+    await see('Best moves, depth');
+    await page.keyboard.press('ArrowLeft');
+    await see('White to move');
+    await (await page.waitForSelector('[aria-label^="Watch the line starting"]')).click();
+    await press('Back to position');
+    await page.keyboard.press('ArrowRight');
+    await see('Rh8+ is ');
     await press('Edit position');
     await see('Set up a position');
   }),

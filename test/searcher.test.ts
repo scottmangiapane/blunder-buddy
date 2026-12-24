@@ -44,7 +44,11 @@ describe('Searcher', () => {
       await settle();
     }
     expect(t.log).toEqual(['start', 'search 100', 'search 100', 'search 900']);
-    expect(t.results()).toEqual({ a: { evaluation: evaluation(20), nodes: 900 }, b: { evaluation: evaluation(11), nodes: 100 } });
+    expect(t.results()).toEqual({
+      // Moves are still graded by the first search.
+      a: { evaluation: evaluation(20), graded: evaluation(10), nodes: 900 },
+      b: { evaluation: evaluation(11), graded: evaluation(11), nodes: 100 },
+    });
   });
 
   it('cuts short a search that is no longer first, and returns to it later', async () => {
@@ -53,7 +57,7 @@ describe('Searcher', () => {
     t.searcher.want([job('b'), job('a')]);
     await settle();
     expect(t.log).toEqual(['start', 'search 100', 'stop', 'search 100']);
-    expect(t.results().a.nodes).toBe(0);
+    expect(t.results().a).toMatchObject({ nodes: 0, graded: undefined });
     t.search().finish(evaluation(12));
     await settle();
     t.search().finish(evaluation(12));
@@ -74,7 +78,7 @@ describe('Searcher', () => {
     t.search().update(evaluation(3));
     expect(t.results()).toEqual({});
     t.search().update(evaluation(9));
-    expect(t.results().a).toEqual({ evaluation: evaluation(9), nodes: 0 });
+    expect(t.results().a).toEqual({ evaluation: evaluation(9), graded: undefined, nodes: 0 });
   });
 
   it('needs no engine when the game is over', () => {

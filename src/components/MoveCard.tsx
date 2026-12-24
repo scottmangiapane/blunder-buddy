@@ -15,7 +15,7 @@ interface Props {
   before?: Evaluation;
   after?: Evaluation;
   /** Plays a line out on the board, from after the move or instead of it. */
-  onWatch: (title: string, line: Line, instead: boolean) => void;
+  onWatch: (title: string, line: Line, instead?: boolean) => void;
   /** Set while trying moves. `line` is the moves so far. */
   trying?: { line: string; failed: boolean; onBack: () => void };
 }
@@ -59,7 +59,7 @@ export function MoveCard({ move, review, before, after, onWatch, trying }: Props
               lead={punished ? 'Punished by' : 'Best reply'}
               san={pvToSan(move.after, reply.pv, 1)[0]}
               line={reply}
-              onPress={() => onWatch(punished ? 'How it’s punished' : 'The best reply', reply, false)}
+              onPress={() => onWatch(punished ? 'How it’s punished' : 'The best reply', reply)}
             />
           )}
         </View>

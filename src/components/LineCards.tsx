@@ -1,19 +1,20 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { formatScore } from '../core/winrate';
 import { numbered } from '../core/variation';
-import type { GameMove, Line } from '../core/types';
+import type { Line } from '../core/types';
+import type { Explorer } from '../state/useExplorer';
 import { color } from '../theme';
 import { Button } from './Button';
 import { ControlIcon } from './icons';
 
 /** Names one of the engine's moves, and plays out what follows when pressed. */
-export function LineButton({ lead, san, line, onPress }: { lead: string; san: string; line: Line; onPress: () => void }) {
+export function LineButton({ lead, san, line, onPress, style }: { lead: string; san: string; line: Line; onPress: () => void; style?: ViewStyle }) {
   return (
     <Pressable
       role="button"
       aria-label={`${lead} ${san}. Watch the line`}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.button, style, pressed && { opacity: 0.7 }]}
     >
       <ControlIcon name="play" color={color.accent} />
       <View style={{ flex: 1 }}>
@@ -26,32 +27,21 @@ export function LineButton({ lead, san, line, onPress }: { lead: string; san: st
   );
 }
 
-interface Props {
-  title: string;
-  moves: GameMove[];
-  /** How many of them have been played. */
-  at: number;
-  playing: boolean;
-  ended: boolean;
-  back: string;
-  onBack: () => void;
-  onToggle: () => void;
-}
-
 /** Takes the place of the move's card while a line plays. */
-export function PreviewCard({ title, moves, at, playing, ended, back, onBack, onToggle }: Props) {
+export function PreviewCard({ preview }: { preview: NonNullable<Explorer['preview']> }) {
+  const { title, moves, at, playing, ended, backTitle, close, toggle } = preview;
   return (
     <View style={{ gap: 8 }}>
       <View style={styles.top}>
         <Text style={styles.title}>{title}</Text>
-        <Button title={back} onPress={onBack} style={styles.back} />
+        <Button title={backTitle} onPress={close} style={styles.back} />
       </View>
       <Text style={styles.line}>
         {numbered(moves).map((text, i) => (
           <Text key={i} style={i === at - 1 ? styles.current : i < at && styles.played}>{text} </Text>
         ))}
       </Text>
-      <Button title={playing ? 'Pause' : ended ? 'Replay' : 'Play'} onPress={onToggle} style={{ minHeight: 44 }} />
+      <Button title={playing ? 'Pause' : ended ? 'Replay' : 'Play'} onPress={toggle} style={{ minHeight: 44 }} />
     </View>
   );
 }

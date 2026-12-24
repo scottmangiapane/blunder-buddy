@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { reviewMove } from '../core/classify';
 import { messageOf } from '../core/errors';
 import { turnOf } from '../core/squares';
@@ -60,32 +60,33 @@ export function useVariation(game: Game, nav: Nav, { evals, deep = false, active
   useEffect(() => {
     const job = (n: number, nodes: number): Job => {
       const { key, fen, uci } = path[n];
-      const limits: Limits = { nodes, multiPv: deep ? 3 : 2 };
+      const limits: Limits = { nodes, multiPv: deep ? 3 : 2, fresh: nodes === QUICK_NODES };
       return { key, fen, position: { startFen: game.startFen, moves: uci, turn: turnOf(fen) }, limits };
     };
     // The position on the board, then those before it that labels need, then the board's again but deeper.
-    const quick = deep ? [at, at - 1].filter((n) => n >= 0) : Array.from({ length: at }, (_, i) => at - i);
+    const quick = deep ? [at, at - 1, at - 2].filter((n) => n >= 0) : Array.from({ length: at }, (_, i) => at - i);
     searcher.current?.want([...quick.map((n) => job(n, QUICK_NODES)), ...(deep ? [job(at, FULL_NODES)] : [])]);
   }, [game, path, at, deep, active, attempt]);
 
+  // Positions up to the start of the line can come from the game's own review.
+  const known = useCallback((n: number) => (n <= 0 ? evals?.[ply + n] : undefined), [evals, ply]);
   const reviews = useMemo(
     () =>
       line.map((move, i): MoveReview | undefined => {
-        // Positions up to the start of the line can come from the game's own review.
-        const known = (n: number) => (n <= 0 ? evals?.[ply + n] : undefined);
-        const done = (n: number) => known(n) ?? (found[path[n].key]?.nodes ? found[path[n].key].evaluation : undefined);
+        const done = (n: number) => known(n) ?? found[path[n]?.key]?.graded;
         const [before, after] = [done(i), done(i + 1)];
-        if (!before || !after) return undefined;
-        const beforePrev = known(i - 1) ?? (i ? found[path[i - 1].key]?.evaluation : undefined);
+        const beforePrev = done(i - 1);
+        // Without the one before that, a miss would first show as something else.
+        if (!before || !after || (i && !beforePrev)) return undefined;
         return reviewMove({ move, before, after, prev: line[i - 1] ?? game.moves[ply - 1], beforePrev });
       }),
-    [game, evals, found, path, ply, line],
+    [game, known, found, path, ply, line],
   );
 
-  const evaluationAt = (n: number): Evaluation | undefined => (n <= 0 ? evals?.[ply + n] : undefined) ?? found[path[n]?.key]?.evaluation;
   return {
-    evaluation: evaluationAt(at),
-    before: at ? evaluationAt(at - 1) : undefined,
+    evaluation: known(at) ?? found[path[at].key]?.evaluation,
+    /** What the move to the position on the board was graded against. */
+    before: at ? known(at - 1) ?? found[path[at - 1].key]?.graded : undefined,
     /** Of every move in the line, once known. */
     reviews,
     searching: deep && !error && (found[path[at].key]?.nodes ?? 0) < FULL_NODES,

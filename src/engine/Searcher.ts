@@ -12,7 +12,10 @@ export interface Job {
 }
 
 export interface Found {
+  /** The deepest so far. */
   evaluation: Evaluation;
+  /** From the first search to finish here. Moves are graded by this, so that waiting longer doesn't change a grade. */
+  graded?: Evaluation;
   /** The largest search finished here. 0 while the first is still running. */
   nodes: number;
 }
@@ -68,7 +71,7 @@ export class Searcher {
   private save(key: string, evaluation: Evaluation, nodes: number) {
     const old = this.results[key];
     const best = old && old.evaluation.depth > evaluation.depth ? old.evaluation : evaluation;
-    this.results = { ...this.results, [key]: { evaluation: best, nodes: Math.max(nodes, old?.nodes ?? 0) } };
+    this.results = { ...this.results, [key]: { evaluation: best, graded: old?.graded ?? (nodes ? evaluation : undefined), nodes: Math.max(nodes, old?.nodes ?? 0) } };
     this.listener.onResults(this.results);
   }
 
