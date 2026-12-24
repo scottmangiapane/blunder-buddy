@@ -36,13 +36,18 @@ export class Host {
 
   /** The web view has loaded. If it's not the first time, it crashed, and forgot what it was asked. */
   ready(send: Send) {
-    if (this.send) {
-      const lost = [...this.waiting.values()];
-      this.waiting.clear();
-      lost.forEach(({ reject }) => reject(new Error('The analysis was interrupted. Please try again.')));
-    }
+    this.closed();
     this.send = send;
     this.queue.splice(0).forEach(send);
+  }
+
+  /** The web view is gone, along with what it was asked. Anything asked from now on waits for the next one. */
+  closed() {
+    if (!this.send) return;
+    this.send = null;
+    const lost = [...this.waiting.values()];
+    this.waiting.clear();
+    lost.forEach(({ reject }) => reject(new Error('That was interrupted. Please try again.')));
   }
 
   events: Omit<HostEvents, 'onReady'> = {
