@@ -36,6 +36,7 @@ const CONTROL_PATHS = {
   first: 'M6 6v12M18 6l-6 6 6 6',
   previous: 'M15 5.5L8.5 12l6.5 6.5',
   erase: 'M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5',
+  play: 'M8 5.5l10 6.5-10 6.5z',
   next: 'M9 5.5l6.5 6.5L9 18.5',
 };
 export type ControlIconName = keyof typeof CONTROL_PATHS;

@@ -105,6 +105,35 @@ await Promise.all([
     assert.ok(back.y + back.height < controls.y);
     await press('Back to game');
   }),
+  check('plays out the engine’s lines, and comes back', '/', async ({ page, see, press, drag }) => {
+    await page.type('[aria-label="Game"]', '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 *');
+    await press('Review game');
+    await analyzed(page);
+    for (let i = 0; i < 6; i++) await press('Next move');
+    await see('Nf6 is a blunder');
+    const watch = async (lead) => (await page.waitForSelector(`[aria-label^="${lead}"]`)).click();
+    // Carries on from the blunder: 4. Qxf7 is mate, so the line is one move long.
+    await watch('Punished by Qxf7#');
+    await see('How it’s punished');
+    await page.waitForSelector('[aria-label="Replay"]');
+    await press('Replay');
+    await page.waitForSelector('[aria-label="Pause"]');
+    await press('Back to game');
+    await see('Nf6 is a blunder');
+    // Takes the blunder back first, and can be stepped through.
+    await watch('Best was');
+    await see('The best line');
+    await press('Pause');
+    await press('Next move');
+    await press('Next move');
+    await page.waitForSelector('[aria-label="Play"]');
+    await press('First move');
+    // Moving a piece carries on from there instead.
+    await drag('Chess board', square('a7'), square('a6'));
+    await see('You’re trying 3... a6');
+    await press('Back to game');
+    await see('Qh5');
+  }),
   check('analyzes a position, and labels moves', '/analyze#fen=4k3/8/8/8/8/8/4P3/4K2R_w_K_-_0_1', async ({ page, see, drag, press }) => {
     await see('White to move');
     await see('Best moves, depth');

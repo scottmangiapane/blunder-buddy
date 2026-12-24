@@ -1,9 +1,10 @@
 import { useIsFocused } from 'expo-router';
-import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { parseUci, SIDE } from '../core/squares';
-import type { Color, Evaluation, Game } from '../core/types';
-import { betterMove, formatLine, isKeyMoment, jump, legalMoves, makeMove, play, START, step } from '../core/variation';
+import type { Color, Evaluation, Game, Line } from '../core/types';
+import { betterMove, formatLine, isKeyMoment, jump, legalMoves, lineMoves, makeMove, play, START, step } from '../core/variation';
+import { usePreview } from '../state/usePreview';
 import { useReview } from '../state/useReview';
 import { useVariation } from '../state/useVariation';
 import { color } from '../theme';
@@ -12,6 +13,7 @@ import { BoardLayout, useArrowKeys, useBoardSize } from '../components/BoardLayo
 import { Button } from '../components/Button';
 import { EVAL_BAR_WIDTH, EvalBar } from '../components/EvalBar';
 import { EvalGraph } from '../components/EvalGraph';
+import { PreviewCard } from '../components/LineCards';
 import { MoveCard } from '../components/MoveCard';
 import { MoveControls } from '../components/MoveControls';
 import { MOVE_ROW_HEIGHT, MoveList } from '../components/MoveList';
@@ -30,32 +32,39 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const { evals, review, progress, error, retry } = useReview(game, saved, focused);
   const [nav, setNav] = useState(START);
   const { ply } = nav;
-  const variation = useVariation(game, nav, { evals, active: focused });
-  const trying = nav.at
+  const { preview, show, toggle, seek, clear, close } = usePreview(nav, setNav);
+  const variation = useVariation(game, nav, { evals, active: focused && !preview });
+  const trying = nav.at && !preview
     ? { ...variation, move: nav.line[nav.at - 1], after: variation.evaluation, review: variation.reviews[nav.at - 1] }
     : null;
   const [flipped, setFlipped] = useState(startFlipped);
   const moveScroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const last = game.moves.length;
-  const goTo = useCallback((target: number) => setNav((n) => jump(n, game, target)), [game]);
-  const stepBy = useCallback((by: 1 | -1) => setNav((n) => step(n, game, by)), [game]);
+  const goTo = (target: number) => {
+    clear();
+    setNav((n) => jump(n, game, target));
+  };
+  // While a line plays, the same buttons and keys move through it.
+  const controls = preview
+    ? { back: () => seek(nav.at - 1), forward: () => seek(nav.at + 1), first: () => seek(0), last: () => seek(nav.line.length) }
+    : {
+        back: () => setNav((n) => step(n, game, -1)),
+        forward: () => setNav((n) => step(n, game, 1)),
+        first: () => goTo(0),
+        last: () => goTo(last),
+      };
 
-  useArrowKeys({
-    back: useCallback(() => stepBy(-1), [stepBy]),
-    forward: useCallback(() => stepBy(1), [stepBy]),
-    first: useCallback(() => goTo(0), [goTo]),
-    last: useCallback(() => goTo(last), [goTo, last]),
-  }, focused);
+  useArrowKeys(controls, focused);
 
   useEffect(() => {
     if (wide) moveScroll.current?.scrollTo({ y: Math.max(0, (Math.ceil(ply / 2) - 2) * MOVE_ROW_HEIGHT), animated: true });
   }, [ply, wide]);
 
-  const move = trying ? trying.move : game.moves[ply - 1];
-  const moveReview = trying ? trying.review : review.moves[ply - 1];
+  const move = nav.at ? nav.line[nav.at - 1] : game.moves[ply - 1];
+  const moveReview = preview ? undefined : trying ? trying.review : review.moves[ply - 1];
   const before = trying ? trying.before : evals[ply - 1];
-  const evaluation = trying ? trying.after : evals[ply];
+  const evaluation = preview ? preview.evaluation : trying ? trying.after : evals[ply];
   const fen = move ? move.after : game.startFen;
   const legal = useMemo(() => legalMoves(fen), [fen]);
 
@@ -94,7 +103,9 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
           legal={legal}
           onMove={(from, to, { promotion, dragged }) => {
             const made = makeMove(fen, ply + nav.at + 1, from, to, promotion);
-            if (made) setNav((n) => play(n, game, made, !dragged));
+            if (!made) return;
+            clear();
+            setNav((n) => play(n, game, made, !dragged));
           }}
           badge={move && moveReview ? { square: move.to, label: moveReview.label } : undefined}
         />
@@ -119,13 +130,31 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     : keyPlies.length
       ? 'Back to first key moment'
       : progress < 1 && !error ? 'Finding key moments…' : 'No key moments';
-  const card = (
+  const watch = (title: string, line: Line, instead: boolean) => {
+    if (!move) return;
+    const moves = lineMoves(instead ? move.before : move.after, ply + nav.at + (instead ? 0 : 1), line);
+    show(title, moves, instead ? move : null, instead ? before : evaluation);
+  };
+  const card = preview ? (
+    <PreviewCard
+      title={preview.title}
+      moves={nav.line.slice(preview.start)}
+      at={nav.at - preview.start}
+      playing={preview.playing}
+      ended={preview.ended}
+      back={preview.home.at ? 'Back to your move' : 'Back to game'}
+      onBack={close}
+      onToggle={toggle}
+    />
+  ) : (
     <View style={{ gap: 8 }}>
       <MoveCard
         move={move}
         review={moveReview}
         before={before}
-        trying={trying ? { after: trying.after, line: formatLine(nav.line.slice(0, nav.at)), failed: !!trying.error, onBack: () => goTo(ply) } : undefined}
+        after={evaluation}
+        onWatch={watch}
+        trying={trying ? { line: formatLine(nav.line.slice(0, nav.at)), failed: !!trying.error, onBack: () => goTo(ply) } : undefined}
       />
       {!trying && (
         <Button
@@ -140,21 +169,21 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const graph = <EvalGraph evals={evals} moves={review.moves} ply={ply} onSelect={goTo} />;
   const moves = <MoveList moves={game.moves} reviews={review.moves} ply={ply} onSelect={goTo} />;
   const summary = <Summary game={game} review={review} compact={wide} />;
-  const controls = (
+  const buttons = (
     <MoveControls
       first="First move"
-      atStart={ply === 0 && !trying}
-      atEnd={trying ? nav.at === nav.line.length : ply === last}
+      atStart={preview ? nav.at === preview.start : ply === 0 && !trying}
+      atEnd={nav.at || preview ? nav.at === nav.line.length : ply === last}
       onFlip={() => setFlipped(!flipped)}
-      onFirst={() => goTo(0)}
-      onBack={() => stepBy(-1)}
-      onForward={() => stepBy(1)}
+      onFirst={controls.first}
+      onBack={controls.back}
+      onForward={controls.forward}
     />
   );
   const header = <Text style={styles.opening} numberOfLines={2}>{opening ?? ''}</Text>;
 
   return (
-    <BoardLayout wide={wide} height={size + 72} header={header} compact board={board} moves={moves} movesRef={moveScroll} controls={controls}>
+    <BoardLayout wide={wide} height={size + 72} header={header} compact board={board} moves={moves} movesRef={moveScroll} controls={buttons}>
       {status}
       {card}
       {graph}

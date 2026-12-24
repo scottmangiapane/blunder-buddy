@@ -1,31 +1,27 @@
-import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { pvToSan } from '../core/pgn';
 import { betterMove } from '../core/variation';
-import type { Evaluation, GameMove, Line, MoveReview } from '../core/types';
-import { formatScore } from '../core/winrate';
+import type { Evaluation, GameMove, Label, Line, MoveReview } from '../core/types';
 import { color, LABELS } from '../theme';
 import { Button } from './Button';
+import { LineButton } from './LineCards';
 
-function EngineLine({ lead, fen, line }: { lead: string; fen: string; line: Line }) {
-  const [first, ...rest] = useMemo(() => pvToSan(fen, line.pv), [fen, line]);
-  return (
-    <Text style={styles.detail} numberOfLines={1}>
-      {lead} <Text style={styles.strong}>{first}</Text> ({formatScore(line)}) {rest.join(' ')}
-    </Text>
-  );
-}
+/** After these, the reply is what makes the move bad. */
+const PUNISHED: Label[] = ['mistake', 'blunder'];
 
 interface Props {
   move?: GameMove;
   review?: MoveReview;
   before?: Evaluation;
-  /** Set while trying moves: what the engine would answer, and the moves so far. */
-  trying?: { after?: Evaluation; line: string; failed: boolean; onBack: () => void };
+  after?: Evaluation;
+  /** Plays a line out on the board, from after the move or instead of it. */
+  onWatch: (title: string, line: Line, instead: boolean) => void;
+  /** Set while trying moves. `line` is the moves so far. */
+  trying?: { line: string; failed: boolean; onBack: () => void };
 }
 
 /** What the engine thought of the move on the board, and what it would have played. */
-export function MoveCard({ move, review, before, trying }: Props) {
+export function MoveCard({ move, review, before, after, onWatch, trying }: Props) {
   if (!move) {
     return (
       <View style={styles.card}>
@@ -36,8 +32,8 @@ export function MoveCard({ move, review, before, trying }: Props) {
   }
   const info = review && LABELS[review.label];
   const better = betterMove(move, before);
-  const expected = trying || better ? undefined : before?.lines[0];
-  const reply = trying?.after?.lines[0];
+  const reply = after?.lines[0];
+  const punished = review && PUNISHED.includes(review.label);
   const pending = trying?.failed ? 'couldn’t be analyzed' : 'is being analyzed…';
   return (
     <View style={styles.card}>
@@ -48,18 +44,35 @@ export function MoveCard({ move, review, before, trying }: Props) {
         {trying && <Button title="Back to game" onPress={trying.onBack} style={styles.back} />}
       </View>
       {trying && <Text style={styles.detail} numberOfLines={2}>You’re trying {trying.line}</Text>}
-      {review && better && <EngineLine lead="Best was" fen={move.before} line={better} />}
-      {review && expected && <EngineLine lead="Expected line" fen={move.before} line={expected} />}
-      {review && reply && <EngineLine lead="Best reply" fen={move.after} line={reply} />}
+      {review && (better || reply) && (
+        <View style={styles.lines}>
+          {better && (
+            <LineButton
+              lead="Best was"
+              san={pvToSan(move.before, better.pv, 1)[0]}
+              line={better}
+              onPress={() => onWatch('The best line', better, true)}
+            />
+          )}
+          {reply && (
+            <LineButton
+              lead={punished ? 'Punished by' : 'Best reply'}
+              san={pvToSan(move.after, reply.pv, 1)[0]}
+              line={reply}
+              onPress={() => onWatch(punished ? 'How it’s punished' : 'The best reply', reply, false)}
+            />
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: 72, gap: 3, justifyContent: 'center' },
+  card: { minHeight: 76, gap: 6, justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: { minHeight: 44, paddingHorizontal: 14 },
   title: { color: color.text, fontSize: 18, fontWeight: '700' },
   detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
-  strong: { color: color.text, fontWeight: '700' },
+  lines: { flexDirection: 'row', gap: 8 },
 });
