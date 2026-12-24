@@ -4,7 +4,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate, rotateSquare, type Setup, START_FEN, toFen } from '../core/position';
 import type { Color } from '../core/types';
 import type { PhotoReading } from '../state/photoReading';
-import { color } from '../theme';
+import { color, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { EDIT_ROWS, EditBoard, editHeight } from '../components/EditBoard';
@@ -74,7 +74,7 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
       wide={wide}
       height={editHeight(size)}
       header={
-        <Text role="heading" style={styles.title}>{fromPhoto ? 'Tap a square to fix it' : 'Set up a position'}</Text>
+        <Text role="heading" style={[textStyle.title, { flexShrink: 1 }]}>{fromPhoto ? 'Tap a square to fix it' : 'Set up a position'}</Text>
       }
       compact
       board={
@@ -103,21 +103,21 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
       {reading && (
         <>
           <Image source={{ uri: reading.uri }} resizeMode="contain" aria-label="Your photo" style={{ width: '100%', height: room }} />
-          {fromPhoto && <Text style={styles.help}>
+          {fromPhoto && <Text style={textStyle.detail}>
             {marked.length
               ? `Tap a square to see it up close and pick another piece. ${marked.length === 1 ? 'The square marked in red is a guess' : `The ${marked.length} squares marked in red are guesses`}, and others could be wrong too.`
               : 'Tap a square to see it up close and pick another piece. Any of them could be wrong.'}
           </Text>}
         </>
       )}
-      <Text style={styles.help}>
+      <Text style={textStyle.detail}>
         {fromPhoto ? 'You can also drag pieces from the top and bottom rows, around the board, or off it to remove them.' : 'Drag pieces onto the board, or tap one and then the squares it goes on. Drag a piece off the board to remove it.'}
       </Text>
       <View style={styles.row}>
-        <Button title="Clear" onPress={() => replace(EMPTY)} style={styles.action} />
-        <Button title="Reset" onPress={() => replace(parseSetup(START_FEN))} style={styles.action} />
-        <Button title="Flip" onPress={() => setFlipped(!flipped)} style={styles.action} />
-        {reading && <Button title="Rotate" onPress={quarterTurn} style={styles.action} />}
+        <Button title="Clear" onPress={() => replace(EMPTY)} small style={styles.action} />
+        <Button title="Reset" onPress={() => replace(parseSetup(START_FEN))} small style={styles.action} />
+        <Button title="Flip" onPress={() => setFlipped(!flipped)} small style={styles.action} />
+        {reading && <Button title="Rotate" onPress={quarterTurn} small style={styles.action} />}
       </View>
       <View role="radiogroup" aria-label="Whose turn it is" style={styles.row}>
         {(['w', 'b'] as const).map((turn) => (
@@ -140,16 +140,14 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
           </View>
         </View>
       )}
-      {problem && <Text role="status" style={styles.problem}>{problem}</Text>}
+      {problem && <Text role="status" style={textStyle.error}>{problem}</Text>}
     </BoardLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { flexShrink: 1, color: color.text, fontSize: 18, fontWeight: '700' },
-  help: { color: color.dim, fontSize: 15, lineHeight: 21 },
   row: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1, minHeight: 44, paddingHorizontal: 8 },
+  action: { flex: 1, paddingHorizontal: 8 },
   label: { color: color.dim, fontSize: 15 },
   choice: {
     flexGrow: 1, flexBasis: '45%', minHeight: 44, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: color.line,
@@ -157,5 +155,4 @@ const styles = StyleSheet.create({
   },
   on: { backgroundColor: color.accent, borderColor: color.accent },
   choiceText: { color: color.text, fontSize: 15, fontWeight: '600' },
-  problem: { color: color.danger, fontSize: 15, lineHeight: 21 },
 });

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Page } from '../components/Page';
 import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
-import { color } from '../theme';
+import { color, textStyle } from '../theme';
 
 const TITLE = 'Add Blunder Buddy to your iPhone';
 export const generateMetadata = () =>
@@ -66,10 +66,10 @@ const styles = StyleSheet.create({
     width: 26, height: 26, borderRadius: 13, backgroundColor: color.raised, color: color.text,
     fontSize: 14, fontWeight: '700', lineHeight: 26, textAlign: 'center',
   },
-  text: { flex: 1, color: color.text, fontSize: 16, lineHeight: 25 },
+  text: { flex: 1, ...textStyle.body },
   button: {
     paddingVertical: 14, borderRadius: 8, backgroundColor: color.accent, color: color.onAccent,
     fontSize: 16, fontWeight: '600', textAlign: 'center',
   },
-  link: { alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' },
+  link: { ...textStyle.link, alignSelf: 'center', padding: 8 },
 });

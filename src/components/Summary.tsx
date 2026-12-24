@@ -3,6 +3,7 @@ import type { GameReview } from '../core/classify';
 import type { Game, Label } from '../core/types';
 import { color, LABELS } from '../theme';
 import { LabelIcon } from './icons';
+import { Swatch } from './Swatch';
 
 const ALL = Object.keys(LABELS) as Label[];
 const HALVES = [ALL.slice(0, 5), ALL.slice(5)];
@@ -39,8 +40,8 @@ export function Summary({ game, review, compact }: { game: Game; review: GameRev
             <View key={labels[0]} style={{ flex: 1 }}>
               <View style={[styles.row, styles.short]}>
                 <Text style={styles.name} />
-                <View style={styles.narrow}><View style={[styles.swatch, { backgroundColor: '#f1f3f4' }]} /></View>
-                <View style={styles.narrow}><View style={[styles.swatch, { backgroundColor: '#3a434d' }]} /></View>
+                <View style={styles.narrow}><Swatch side="w" /></View>
+                <View style={styles.narrow}><Swatch side="b" /></View>
               </View>
               {table(labels)}
             </View>
@@ -60,7 +61,6 @@ const styles = StyleSheet.create({
   shortAccuracy: { minHeight: 30 },
   columns: { flexDirection: 'row', gap: 28 },
   narrow: { width: 28, alignItems: 'flex-end' },
-  swatch: { width: 11, height: 11, borderRadius: 3, borderWidth: 1, borderColor: '#7b8793' },
   name: { flex: 1, color: color.text, fontSize: 15 },
   side: { width: 76, textAlign: 'right', color: color.dim, fontSize: 14 },
   big: { width: 76, textAlign: 'right', color: color.text, fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },

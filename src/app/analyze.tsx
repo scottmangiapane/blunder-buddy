@@ -7,7 +7,7 @@ import { messageOf } from '../core/errors';
 import { checkFen, sideOf } from '../core/position';
 import { pageMetadata } from '../metadata';
 import { usePositionLink } from '../state/usePositionLink';
-import { color } from '../theme';
+import { color, textStyle } from '../theme';
 
 const TITLE = 'Analysis board | Blunder Buddy';
 export const generateMetadata = () => pageMetadata(TITLE, 'Analyze any chess position for free, with Stockfish in your browser.');
@@ -32,7 +32,7 @@ export default function Analyze() {
         <AnalysisScreen key={link} startFen={fen} side={sideOf(link)} />
       ) : (
         <Page title="Can’t analyze that position" intro={error!}>
-          <Link href="/setup" style={{ color: color.text, fontSize: 16, textDecorationLine: 'underline' }}>Set up a position</Link>
+          <Link href="/setup" style={textStyle.link}>Set up a position</Link>
         </Page>
       )}
     </>

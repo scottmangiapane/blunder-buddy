@@ -7,7 +7,7 @@ import { betterMove, formatLine, isKeyMoment } from '../core/variation';
 import { useExplorer } from '../state/useExplorer';
 import { useReview } from '../state/useReview';
 import { useVariation } from '../state/useVariation';
-import { color } from '../theme';
+import { color, STACK_GAP } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { EVAL_BAR_WIDTH } from '../components/EvalBar';
@@ -19,6 +19,7 @@ import { MoveControls } from '../components/MoveControls';
 import { MOVE_ROW_HEIGHT, MoveList } from '../components/MoveList';
 import { RetryError } from '../components/RetryError';
 import { Summary } from '../components/Summary';
+import { Swatch } from '../components/Swatch';
 
 interface Props {
   game: Game;
@@ -55,7 +56,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     const clock = game.moves.slice(0, ply).findLast((m) => m.color === side)?.clock;
     return (
       <View style={[styles.player, { width: size + EVAL_BAR_WIDTH }]}>
-        <View style={[styles.swatch, { backgroundColor: side === 'w' ? '#f1f3f4' : '#3a434d' }]} />
+        <Swatch side={side} />
         <Text style={styles.playerName} numberOfLines={1}>
           {name}{elo && /\d/.test(elo) ? <Text style={styles.dim}> ({elo})</Text> : null}
         </Text>
@@ -98,7 +99,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const card = preview ? (
     <PreviewCard preview={preview} />
   ) : (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: STACK_GAP }}>
       <MoveCard
         move={move}
         review={moveReview}
@@ -112,7 +113,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
           title={keyTitle}
           disabled={!keyPlies.length || (keyPlies.length === 1 && keyPlies[0] === ply)}
           onPress={() => goTo(nextKey ?? keyPlies[0])}
-          style={styles.context}
+          small
         />
       )}
     </View>
@@ -134,10 +135,8 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
 }
 
 const styles = StyleSheet.create({
-  context: { minHeight: 44 },
   opening: { flexShrink: 1, color: color.dim, fontSize: 14, lineHeight: 18 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 8 },
-  swatch: { width: 12, height: 12, borderRadius: 3, borderWidth: 1, borderColor: '#7b8793' },
   playerName: { flex: 1, color: color.text, fontSize: 15, fontWeight: '600' },
   dim: { color: color.dim, fontWeight: '400' },
   clock: { color: color.dim, fontSize: 14, fontVariant: ['tabular-nums'] },

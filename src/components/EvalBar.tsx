@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Evaluation } from '../core/types';
 import { formatScore } from '../core/winrate';
+import { color } from '../theme';
 
 export const EVAL_BAR_WIDTH = 26;
 
@@ -13,13 +14,13 @@ export function EvalBar({ evaluation, height, flipped }: { evaluation?: Pick<Eva
       role="img"
       aria-label={evaluation ? `Evaluation ${formatScore(evaluation)}` : 'Evaluating'}
     >
-      <View style={{ height: `${win * 100}%`, backgroundColor: '#f1f3f4' }} />
+      <View style={{ height: `${win * 100}%`, backgroundColor: color.white }} />
       {evaluation && (
         <Text
           style={[
             styles.score,
             whiteAhead === flipped ? { top: 3 } : { bottom: 3 },
-            { color: whiteAhead ? '#22282e' : '#f1f3f4' },
+            { color: whiteAhead ? color.onWhite : color.white },
           ]}
         >
           {formatScore(evaluation).replace(/^[+-]/, '')}
@@ -30,6 +31,6 @@ export function EvalBar({ evaluation, height, flipped }: { evaluation?: Pick<Eva
 }
 
 const styles = StyleSheet.create({
-  bar: { width: EVAL_BAR_WIDTH, backgroundColor: '#3a434d', overflow: 'hidden' },
+  bar: { width: EVAL_BAR_WIDTH, backgroundColor: color.black, overflow: 'hidden' },
   score: { position: 'absolute', width: '100%', textAlign: 'center', fontSize: 10, fontWeight: '700' },
 });

@@ -1,16 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { color } from '../theme';
+import { Text, View } from 'react-native';
+import { STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
 
 export function RetryError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <View style={{ gap: 10 }}>
-      <Text role="alert" style={styles.text}>{message}</Text>
+    <View style={{ gap: STACK_GAP }}>
+      <Text role="alert" style={textStyle.error}>{message}</Text>
       <Button title="Try again" onPress={onRetry} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  text: { color: color.danger, fontSize: 15 },
-});

@@ -1,7 +1,7 @@
 import { type ComponentRef, type ReactNode, type Ref } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color } from '../theme';
+import { color, STACK_GAP } from '../theme';
 import { EVAL_BAR_WIDTH } from './EvalBar';
 import { Header, HEADER_HEIGHT } from './Header';
 
@@ -46,7 +46,7 @@ export function BoardLayout({ wide, height, header, compact, board, children, mo
         </View>
         <View style={[styles.column, { width: PANEL }]}>
           <View style={styles.beside}>{header}</View>
-          <View style={{ height, gap: 12 }}>
+          <View style={{ height, gap: STACK_GAP }}>
             {children}
             <ScrollView ref={movesRef} style={{ flex: 1 }}>
               {moves}
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   column: { gap: 8 },
   // As tall as the logo's row, so the two line up.
   beside: { height: HEADER_HEIGHT, flexDirection: 'row', alignItems: 'center' },
-  sections: { width: '100%', maxWidth: 666, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 24, gap: 14 },
+  sections: { width: '100%', maxWidth: 666, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 24, gap: STACK_GAP },
   top: { width: '100%', maxWidth: 666, paddingHorizontal: 8, paddingVertical: 6 },
   dock: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderColor: color.line, backgroundColor: color.surface },
 });

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { Button } from '../components/Button';
 import { Page } from '../components/Page';
 import { PgnForm, PlayerForm } from '../components/PgnForm';
@@ -9,6 +10,7 @@ import { LookupError } from '../core/chesscom';
 import { sharedFromHash } from '../core/pgn';
 import { pageMetadata } from '../metadata';
 import { openShared } from '../state/currentGame';
+import { STACK_GAP } from '../theme';
 
 const TITLE = 'Open a game | Blunder Buddy';
 export const generateMetadata = () => pageMetadata(TITLE, 'Free chess game review, powered by Stockfish in your browser.');
@@ -70,8 +72,10 @@ export default function Import() {
     return (
       <Page title="Couldn’t get that game" intro={failed.error}>
         <Title title={TITLE} />
-        <Button title="Try again" primary onPress={() => void open(failed.text)} />
-        <Button title="Paste a game instead" onPress={() => router.replace('/')} />
+        <View style={{ gap: STACK_GAP }}>
+          <Button title="Try again" primary onPress={() => void open(failed.text)} />
+          <Button title="Paste a game instead" onPress={() => router.replace('/')} />
+        </View>
       </Page>
     );
   }

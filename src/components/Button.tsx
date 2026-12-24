@@ -9,10 +9,12 @@ interface Props {
   onPress: () => void;
   primary?: boolean;
   disabled?: boolean;
+  /** For use beside or among other things. */
+  small?: boolean;
   style?: ViewStyle;
 }
 
-export function Button({ title, icon, onPress, primary, disabled, style }: Props) {
+export function Button({ title, icon, onPress, primary, disabled, small, style }: Props) {
   return (
     <Pressable
       role="button"
@@ -21,6 +23,7 @@ export function Button({ title, icon, onPress, primary, disabled, style }: Props
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        small && styles.small,
         primary && { backgroundColor: color.accent },
         (pressed || disabled) && { opacity: disabled ? 0.35 : 0.7 },
         style,
@@ -40,5 +43,6 @@ const styles = StyleSheet.create({
     minHeight: 48, paddingHorizontal: 18, borderRadius: 8,
     alignItems: 'center', justifyContent: 'center', backgroundColor: color.raised,
   },
+  small: { minHeight: 44, paddingHorizontal: 14 },
   text: { color: color.text, fontSize: 16, fontWeight: '600' },
 });

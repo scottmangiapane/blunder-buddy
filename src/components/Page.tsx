@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { color } from '../theme';
+import { color, textStyle } from '../theme';
 import { Header } from './Header';
 import { Logo } from './Logo';
 
@@ -23,7 +23,7 @@ export function Page({ title, intro, home, children }: Props) {
             {home && <Logo size={52} />}
             <Text role="heading" style={styles.title}>{title}</Text>
           </View>
-          <Text style={styles.intro}>{intro}</Text>
+          <Text style={textStyle.intro}>{intro}</Text>
         </View>
         {children}
       </ScrollView>
@@ -35,5 +35,4 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: 20, paddingTop: 12, gap: 24 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   title: { flexShrink: 1, color: color.text, fontSize: 32, fontWeight: '800' },
-  intro: { color: color.dim, fontSize: 16, lineHeight: 24 },
 });

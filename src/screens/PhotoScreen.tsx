@@ -5,7 +5,7 @@ import { hasCamera } from '../photo/pickPhoto';
 import { middle } from '../photo/readBoard';
 import { useInBrowser } from '../state/useInBrowser';
 import { usePhotoReader } from '../state/usePhotoReader';
-import { color } from '../theme';
+import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from '../components/Button';
 import { CornerPicker } from '../components/CornerPicker';
 import { Header } from '../components/Header';
@@ -23,14 +23,16 @@ export function PhotoScreen() {
   if (!photo) {
     return (
       <Page title="Read a board from a photo" intro="Take a photo of a real chess board and explore the position. The photo never leaves this device.">
-        <Text style={styles.tip}>
+        <Text style={textStyle.intro}>
           For the best result, fit the whole board in the photo and hold the camera high, so that pieces don’t hide each other.
           You can fix any mistakes before analyzing.
         </Text>
-        {!!error && <Text role="alert" style={styles.error}>{error}</Text>}
-        {camera && <Button title="Take a photo" primary onPress={() => void choose('camera')} />}
-        <Button title="Choose a photo" primary={!camera} onPress={() => void choose('library')} />
-        <Button title="Set up a position by hand" onPress={() => router.replace('/setup')} />
+        <View style={{ gap: STACK_GAP }}>
+          {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
+          {camera && <Button title="Take a photo" primary onPress={() => void choose('camera')} />}
+          <Button title="Choose a photo" primary={!camera} onPress={() => void choose('library')} />
+          <Button title="Set up a position by hand" onPress={() => router.replace('/setup')} />
+        </View>
       </Page>
     );
   }
@@ -42,7 +44,7 @@ export function PhotoScreen() {
             <Text role="heading" style={styles.title}>{corners ? 'Check the corners' : 'Finding the board…'}</Text>
           </Header>
         </View>
-        <Text style={styles.text}>
+        <Text style={[textStyle.intro, styles.hint]}>
           {!corners
             ? 'The first time can take a few seconds.'
             : sure
@@ -60,7 +62,7 @@ export function PhotoScreen() {
           />
         </View>
         <View style={styles.buttons}>
-          {!!error && <Text role="alert" style={styles.error}>{error}</Text>}
+          {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
           <Button title={busy ? 'Reading the pieces…' : 'Read the pieces'} primary disabled={!corners || busy} onPress={() => void openEditor()} />
           <Button title="Use another photo" disabled={busy} onPress={startOver} />
         </View>
@@ -73,9 +75,7 @@ const styles = StyleSheet.create({
   content: { alignItems: 'center', paddingVertical: 8, gap: 8 },
   header: { width: '100%', maxWidth: 560, paddingHorizontal: 14 },
   title: { color: color.text, fontSize: 22, fontWeight: '800' },
-  tip: { color: color.dim, fontSize: 16, lineHeight: 23 },
   // Always two lines tall, so the photo doesn't jump when the hint changes.
-  text: { color: color.dim, fontSize: 16, lineHeight: 23, minHeight: 46, width: '100%', maxWidth: 560, paddingHorizontal: 14 },
-  buttons: { width: '100%', maxWidth: 560, paddingHorizontal: 14, gap: 10 },
-  error: { color: color.danger, fontSize: 15, lineHeight: 21 },
+  hint: { minHeight: 48, width: '100%', maxWidth: 560, paddingHorizontal: 14 },
+  buttons: { width: '100%', maxWidth: 560, paddingHorizontal: 14, gap: STACK_GAP },
 });

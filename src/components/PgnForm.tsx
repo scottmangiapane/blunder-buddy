@@ -7,7 +7,7 @@ import { hasPgn } from '../core/pgn';
 import { findFen } from '../core/position';
 import { SAMPLE_PGN } from '../core/samples';
 import { openShared } from '../state/currentGame';
-import { color } from '../theme';
+import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
 
 /** Asks who played, for a link that can't be found from the players seen so far. */
@@ -33,7 +33,7 @@ export function PlayerForm({ text, reason, replace }: { text: string; reason: st
 
   return (
     <View style={styles.form}>
-      <Text role="alert" style={styles.ask}>{error}</Text>
+      <Text role="alert" style={textStyle.body}>{error}</Text>
       <TextInput
         value={name}
         onChangeText={setName}
@@ -91,7 +91,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
         aria-label="Game"
         style={styles.input}
       />
-      {!!error && <Text role="alert" style={styles.error}>{error}</Text>}
+      {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
       {asking ? (
         <PlayerForm text={text} reason={asking} />
       ) : (
@@ -105,12 +105,10 @@ export function PgnForm({ initialText = '', initialError = '' }) {
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 12 },
+  form: { gap: STACK_GAP },
   input: {
     minHeight: 180, padding: 14, borderRadius: 8, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.surface, color: color.text, fontSize: 16, lineHeight: 22, textAlignVertical: 'top',
   },
   single: { minHeight: 50 },
-  ask: { color: color.text, fontSize: 16, lineHeight: 23 },
-  error: { color: color.danger, fontSize: 15, lineHeight: 21 },
 });

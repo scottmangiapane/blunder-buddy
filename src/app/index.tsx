@@ -3,7 +3,7 @@ import { Page } from '../components/Page';
 import { PgnForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
-import { color } from '../theme';
+import { color, textStyle } from '../theme';
 
 const TITLE = 'Blunder Buddy';
 export const generateMetadata = () =>
@@ -23,7 +23,7 @@ export default function Home() {
       <PgnForm />
       <Link
         href="/iphone"
-        style={{ alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' }}
+        style={{ ...textStyle.link, alignSelf: 'center', padding: 8 }}
       >
         Share from Chess.com on iPhone
       </Link>

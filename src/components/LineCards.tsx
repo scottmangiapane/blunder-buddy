@@ -3,7 +3,7 @@ import { formatScore } from '../core/winrate';
 import { numbered } from '../core/variation';
 import type { Line } from '../core/types';
 import type { Explorer } from '../state/useExplorer';
-import { color } from '../theme';
+import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
 import { ControlIcon } from './icons';
 
@@ -31,17 +31,17 @@ export function LineButton({ lead, san, line, onPress, style }: { lead: string; 
 export function PreviewCard({ preview }: { preview: NonNullable<Explorer['preview']> }) {
   const { title, moves, at, playing, ended, backTitle, close, toggle } = preview;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: STACK_GAP }}>
       <View style={styles.top}>
-        <Text style={styles.title}>{title}</Text>
-        <Button title={backTitle} onPress={close} style={styles.back} />
+        <Text style={[textStyle.title, { flex: 1 }]}>{title}</Text>
+        <Button title={backTitle} onPress={close} small />
       </View>
-      <Text style={styles.line}>
+      <Text style={textStyle.detail}>
         {numbered(moves).map((text, i) => (
           <Text key={i} style={i === at - 1 ? styles.current : i < at && styles.played}>{text} </Text>
         ))}
       </Text>
-      <Button title={playing ? 'Pause' : ended ? 'Replay' : 'Play'} onPress={toggle} style={{ minHeight: 44 }} />
+      <Button title={playing ? 'Pause' : ended ? 'Replay' : 'Play'} onPress={toggle} small />
     </View>
   );
 }
@@ -55,9 +55,6 @@ const styles = StyleSheet.create({
   move: { color: color.text, fontSize: 15, fontWeight: '700' },
   score: { color: color.dim, fontWeight: '400' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, color: color.text, fontSize: 18, fontWeight: '700' },
-  back: { minHeight: 44, paddingHorizontal: 14 },
-  line: { color: color.dim, fontSize: 15, lineHeight: 21 },
   played: { color: color.text },
   current: { color: color.accent, fontWeight: '700' },
 });

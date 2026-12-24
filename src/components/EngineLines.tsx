@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
     minWidth: 52, paddingVertical: 4, borderRadius: 4, overflow: 'hidden', textAlign: 'center',
     fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'],
   },
-  white: { backgroundColor: '#f1f3f4', color: '#22282e' },
-  black: { backgroundColor: '#3a434d', color: '#f1f3f4' },
+  white: { backgroundColor: color.white, color: color.onWhite },
+  black: { backgroundColor: color.black, color: color.white },
   moves: { flex: 1, color: color.dim, fontSize: 15 },
   first: { color: color.text, fontWeight: '700' },
 });

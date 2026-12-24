@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { pvToSan } from '../core/pgn';
 import { betterMove } from '../core/variation';
 import type { Evaluation, GameMove, Label, Line, MoveReview } from '../core/types';
-import { color, LABELS } from '../theme';
+import { color, LABELS, textStyle } from '../theme';
 import { Button } from './Button';
 import { LineButton } from './LineCards';
 
@@ -25,8 +25,8 @@ export function MoveCard({ move, review, before, after, onWatch, trying }: Props
   if (!move) {
     return (
       <View style={styles.card}>
-        <Text style={styles.title}>Starting position</Text>
-        <Text style={styles.detail}>Move a piece at any point to try your own idea.</Text>
+        <Text style={textStyle.title}>Starting position</Text>
+        <Text style={textStyle.detail}>Move a piece at any point to try your own idea.</Text>
       </View>
     );
   }
@@ -38,12 +38,12 @@ export function MoveCard({ move, review, before, after, onWatch, trying }: Props
   return (
     <View style={styles.card}>
       <View style={styles.top}>
-        <Text style={[styles.title, { flex: 1 }]}>
+        <Text style={[textStyle.title, { flex: 1 }]}>
           {move.san} <Text style={{ color: info?.color ?? color.dim }}>{info?.phrase ?? pending}</Text>
         </Text>
-        {trying && <Button title="Back to game" onPress={trying.onBack} style={styles.back} />}
+        {trying && <Button title="Back to game" onPress={trying.onBack} small />}
       </View>
-      {trying && <Text style={styles.detail} numberOfLines={2}>You’re trying {trying.line}</Text>}
+      {trying && <Text style={textStyle.detail} numberOfLines={2}>You’re trying {trying.line}</Text>}
       {review && (better || reply) && (
         <View style={styles.lines}>
           {better && (
@@ -71,8 +71,5 @@ export function MoveCard({ move, review, before, after, onWatch, trying }: Props
 const styles = StyleSheet.create({
   card: { minHeight: 76, gap: 6, justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  back: { minHeight: 44, paddingHorizontal: 14 },
-  title: { color: color.text, fontSize: 18, fontWeight: '700' },
-  detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
   lines: { flexDirection: 'row', gap: 8 },
 });

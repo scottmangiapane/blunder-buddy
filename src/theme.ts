@@ -1,3 +1,4 @@
+import type { TextStyle } from 'react-native';
 import type { Label } from './core/types';
 
 export const color = {
@@ -10,10 +11,27 @@ export const color = {
   accent: '#e9b44c',
   onAccent: '#1b1508',
   danger: '#ff8f87',
+  // The two sides, wherever they're drawn as plain shapes.
+  white: '#f1f3f4',
+  onWhite: '#22282e',
+  black: '#3a434d',
+  outline: '#7b8793',
   boardLight: '#dfe3e6',
   boardDark: '#7f95a6',
   highlight: 'rgba(233, 180, 76, 0.5)',
 };
+
+export const textStyle = {
+  title: { color: color.text, fontSize: 18, fontWeight: '700' },
+  body: { color: color.text, fontSize: 16, lineHeight: 24 },
+  intro: { color: color.dim, fontSize: 16, lineHeight: 24 },
+  detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
+  error: { color: color.danger, fontSize: 15, lineHeight: 21 },
+  link: { color: color.text, fontSize: 16, textDecorationLine: 'underline' },
+} satisfies Record<string, TextStyle>;
+
+/** Between stacked buttons, and whatever goes with them. Buttons side by side are 8 apart. */
+export const STACK_GAP = 12;
 
 export const LABELS: Record<Label, { name: string; phrase: string; color: string }> = {
   brilliant: { name: 'Brilliant', phrase: 'is brilliant', color: '#2bb8ad' },

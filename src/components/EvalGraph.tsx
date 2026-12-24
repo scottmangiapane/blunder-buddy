@@ -45,7 +45,7 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
         <View pointerEvents="none">
           <Svg width={width} height={HEIGHT}>
             <Path d={`M0 ${HEIGHT} ${points.join(' ')} L${width} ${HEIGHT} Z`} fill="#d5dade" />
-            <Line x1={0} x2={width} y1={HEIGHT / 2} y2={HEIGHT / 2} stroke="#7b8793" strokeWidth={1} />
+            <Line x1={0} x2={width} y1={HEIGHT / 2} y2={HEIGHT / 2} stroke={color.outline} strokeWidth={1} />
             <Line x1={x(ply)} x2={x(ply)} y1={0} y2={HEIGHT} stroke={color.accent} strokeWidth={2} />
             {moves.map((m, i) =>
               m && isKeyMoment(m) ? (
@@ -61,5 +61,5 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { height: HEIGHT, backgroundColor: '#3a434d', borderRadius: 6, overflow: 'hidden', cursor: 'pointer' },
+  box: { height: HEIGHT, backgroundColor: color.black, borderRadius: 6, overflow: 'hidden', cursor: 'pointer' },
 });

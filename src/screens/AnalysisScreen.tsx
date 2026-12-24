@@ -8,7 +8,7 @@ import type { Color, Game } from '../core/types';
 import { betterMove, endOf } from '../core/variation';
 import { useExplorer } from '../state/useExplorer';
 import { useVariation } from '../state/useVariation';
-import { color, LABELS } from '../theme';
+import { color, LABELS, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { EngineLines } from '../components/EngineLines';
@@ -43,7 +43,7 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
     <BoardLayout
       wide={wide}
       height={size}
-      header={<Button title="Edit position" onPress={() => router.push(positionLink('setup', fen, flipped ? 'b' : 'w'))} style={wide ? styles.small : { ...styles.small, marginLeft: 'auto' }} />}
+      header={<Button title="Edit position" onPress={() => router.push(positionLink('setup', fen, flipped ? 'b' : 'w'))} small style={wide ? undefined : { marginLeft: 'auto' }} />}
       board={
         <ExplorerBoard
           explorer={explorer}
@@ -61,10 +61,10 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
         <>
           <View style={styles.card}>
             <View style={styles.about}>
-              <Text style={styles.title}>
+              <Text style={textStyle.title}>
                 {move ? <>{move.san} <Text style={{ color: info?.color ?? color.dim }}>{info?.phrase ?? (error ? '' : 'is being analyzed…')}</Text></> : turn}
               </Text>
-              <Text style={styles.detail}>{move ? turn : end ? 'There’s nothing to analyze here.' : 'Move either side’s pieces to try ideas.'}</Text>
+              <Text style={textStyle.detail}>{move ? turn : end ? 'There’s nothing to analyze here.' : 'Move either side’s pieces to try ideas.'}</Text>
             </View>
             {better && (
               <LineButton
@@ -98,11 +98,8 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
 }
 
 const styles = StyleSheet.create({
-  small: { minHeight: 40, paddingHorizontal: 14 },
   // As tall as the button that can appear, so nothing moves.
   card: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingTop: 4 },
   about: { flex: 1, gap: 3 },
   better: { flexGrow: 0, flexShrink: 0, flexBasis: 140 },
-  title: { color: color.text, fontSize: 18, fontWeight: '700' },
-  detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
 });
