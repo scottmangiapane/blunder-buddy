@@ -17,7 +17,7 @@ const engine = (id: number) => {
   return engines.get(id)!;
 };
 
-type Calls = { [Name in keyof HostCalls]: (onUpdate: (update: unknown) => void, ...args: Parameters<HostCalls[Name]>) => unknown };
+type Calls = { [Name in keyof HostCalls]: (onUpdate: ((update: unknown) => void) | undefined, ...args: Parameters<HostCalls[Name]>) => unknown };
 
 const calls: Calls = {
   analyze: (onUpdate, id, position, limits) => engine(id).analyze(position, limits, onUpdate),
@@ -57,10 +57,10 @@ interface Props extends HostEvents {
 export default function WebHost({ ref, onReady, onUpdate, onResult, onFailure }: Props) {
   useDOMImperativeHandle(ref, () => ({
     call: (request) => {
-      const { id, name, args } = JSON.parse(request as string) as Request;
+      const { id, name, args, updates } = JSON.parse(request as string) as Request;
       const run = calls[name] as (...all: unknown[]) => unknown;
       Promise.resolve()
-        .then(() => run((update: unknown) => void onUpdate(id, update), ...args))
+        .then(() => run(updates ? (update: unknown) => void onUpdate(id, update) : undefined, ...args))
         .then(
           (result) => onResult(id, result ?? null),
           (error) => onFailure(id, messageOf(error, 'Something went wrong.')),

@@ -6,7 +6,7 @@ const LIMITS = { nodes: 1, multiPv: 1 };
 
 function setup() {
   const host = new Host();
-  const sent: { id: number; name: string; args: unknown[] }[] = [];
+  const sent: { id: number; name: string; args: unknown[]; updates: boolean }[] = [];
   return { host, sent, ready: () => host.ready((request) => sent.push(JSON.parse(request))) };
 }
 
@@ -16,17 +16,18 @@ describe('Host', () => {
     const photo = host.call('openPhoto', ['file.jpg']);
     expect(sent).toEqual([]);
     ready();
-    expect(sent).toEqual([{ id: 1, name: 'openPhoto', args: ['file.jpg'] }]);
+    expect(sent).toEqual([{ id: 1, name: 'openPhoto', args: ['file.jpg'], updates: false }]);
     await host.events.onResult(1, { width: 3, height: 4 });
     expect(await photo).toEqual({ width: 3, height: 4 });
   });
 
-  it('keeps answers apart, and passes on updates', async () => {
-    const { host, ready } = setup();
+  it('keeps answers apart, and only asks for updates that are used', async () => {
+    const { host, sent, ready } = setup();
     ready();
     const updates: unknown[] = [];
     const first = host.call('analyze', [1, POSITION, LIMITS], (update) => updates.push(update));
     const second = host.call('analyze', [2, POSITION, LIMITS]);
+    expect(sent.map((request) => request.updates)).toEqual([true, false]);
     await host.events.onUpdate(1, 'deeper');
     await host.events.onFailure(2, 'Broken.');
     await host.events.onResult(1, 'done');

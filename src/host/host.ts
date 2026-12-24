@@ -23,7 +23,7 @@ export class Host {
     const id = ++this.lastId;
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject, onUpdate });
-      const request = JSON.stringify({ id, name, args } satisfies Request);
+      const request = JSON.stringify({ id, name, args, updates: !!onUpdate } satisfies Request);
       if (this.send) this.send(request);
       else this.queue.push(request);
     });

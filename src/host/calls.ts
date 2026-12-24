@@ -21,6 +21,8 @@ export interface Request {
   id: number;
   name: keyof HostCalls;
   args: unknown[];
+  /** Whether to send progress. Sending it when nobody is listening slows a review down by a fifth. */
+  updates: boolean;
 }
 
 /** What the web view tells the app. */
