@@ -89,16 +89,3 @@ export function sharedFromHash(hash: string): string | null {
     return raw; // a stray % means it was never encoded
   }
 }
-
-export function pvToSan(fen: string, pv: string[], max = 6): string[] {
-  const chess = new Chess(fen);
-  const out: string[] = [];
-  for (const uci of pv.slice(0, max)) {
-    try {
-      out.push(chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san);
-    } catch {
-      break;
-    }
-  }
-  return out;
-}

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { gameAccuracy, moveAccuracy } from '../src/core/accuracy';
 import { classify, materialBalance, reviewGame, suspectPositions } from '../src/core/classify';
-import { parseGame, sharedFromHash, pvToSan } from '../src/core/pgn';
+import { parseGame, sharedFromHash } from '../src/core/pgn';
 import { SAMPLE_PGN } from '../src/core/samples';
 import type { Evaluation, Line } from '../src/core/types';
+import { lineNames } from '../src/core/variation';
 import { formatScore, winChance } from '../src/core/winrate';
 import { analyzeGame, DEEP_LIMITS } from '../src/engine/analyzeGame';
 import { parseInfo, pickEvaluation } from '../src/engine/uci';
@@ -63,7 +64,7 @@ describe('pgn', () => {
     expect(sharedFromHash('')).toBeNull();
   });
   it('converts engine lines to SAN', () => {
-    expect(pvToSan(parseGame('1. e4').startFen, ['e2e4', 'e7e5', 'g1f3'])).toEqual(['e4', 'e5', 'Nf3']);
+    expect(lineNames(parseGame('1. e4').startFen, { ...line(0, ''), pv: ['e2e4', 'e7e5', 'g1f3'] })).toEqual(['e4', 'e5', 'Nf3']);
   });
 });
 

@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { pvToSan } from '../core/pgn';
 import type { Evaluation, Line } from '../core/types';
+import { lineNames } from '../core/variation';
 import { formatScore } from '../core/winrate';
 import { color } from '../theme';
 import { ControlIcon } from './icons';
@@ -14,7 +14,7 @@ interface RowProps {
 }
 
 const Row = memo(function Row({ fen, line, onPlay, onWatch }: RowProps) {
-  const [first, ...rest] = useMemo(() => pvToSan(fen, line.pv, 10), [fen, line]);
+  const [first, ...rest] = useMemo(() => lineNames(fen, line, 10), [fen, line]);
   const ahead = line.win >= 0.5;
   return (
     <View style={styles.row}>

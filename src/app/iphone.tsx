@@ -53,7 +53,7 @@ export default function IPhone() {
         To move it higher in the list, scroll to the bottom of the share menu, tap Edit Actions, and add it to your
         favorites.
       </Text>
-      <Link href="/" style={styles.link}>Paste a game instead</Link>
+      <Link href="/" style={textStyle.loneLink}>Paste a game instead</Link>
     </Page>
   );
 }
@@ -71,5 +71,4 @@ const styles = StyleSheet.create({
     paddingVertical: 14, borderRadius: 8, backgroundColor: color.accent, color: color.onAccent,
     fontSize: 16, fontWeight: '600', textAlign: 'center',
   },
-  link: { ...textStyle.link, alignSelf: 'center', padding: 8 },
 });

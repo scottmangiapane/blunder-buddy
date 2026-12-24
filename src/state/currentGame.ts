@@ -5,7 +5,7 @@ import { countPlayers, knownPlayers, playsBlack, type PlayerCounts } from '../co
 import type { Evaluation, Game } from '../core/types';
 import { read, readForTab, write, writeForTab } from './storage';
 
-const KEY = 'blunder-buddy:game:v1';
+const KEY = 'blunder-buddy:game';
 const PLAYERS = 'blunder-buddy:players';
 
 interface Saved {

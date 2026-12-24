@@ -28,6 +28,8 @@ export const textStyle = {
   detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
   error: { color: color.danger, fontSize: 15, lineHeight: 21 },
   link: { color: color.text, fontSize: 16, textDecorationLine: 'underline' },
+  /** On a line of its own, with room to tap. */
+  loneLink: { alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' },
 } satisfies Record<string, TextStyle>;
 
 /** Between stacked buttons, and whatever goes with them. Buttons side by side are 8 apart. */

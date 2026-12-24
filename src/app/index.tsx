@@ -36,7 +36,7 @@ export default function Home() {
       <Title title={TITLE} />
       <Section title="Review a game">
         <PgnForm />
-        <Text role="button" onPress={() => void openShared(SAMPLE_PGN).then(router.push)} style={{ ...textStyle.link, alignSelf: 'center', padding: 8 }}>
+        <Text role="button" onPress={() => void openShared(SAMPLE_PGN).then(router.push)} style={textStyle.loneLink}>
           Try a sample game
         </Text>
       </Section>
@@ -45,12 +45,7 @@ export default function Home() {
         <Button title="Set up a position" onPress={() => router.push('/setup')} />
       </Section>
       {Platform.OS === 'web' ? (
-        <Link
-          href="/iphone"
-          style={{ ...textStyle.link, alignSelf: 'center', padding: 8 }}
-        >
-          Share from Chess.com on iPhone
-        </Link>
+        <Link href="/iphone" style={textStyle.loneLink}>Share from Chess.com on iPhone</Link>
       ) : (
         <Text style={[textStyle.intro, { textAlign: 'center' }]}>
           You can also share a Chess.com game, or a picture of a board, from another app. Tap Share, then pick Blunder Buddy.

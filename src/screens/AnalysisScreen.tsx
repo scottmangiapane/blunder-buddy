@@ -1,20 +1,20 @@
-import { router, useIsFocused, useNavigation } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { pvToSan } from '../core/pgn';
 import { positionLink } from '../core/position';
 import { otherSide, parseUci, SIDE, turnOf } from '../core/squares';
 import type { Color, Game } from '../core/types';
 import { betterMove, endOf } from '../core/variation';
 import { editAgain } from '../state/editAgain';
 import { useExplorer } from '../state/useExplorer';
+import { usePageBelow } from '../state/usePageBelow';
 import { useVariation } from '../state/useVariation';
-import { color, LABELS, textStyle } from '../theme';
+import { textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { EngineLines } from '../components/EngineLines';
 import { ExplorerBoard } from '../components/ExplorerBoard';
-import { LineButton, PreviewCard } from '../components/LineCards';
+import { BestWas, MoveTitle, PreviewCard } from '../components/LineCards';
 import { MoveControls } from '../components/MoveControls';
 import { MoveList } from '../components/MoveList';
 import { RetryError } from '../components/RetryError';
@@ -23,7 +23,7 @@ import { RetryError } from '../components/RetryError';
 export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { startFen: string; side?: Color }) {
   const { wide, size } = useBoardSize();
   const focused = useIsFocused();
-  const navigation = useNavigation();
+  const pageBelow = usePageBelow();
   const [flipped, setFlipped] = useState(bottom === 'b');
   const game = useMemo<Game>(() => ({ pgn: '', headers: {}, startFen, moves: [] }), [startFen]);
   const explorer = useExplorer(game);
@@ -36,7 +36,6 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
   const side = turnOf(fen);
 
   const better = move && review && betterMove(move, before);
-  const info = review && LABELS[review.label];
   const turn = end === 'checkmate'
     ? `Checkmate. ${SIDE[otherSide(side)]} wins.`
     : end === 'draw' ? 'Draw.' : `${SIDE[side]} to move`;
@@ -44,8 +43,7 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
   /** Goes back to the position editor if that's where this came from, so that the two don't pile up. */
   const edit = () => {
     const link = positionLink('setup', fen, flipped ? 'b' : 'w');
-    const { routes, index = 0 } = navigation.getState() ?? { routes: [] };
-    if (routes[index - 1]?.name !== 'setup') return router.push(link);
+    if (pageBelow !== 'setup') return router.push(link);
     if (fen !== startFen) editAgain(link); // otherwise it still has this position, and any photo
     router.back();
   };
@@ -72,20 +70,10 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
         <>
           <View style={styles.card}>
             <View style={styles.about}>
-              <Text style={textStyle.title}>
-                {move ? <>{move.san} <Text style={{ color: info?.color ?? color.dim }}>{info?.phrase ?? (error ? '' : 'is being analyzed…')}</Text></> : turn}
-              </Text>
+              {move ? <MoveTitle move={move} review={review} pending={error ? '' : 'is being analyzed…'} /> : <Text style={textStyle.title}>{turn}</Text>}
               <Text style={textStyle.detail}>{move ? turn : end ? 'There’s nothing to analyze here.' : 'Move either side’s pieces to try ideas.'}</Text>
             </View>
-            {better && (
-              <LineButton
-                lead="Best was"
-                san={pvToSan(move.before, better.pv, 1)[0]}
-                line={better}
-                onPress={() => watch('The best line', better, true)}
-                style={styles.better}
-              />
-            )}
+            {better && <BestWas move={move} line={better} onWatch={watch} style={styles.better} />}
           </View>
           {error ? (
             <RetryError message={error} onRetry={retry} />

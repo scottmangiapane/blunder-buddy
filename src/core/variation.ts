@@ -57,6 +57,9 @@ export function lineMoves(fen: string, ply: number, line: Line, max = 6): GameMo
   return moves;
 }
 
+/** The names of the first moves of an engine line. */
+export const lineNames = (fen: string, line: Line, max?: number) => lineMoves(fen, 1, line, max).map((m) => m.san);
+
 const KEY_LABELS: Label[] = ['brilliant', 'great', 'mistake', 'miss', 'blunder'];
 export const isKeyMoment = (review?: MoveReview) => !!review && KEY_LABELS.includes(review.label);
 

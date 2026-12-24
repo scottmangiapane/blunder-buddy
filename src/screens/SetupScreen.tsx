@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { useNavigationState } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate, rotateSquare, type Setup, START_FEN, toFen } from '../core/position';
 import type { Color } from '../core/types';
 import type { PhotoReading } from '../state/photoReading';
+import { usePageBelow } from '../state/usePageBelow';
 import { color, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
@@ -33,7 +33,7 @@ interface Props {
 export function SetupScreen({ initial, side, reading: read }: Props) {
   const { height } = useWindowDimensions();
   /** Sharing another picture takes this one's page away. */
-  const hasPhotoPage = useNavigationState(({ routes, index }) => routes[index - 1]?.name === 'photo');
+  const hasPhotoPage = usePageBelow() === 'photo';
   const { wide, size } = useBoardSize(EDIT_ROWS);
   const [setup, setSetup] = useState(initial);
   const [reading, setReading] = useState(read);

@@ -1,10 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { pvToSan } from '../core/pgn';
 import { betterMove } from '../core/variation';
-import type { Evaluation, GameMove, Label, Line, MoveReview } from '../core/types';
-import { color, LABELS, textStyle } from '../theme';
+import type { Evaluation, GameMove, Label, MoveReview } from '../core/types';
+import { textStyle } from '../theme';
 import { Button } from './Button';
-import { LineButton } from './LineCards';
+import { BestWas, LineButton, MoveTitle, type Watch } from './LineCards';
 
 /** After these, the reply is what makes the move bad. */
 const PUNISHED: Label[] = ['mistake', 'blunder'];
@@ -14,8 +13,7 @@ interface Props {
   review?: MoveReview;
   before?: Evaluation;
   after?: Evaluation;
-  /** Plays a line out on the board, from after the move or instead of it. */
-  onWatch: (title: string, line: Line, instead?: boolean) => void;
+  onWatch: Watch;
   /** Set while trying moves. `line` is the moves so far. */
   trying?: { line: string; failed: boolean; onBack: () => void };
 }
@@ -30,7 +28,6 @@ export function MoveCard({ move, review, before, after, onWatch, trying }: Props
       </View>
     );
   }
-  const info = review && LABELS[review.label];
   const better = betterMove(move, before);
   const reply = after?.lines[0];
   const punished = review && PUNISHED.includes(review.label);
@@ -38,26 +35,17 @@ export function MoveCard({ move, review, before, after, onWatch, trying }: Props
   return (
     <View style={styles.card}>
       <View style={styles.top}>
-        <Text style={[textStyle.title, { flex: 1 }]}>
-          {move.san} <Text style={{ color: info?.color ?? color.dim }}>{info?.phrase ?? pending}</Text>
-        </Text>
+        <View style={{ flex: 1 }}><MoveTitle move={move} review={review} pending={pending} /></View>
         {trying && <Button title="Back to game" onPress={trying.onBack} small />}
       </View>
       {trying && <Text style={textStyle.detail} numberOfLines={2}>You’re trying {trying.line}</Text>}
       {review && (better || reply) && (
         <View style={styles.lines}>
-          {better && (
-            <LineButton
-              lead="Best was"
-              san={pvToSan(move.before, better.pv, 1)[0]}
-              line={better}
-              onPress={() => onWatch('The best line', better, true)}
-            />
-          )}
+          {better && <BestWas move={move} line={better} onWatch={onWatch} />}
           {reply && (
             <LineButton
               lead={punished ? 'Punished by' : 'Best reply'}
-              san={pvToSan(move.after, reply.pv, 1)[0]}
+              fen={move.after}
               line={reply}
               onPress={() => onWatch(punished ? 'How it’s punished' : 'The best reply', reply)}
             />
