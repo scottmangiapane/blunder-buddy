@@ -1,9 +1,9 @@
-import { type GestureResponderEvent, Image, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { type Corners, homography, isBoardShaped, type Point, project } from '../photo/geometry';
 import type { Photo } from '../photo/types';
 import { color } from '../theme';
-import { useTouch } from './TouchSurface';
+import { useTouch, useTouchPoint } from './TouchSurface';
 
 /** Room around the photo, for corners at its edge or just outside it. */
 const EDGE = 24;
@@ -20,6 +20,8 @@ interface Props {
 /** The photo with a grid over it, and a handle on each corner. */
 export function CornerPicker({ photo, width, height, corners, onChange }: Props) {
   const scale = Math.min((width - EDGE * 2) / photo.width, (height - EDGE * 2) / photo.height);
+  const size = { width: photo.width * scale + EDGE * 2, height: photo.height * scale + EDGE * 2 };
+  const { began, moved } = useTouchPoint();
   const { touch: held, setTouch: setHeld, latest } = useTouch<{ index: number; dx: number; dy: number }>();
   const shown = corners.map(([x, y]) => [x * scale + EDGE, y * scale + EDGE]) as Corners;
 
@@ -29,7 +31,7 @@ export function CornerPicker({ photo, width, height, corners, onChange }: Props)
     line(project(m, i, 0), project(m, i, 8)) + line(project(m, 0, i), project(m, 8, i)),
   ).join('');
 
-  const onGrant = ({ nativeEvent: { locationX: x, locationY: y } }: GestureResponderEvent) => {
+  const onGrab = (x: number, y: number) => {
     const index = shown.reduce((best, p, i) => {
       const gap = (q: Point) => Math.hypot(q[0] - x, q[1] - y);
       return gap(p) < gap(shown[best]) ? i : best;
@@ -38,20 +40,21 @@ export function CornerPicker({ photo, width, height, corners, onChange }: Props)
     setHeld({ index, dx: shown[index][0] - x, dy: shown[index][1] - y });
     return true; // or Android scrolls the page, which ends the drag
   };
-  const onMove = ({ nativeEvent: { locationX: x, locationY: y } }: GestureResponderEvent) => {
+  const onDrag = (x: number, y: number) => {
     const held = latest();
     if (!held) return;
-    const at: Point = [(x + held.dx - EDGE) / scale, (y + held.dy - EDGE) / scale];
-    const moved = corners.map((p, i) => (i === held.index ? at : p)) as Corners;
-    if (isBoardShaped(moved)) onChange(moved);
+    // Stops at the edge, where it can still be seen and picked up again.
+    const within = (value: number, most: number) => (Math.max(0, Math.min(most, value)) - EDGE) / scale;
+    const at: Point = [within(x + held.dx, size.width), within(y + held.dy, size.height)];
+    const next = corners.map((p, i) => (i === held.index ? at : p)) as Corners;
+    if (isBoardShaped(next)) onChange(next);
   };
 
-  const onRelease = (event: GestureResponderEvent) => {
-    onMove(event); // a quick drag can end further on than the last move
+  const onDrop = (x: number, y: number) => {
+    onDrag(x, y); // a quick drag can end further on than the last move
     setHeld(null);
   };
 
-  const size = { width: photo.width * scale + EDGE * 2, height: photo.height * scale + EDGE * 2 };
   return (
     <View
       style={[size, styles.surface]}
@@ -59,9 +62,9 @@ export function CornerPicker({ photo, width, height, corners, onChange }: Props)
       aria-label="Photo with movable board corners"
       onStartShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
-      onResponderGrant={onGrant}
-      onResponderMove={onMove}
-      onResponderRelease={onRelease}
+      onResponderGrant={began(onGrab)}
+      onResponderMove={moved(onDrag)}
+      onResponderRelease={moved(onDrop)}
       onResponderTerminate={() => setHeld(null)}
     >
       {/* Android measures touches from whatever is under the finger, so nothing in here can be touched. */}

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import type { Evaluation, MoveReview } from '../core/types';
 import { isKeyMoment } from '../core/variation';
 import { color, LABELS } from '../theme';
+import { useTouchPoint } from './TouchSurface';
 
 const HEIGHT = 72;
 
@@ -17,6 +18,7 @@ interface Props {
 /** White's winning chances over the game. Tap or drag to move through it. */
 export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
   const [width, setWidth] = useState(0);
+  const { began, moved } = useTouchPoint();
   const last = evals.length - 1;
   const x = (i: number) => (i / last) * width;
   const y = (win: number) => (1 - win) * HEIGHT;
@@ -25,9 +27,9 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
   let win = 0.5;
   const points = evals.map((e, i) => `L${x(i)} ${y((win = e?.win ?? win))}`);
 
-  const select = (e: GestureResponderEvent) => {
-    if (!width) return;
-    onSelect(Math.max(0, Math.min(last, Math.round((e.nativeEvent.locationX / width) * last))));
+  const select = (at: number) => {
+    if (width) onSelect(Math.max(0, Math.min(last, Math.round((at / width) * last))));
+    return true; // or Android scrolls the page, which ends the drag
   };
 
   return (
@@ -36,11 +38,8 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
-      onResponderGrant={(e) => {
-        select(e);
-        return true; // or Android scrolls the page, which ends the drag
-      }}
-      onResponderMove={select}
+      onResponderGrant={began(select)}
+      onResponderMove={moved(select)}
       role="img"
       aria-label="Evaluation over the game"
     >

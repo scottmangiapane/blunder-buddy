@@ -19,6 +19,23 @@ export function useTouch<T>() {
   return { touch, setTouch, latest: () => latest.current };
 }
 
+/**
+ * Where a touch is on the view it began on. `locationX` says so only at first: Android measures it from
+ * whatever is under the finger by then, so it jumps when a drag leaves the view.
+ */
+export function useTouchPoint() {
+  const origin = useRef({ x: 0, y: 0 });
+  type Use<T> = (x: number, y: number) => T;
+  return {
+    began: <T,>(use: Use<T>) => ({ nativeEvent: { locationX, locationY, pageX, pageY } }: GestureResponderEvent) => {
+      origin.current = { x: pageX - locationX, y: pageY - locationY };
+      return use(locationX, locationY);
+    },
+    moved: <T,>(use: Use<T>) => ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) =>
+      use(pageX - origin.current.x, pageY - origin.current.y),
+  };
+}
+
 interface Props {
   cell: number;
   /** Top left corners of the squares that can be dragged from. */
@@ -32,20 +49,18 @@ interface Props {
   onCancel: () => void;
 }
 
-const at = <T,>(use: (x: number, y: number) => T) => ({ nativeEvent }: GestureResponderEvent) =>
-  use(nativeEvent.locationX, nativeEvent.locationY);
-
 /** Covers a board and handles every touch on it, so a drag can start on one square and end anywhere. */
 export function TouchSurface({ cell, grabbable, holding, onGrab, onDrag, onDrop, onCancel }: Props): ReactNode {
+  const { began, moved } = useTouchPoint();
   return (
     <View
       style={[StyleSheet.absoluteFill, { zIndex: 6 }]}
       onStartShouldSetResponder={() => true}
       onResponderTerminationRequest={() => !holding}
       // Android scrolls the page, which ends the drag, unless this returns true.
-      onResponderGrant={at(onGrab)}
-      onResponderMove={at(onDrag)}
-      onResponderRelease={at(onDrop)}
+      onResponderGrant={began(onGrab)}
+      onResponderMove={moved(onDrag)}
+      onResponderRelease={moved(onDrop)}
       onResponderTerminate={onCancel}
     >
       {Platform.OS === 'web' &&
