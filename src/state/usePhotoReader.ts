@@ -3,7 +3,7 @@ import { messageOf } from '../core/errors';
 import { positionLink, toFen } from '../core/position';
 import { type Corners, middle } from '../photo/geometry';
 import { pickPhoto } from '../photo/pickPhoto';
-import { closeReader, findBoard, preloadReader, readPieces, snapCorners } from '../photo/reader';
+import { closeReader, findBoard, preloadReader, readPieces, tidyCorners } from '../photo/reader';
 import type { Photo } from '../photo/types';
 import { handOver } from './photoReading';
 
@@ -16,7 +16,6 @@ export function usePhotoReader() {
   const [error, setError] = useState('');
   /** The latest photo, so that a slow answer about an earlier one is ignored. */
   const current = useRef<Photo | null>(null);
-  const moves = useRef(0);
 
   useEffect(() => {
     preloadReader();
@@ -51,24 +50,8 @@ export function usePhotoReader() {
 
   const startOver = () => {
     current.current = null;
-    moves.current++;
     setPhoto(null);
     setError('');
-  };
-
-  const snap = async (rough: Corners) => {
-    const move = ++moves.current;
-    const found = await snapCorners(rough).catch(() => null);
-    // Unless a corner has been moved again meanwhile.
-    if (!found || move !== moves.current) return;
-    setCorners(found.corners);
-    setSure(found.sure);
-  };
-
-  /** For while a corner is being dragged. */
-  const drag = (next: Corners) => {
-    moves.current++;
-    setCorners(next);
   };
 
   /** Gives the link to the position editor, or null if the pieces couldn't be read. */
@@ -77,7 +60,10 @@ export function usePhotoReader() {
     setBusy(true);
     setError('');
     try {
-      const reading = await readPieces(corners);
+      // Only now, since doing it after each drag would pull that corner back towards the ones still to be fixed.
+      const tidied = await tidyCorners(corners);
+      setCorners(tidied);
+      const reading = await readPieces(tidied);
       const link = positionLink('setup', toFen(reading.setup));
       handOver(link, { ...reading, ...photo });
       return link;
@@ -89,5 +75,5 @@ export function usePhotoReader() {
     }
   };
 
-  return { photo, corners, sure, busy, error, choose, startOver, drag, snap, read };
+  return { photo, corners, sure, busy, error, choose, startOver, setCorners, read };
 }

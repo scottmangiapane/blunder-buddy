@@ -14,7 +14,7 @@ import { Page } from '../components/Page';
 export function PhotoScreen() {
   const { width, height } = useWindowDimensions();
   const camera = useInBrowser() && hasCamera();
-  const { photo, corners, sure, busy, error, choose, startOver, drag, snap, read } = usePhotoReader();
+  const { photo, corners, sure, busy, error, choose, startOver, setCorners, read } = usePhotoReader();
   const openEditor = async () => {
     const link = await read();
     if (link) router.push(link);
@@ -51,14 +51,13 @@ export function PhotoScreen() {
               ? 'The grid should line up with the 64 squares. If it doesn’t, drag the corners.'
               : 'Drag the four corners to the corners of the 64 squares, inside any border.'}
         </Text>
-        <View style={{ opacity: corners ? 1 : 0.5 }}>
+        <View style={{ opacity: corners ? 1 : 0.5 }} pointerEvents={corners && !busy ? 'auto' : 'none'}>
           <CornerPicker
             photo={photo}
             width={Math.min(width, 900)}
             height={Math.max(320, height - 260)}
             corners={corners ?? middle(photo)}
-            onChange={drag}
-            onDone={snap}
+            onChange={setCorners}
           />
         </View>
         <View style={styles.buttons}>

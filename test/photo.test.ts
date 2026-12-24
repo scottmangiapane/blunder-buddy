@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { problemWith, START_FEN, toFen } from '../src/core/position';
 import { decode as decodeWith } from '../src/photo/decode';
 import { type Corners, homography, pieceBoxes, type Pixels, project } from '../src/photo/geometry';
-import { boardFit, settleCorners, snapCorners, toGray } from '../src/photo/snap';
+import { boardFit, settleCorners, snapCorners, tidyCorners, toGray } from '../src/photo/snap';
 
 const CLASSES = '.bknpqrBKNPQR';
 /** Scores that favor these pieces, written as seen in the photo. */
@@ -89,6 +89,13 @@ describe('finding the grid', () => {
   const worst = (corners: Corners) => Math.max(...corners.map(([x, y], i) => Math.hypot(x - truth[i][0], y - truth[i][1])));
   const shift = (corners: Corners, dx: number, dy: number) => corners.map(([x, y], i) => [x + dx + i * 3, y + dy - i * 4]) as Corners;
 
+  it('tidies corners placed by hand, but keeps to the grid they mark', () => {
+    const placed = (by: number) => [[-by, -by], [8 + by, -by], [8 + by, 8 + by], [-by, 8 + by]].map(([u, v]) => project(back, u, v)) as Corners;
+    expect(worst(placed(0.4))).toBeGreaterThan(15);
+    expect(worst(tidyCorners(gray, placed(0.4)))).toBeLessThan(5); // a square is about 45 wide
+    const aSquareOut = [[1, 0], [9, 0], [9, 8], [1, 8]].map(([u, v]) => project(back, u, v)) as Corners;
+    expect(tidyCorners(gray, aSquareOut)).toEqual(aSquareOut);
+  });
   it('snaps rough corners into place and tells light from dark', () => {
     expect(worst(snapCorners(gray, shift(truth, 14, 12)))).toBeLessThan(3);
     expect(boardFit(gray, truth)).toBeGreaterThan(0.9);

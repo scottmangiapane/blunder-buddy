@@ -15,12 +15,10 @@ interface Props {
   height: number;
   corners: Corners;
   onChange: (corners: Corners) => void;
-  /** After letting go. */
-  onDone: (corners: Corners) => void;
 }
 
 /** The photo with a grid over it, and a handle on each corner. */
-export function CornerPicker({ photo, width, height, corners, onChange, onDone }: Props) {
+export function CornerPicker({ photo, width, height, corners, onChange }: Props) {
   const scale = Math.min((width - EDGE * 2) / photo.width, (height - EDGE * 2) / photo.height);
   const [held, setHeld] = useState<{ index: number; dx: number; dy: number } | null>(null);
   const shown = corners.map(([x, y]) => [x * scale + EDGE, y * scale + EDGE]) as Corners;
@@ -56,10 +54,7 @@ export function CornerPicker({ photo, width, height, corners, onChange, onDone }
       onResponderTerminationRequest={() => false}
       onResponderGrant={onGrant}
       onResponderMove={onMove}
-      onResponderRelease={() => {
-        setHeld(null);
-        onDone(corners);
-      }}
+      onResponderRelease={() => setHeld(null)}
       onResponderTerminate={() => setHeld(null)}
     >
       <Image

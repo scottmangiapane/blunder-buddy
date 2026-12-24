@@ -1,8 +1,8 @@
 import { closeModels, preloadModels } from './models';
 import type { Reading } from './decode';
-import { type Corners, isBoardShaped, type Pixels } from './geometry';
+import type { Corners, Pixels } from './geometry';
 import { findBoard as find, readPieces as read } from './readBoard';
-import { boardFit, snapCorners as snap, toGray } from './snap';
+import { tidyCorners as tidy, toGray } from './snap';
 import type { FoundBoard, Photo } from './types';
 
 /** What the models were trained on. More detail would only be slower. */
@@ -37,13 +37,7 @@ export async function openPhoto(uri: string): Promise<Photo> {
 
 export const findBoard = (): Promise<FoundBoard> => find(current());
 
-/** Moves corners placed by hand onto the board's edges, if they're close. */
-export async function snapCorners(rough: Corners): Promise<FoundBoard> {
-  const gray = toGray(current());
-  const corners = snap(gray, rough);
-  const sure = isBoardShaped(corners) && Math.abs(boardFit(gray, corners)) > 0.6;
-  return { corners: sure ? corners : rough, sure };
-}
+export const tidyCorners = async (placed: Corners) => tidy(toGray(current()), placed);
 
 export const readPieces = (corners: Corners): Promise<Reading> => read(current(), corners);
 

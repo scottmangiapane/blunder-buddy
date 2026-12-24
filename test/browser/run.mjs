@@ -265,12 +265,24 @@ await Promise.all([
     await see('Set up a position');
     await topRank('1');
   }),
-  check('reads a photo', '/photo', async ({ page, see, press }) => {
+  check('reads a photo', '/photo', async ({ page, see, press, drag }) => {
     await page.waitForSelector('[aria-label="Take a photo"]');
     const [chooser] = await Promise.all([page.waitForFileChooser(), press('Choose a photo')]);
     await chooser.accept([path.join(import.meta.dirname, 'board.jpg')]);
     await see('The grid should line up');
+    const corner = () => page.$eval('[aria-label^="Photo with"] circle', (c) => [c.getAttribute('cx'), c.getAttribute('cy')].map(Number));
+    const size = await page.$eval('[aria-label^="Photo with"]', (e) => [e.clientWidth, e.clientHeight]);
+    const share = ([x, y]) => [x / size[0], y / size[1]];
+    const [found, away] = [await corner(), [100, 100]];
+    await drag('Photo with', share(found), share(away));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    (await corner()).forEach((at, i) => assert.ok(Math.abs(at - away[i]) < 2, 'A corner moved after it was let go.'));
+    await drag('Photo with', share(away), share([found[0] - 6, found[1] - 6])); // roughly, as a finger would
     await press('Read the pieces');
+    await page.waitForFunction(([x, y]) => {
+      const c = document.querySelector('[aria-label^="Photo with"] circle');
+      return c && Math.hypot(c.getAttribute('cx') - x, c.getAttribute('cy') - y) < 3; // snapped back
+    }, {}, found);
     await see('see it up close');
     assert.match(page.url(), /#fen=r1bq1rk1\/pppp1ppp\/2n5\/2bBP3\/7P\/5N2\/PB4P1\/RN1Q1K1R_/);
     const box = await (await page.waitForSelector('[aria-label="Position editor"]')).boundingBox();

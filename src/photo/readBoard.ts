@@ -1,7 +1,7 @@
 import { decode, type Reading } from './decode';
 import { type Corners, CROP, cropPieces, isBoardShaped, middle, pieceBoxes, type Pixels } from './geometry';
 import { runModel } from './models';
-import { boardFit, settleCorners, toGray } from './snap';
+import { boardFit, FOUND, settleCorners, toGray } from './snap';
 import type { FoundBoard } from './types';
 
 const FIND = 256;
@@ -39,7 +39,7 @@ export async function findBoard(photo: Pixels): Promise<FoundBoard> {
   const guess = [0, 1, 2, 3].map((i) => toPhoto(out[i * 2], out[i * 2 + 1])) as Corners;
   if (!isBoardShaped(guess)) return { corners: middle(photo), sure: false };
   const { corners, fit } = settleCorners(toGray(photo), guess);
-  return Math.abs(fit) > 0.5 ? { corners, sure: true } : { corners: guess, sure: false };
+  return Math.abs(fit) > FOUND ? { corners, sure: true } : { corners: guess, sure: false };
 }
 
 export async function readPieces(photo: Pixels, corners: Corners): Promise<Reading> {

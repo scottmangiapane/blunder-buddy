@@ -11,7 +11,7 @@ export interface HostCalls {
   disposeEngine: (engine: number) => void;
   openPhoto: (uri: string) => Omit<Photo, 'uri'>;
   findBoard: () => FoundBoard;
-  snapCorners: (rough: Corners) => FoundBoard;
+  tidyCorners: (placed: Corners) => Corners;
   readPieces: (corners: Corners) => Reading;
   preloadReader: () => void;
   closeReader: () => void;

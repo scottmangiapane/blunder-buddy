@@ -32,7 +32,7 @@ const calls: Calls = {
     return { width, height };
   },
   findBoard: () => reader.findBoard(),
-  snapCorners: (_, rough) => reader.snapCorners(rough),
+  tidyCorners: (_, placed) => reader.tidyCorners(placed),
   readPieces: (_, corners) => reader.readPieces(corners),
   preloadReader: async () => {
     await loadFiles(MODEL_FILES);

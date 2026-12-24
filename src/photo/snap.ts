@@ -104,6 +104,8 @@ function shift(corners: Corners, dx: number, dy: number, grow = 0): Corners {
 const NEARBY = [0, -1, 1].flatMap((dx) => [0, -1, 1].map((dy) => [dx, dy]));
 /** A grid that fits this well is lined up with the squares, though it can still be a square out. */
 const LINED_UP = 0.7;
+/** Below this there's probably no board there. */
+export const FOUND = 0.5;
 
 /** Snaps the finder's guess, which can be a square out. */
 export function settleCorners(gray: Gray, guess: Corners): { corners: Corners; fit: number } {
@@ -128,4 +130,20 @@ export function settleCorners(gray: Gray, guess: Corners): { corners: Corners; f
     .slice(0, 4)
     .map(({ corners }) => snap(corners))
     .reduce((a, b) => (Math.abs(b.fit) > Math.abs(a.fit) ? b : a));
+}
+
+/**
+ * Lines up corners placed by hand, which are rarely exact. If one would move a whole square, that's
+ * a different grid from the one asked for, so they're left alone.
+ */
+export function tidyCorners(gray: Gray, placed: Corners): Corners {
+  const { corners, fit } = settleCorners(gray, placed);
+  const m = homography(placed);
+  const close = [[0, 0], [8, 0], [8, 8], [0, 8]].every(([u, v], i) => {
+    const [x, y] = placed[i];
+    const inner = project(m, Math.abs(u - 1), Math.abs(v - 1)); // the other end of the corner square's diagonal
+    const square = Math.hypot(inner[0] - x, inner[1] - y) / Math.SQRT2;
+    return Math.hypot(corners[i][0] - x, corners[i][1] - y) < square;
+  });
+  return close && Math.abs(fit) > FOUND ? corners : placed;
 }
