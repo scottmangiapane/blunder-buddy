@@ -73,7 +73,7 @@ export function CornerPicker({ photo, width, height, corners, onChange }: Props)
           source={{ uri: photo.uri }}
           style={{ position: 'absolute', left: EDGE, top: EDGE, width: photo.width * scale, height: photo.height * scale }}
         />
-        <Svg {...size}>
+        <Svg {...size} style={StyleSheet.absoluteFill}>
           <Path d={grid} stroke={color.bg} strokeWidth={3} opacity={0.5} />
           <Path d={grid} stroke={color.accent} strokeWidth={1.5} />
           {shown.map(([x, y], i) => (

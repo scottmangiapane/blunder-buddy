@@ -308,6 +308,8 @@ await Promise.all([
     assert.match(page.url(), position);
     await press('Corners');
     await see('The grid should line up');
+    // It would be hidden under the photo if it weren't positioned too.
+    assert.equal(await page.$eval('[aria-label^="Photo with"] svg', (e) => getComputedStyle(e).position), 'absolute');
     const corner = () => page.$eval('[aria-label^="Photo with"] circle', (c) => [c.getAttribute('cx'), c.getAttribute('cy')].map(Number));
     const size = await page.$eval('[aria-label^="Photo with"]', (e) => [e.clientWidth, e.clientHeight]);
     const share = ([x, y]) => [x / size[0], y / size[1]];

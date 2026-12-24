@@ -113,23 +113,22 @@ export function settleCorners(gray: Gray, guess: Corners): { corners: Corners; f
     const corners = snapCorners(gray, rough);
     return { corners, fit: boardFit(gray, corners) };
   };
-  const first = snap(guess);
-  if (Math.abs(first.fit) > LINED_UP) {
-    const fits = NEARBY.map(([dx, dy]) => Math.abs(boardFit(gray, shift(first.corners, dx, dy))));
-    const best = fits.indexOf(Math.max(...fits));
-    return best === 0 ? first : snap(shift(first.corners, NEARBY[best][0], NEARBY[best][1]));
+  let found = snap(guess);
+  if (Math.abs(found.fit) <= LINED_UP) {
+    const starts = NEARBY.flatMap(([dx, dy]) => [0, -0.5, 0.5].map((grow) => shift(guess, dx, dy, grow)));
+    const rough = starts.map((start) => {
+      const corners = snapCorners(gray, start, COARSE, FEW_EDGES);
+      return { corners, fit: Math.abs(boardFit(gray, corners, 0.25)) };
+    });
+    found = rough
+      .sort((a, b) => b.fit - a.fit)
+      .slice(0, 4)
+      .map(({ corners }) => snap(corners))
+      .reduce((a, b) => (Math.abs(b.fit) > Math.abs(a.fit) ? b : a));
   }
-
-  const starts = NEARBY.flatMap(([dx, dy]) => [0, -0.5, 0.5].map((grow) => shift(guess, dx, dy, grow)));
-  const rough = starts.map((start) => {
-    const corners = snapCorners(gray, start, COARSE, FEW_EDGES);
-    return { corners, fit: Math.abs(boardFit(gray, corners, 0.25)) };
-  });
-  return rough
-    .sort((a, b) => b.fit - a.fit)
-    .slice(0, 4)
-    .map(({ corners }) => snap(corners))
-    .reduce((a, b) => (Math.abs(b.fit) > Math.abs(a.fit) ? b : a));
+  const fits = NEARBY.map(([dx, dy]) => Math.abs(boardFit(gray, shift(found.corners, dx, dy))));
+  const best = fits.indexOf(Math.max(...fits));
+  return best === 0 ? found : snap(shift(found.corners, NEARBY[best][0], NEARBY[best][1]));
 }
 
 /**
