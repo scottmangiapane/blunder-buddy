@@ -79,6 +79,15 @@ export interface Box {
   shape: [number, number, number];
 }
 
+/** What the recognizer looks at, for all 64 squares. */
+export interface Crops {
+  pixels: Float32Array;
+  shapes: Float32Array;
+}
+
+/** Where a square goes when the photo is mirrored. */
+export const mirrorSquare = (i: number) => i - (i % 8) + 7 - (i % 8);
+
 /** For each square, a box around whatever stands on it. */
 export function pieceBoxes(corners: Corners, width: number, height: number): Box[] {
   const m = homography(corners);
@@ -101,8 +110,24 @@ export function pieceBoxes(corners: Corners, width: number, height: number): Box
   });
 }
 
+/** The same squares, as if the photo had been mirrored. */
+export function mirrorPieces({ pixels, shapes }: Crops): Crops {
+  const mirrored = { pixels: new Float32Array(pixels.length), shapes: new Float32Array(shapes.length) };
+  const square = pixels.length / 64;
+  for (let i = 0; i < 64; i++) {
+    const from = mirrorSquare(i);
+    for (let at = 0; at < square; at += CROP) {
+      const line = pixels.slice(from * square + at, from * square + at + CROP);
+      mirrored.pixels.set(line.reverse(), i * square + at);
+    }
+    const [leanX, leanY, side] = shapes.subarray(from * 3);
+    mirrored.shapes.set([-leanX, leanY, side], i * 3);
+  }
+  return mirrored;
+}
+
 /** The recognizer's input: per square, red, green, blue and a mask of the square itself. */
-export function cropPieces(photo: Pixels, corners: Corners): { pixels: Float32Array; shapes: Float32Array } {
+export function cropPieces(photo: Pixels, corners: Corners): Crops {
   const m = homography(corners);
   const plane = CROP * CROP;
   const pixels = new Float32Array(64 * 4 * plane);

@@ -46,9 +46,9 @@ holds the answers: `{"01": {"corners": [[x, y], ...], "rows": ["rnbqkbnr", ...]}
 the top left and rows as seen in the photo. Training prints the number of mistakes per board for every folder
 in the work folder that has a `test.json`, so photos and screenshots can be kept apart.
 
-The current models average 4.0 mistakes in the app on 16 photos of real boards, and none on 11 screenshots of
+The current models average 3.2 mistakes in the app on 16 photos of real boards, and none on 11 screenshots of
 Chess.com and Lichess. On 60 boards from [Chess Positions](https://www.kaggle.com/datasets/koryakinp/chess-positions),
-in styles it never saw, they average 0.8. Those use Chess.com's pieces, so test on them but don't train on them.
+in styles it never saw, they average 0.9. Those use Chess.com's pieces, so test on them but don't train on them.
 
 ## `local/`
 

@@ -7,6 +7,11 @@ const CLASSES = ['', 'bb', 'bk', 'bn', 'bp', 'bq', 'br', 'wb', 'wk', 'wn', 'wp',
 /** Below this, a square is marked for checking. */
 const SURE = 0.8;
 
+/** How many of each a side usually has at most. Pawns can become more, so the photo can still overrule this. */
+const USUAL: Record<string, number> = { q: 1, r: 2, b: 2, n: 2 };
+/** How much likelier than the alternative an extra one has to be, as a logarithm. About 20 times. */
+const OVERRULES = 3;
+
 /** How many pieces to offer for a square. */
 const OFFERED = 4;
 
@@ -66,6 +71,19 @@ export function decode(scores: ArrayLike<number>, topLeftLight: boolean, boxes: 
     };
     const pawn = CLASSES.indexOf(`${side}p`);
     trim(8, (c) => c === pawn, (c) => c === pawn || CLASSES[c][1] === 'k');
+    // Of the pieces a side has too many of, changes the least certain one to something it can still have.
+    const count = (c: number) => choice.filter((k) => k === c).length;
+    const usual = (c: number) => (CLASSES[c][0] === side ? (USUAL[CLASSES[c][1]] ?? 8) : 64);
+    for (;;) {
+      const extras = choice.flatMap((c, i) => {
+        if (c === king || count(c) <= usual(c)) return [];
+        const instead = second(i, (k) => CLASSES[k][1] === 'k' || count(k) >= usual(k));
+        return [{ i, instead, gain: Math.log(allowed[i][c] + 1e-9) - Math.log(allowed[i][instead] + 1e-9) }];
+      });
+      const [extra] = extras.sort((a, b) => a.gain - b.gain);
+      if (!extra || extra.gain > OVERRULES) break;
+      choice[extra.i] = extra.instead;
+    }
     trim(15, (c) => CLASSES[c][0] === side && c !== king, (c) => CLASSES[c][0] === side || CLASSES[c][1] === 'k');
   }
 

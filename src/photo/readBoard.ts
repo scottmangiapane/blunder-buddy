@@ -1,5 +1,5 @@
 import { decode, type Reading } from './decode';
-import { type Corners, CROP, cropPieces, isBoardShaped, middle, pieceBoxes, type Pixels } from './geometry';
+import { type Corners, CROP, cropPieces, type Crops, isBoardShaped, middle, mirrorPieces, mirrorSquare, pieceBoxes, type Pixels } from './geometry';
 import { runModel } from './models';
 import { boardFit, FOUND, settleCorners, toGray } from './snap';
 import type { FoundBoard } from './types';
@@ -42,12 +42,19 @@ export async function findBoard(photo: Pixels): Promise<FoundBoard> {
   return Math.abs(fit) > FOUND ? { corners, sure: true } : { corners: guess, sure: false };
 }
 
-export async function readPieces(photo: Pixels, corners: Corners): Promise<Reading> {
-  const { pixels, shapes } = cropPieces(photo, corners);
-  const topLeftLight = boardFit(toGray(photo), corners) >= 0;
-  const scores = await runModel('read', [
+const recognize = ({ pixels, shapes }: Crops) =>
+  runModel('read', [
     { data: pixels, dims: [64, 4, CROP, CROP] },
     { data: shapes, dims: [64, 3] },
   ]);
+
+export async function readPieces(photo: Pixels, corners: Corners): Promise<Reading> {
+  const crops = cropPieces(photo, corners);
+  const mirrored = mirrorPieces(crops);
+  const topLeftLight = boardFit(toGray(photo), corners) >= 0;
+  // Averaging this with a second look, at the mirror image, makes fewer mistakes.
+  const [first, second] = [await recognize(crops), await recognize(mirrored)];
+  const classes = first.length / 64;
+  const scores = first.map((score, at) => (score + second[mirrorSquare(Math.floor(at / classes)) * classes + (at % classes)]) / 2);
   return decode(scores, topLeftLight, pieceBoxes(corners, photo.width, photo.height));
 }

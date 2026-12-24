@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { problemWith, START_FEN, toFen } from '../src/core/position';
 import { decode as decodeWith } from '../src/photo/decode';
-import { type Corners, homography, pieceBoxes, type Pixels, project } from '../src/photo/geometry';
+import { type Corners, cropPieces, homography, mirrorPieces, pieceBoxes, type Pixels, project } from '../src/photo/geometry';
 import { boardFit, settleCorners, snapCorners, tidyCorners, toGray } from '../src/photo/snap';
 
 const CLASSES = '.bknpqrBKNPQR';
@@ -35,6 +35,17 @@ describe('turning scores into a position', () => {
   it('never puts pawns on the end rows, or too many on the board', () => {
     const { setup } = decode(scoresFor(['k..p....', 'pppppppp', 'pppp....', '........', '........', '........', '........', 'K..P....']), true);
     expect(problemWith(setup)).toBeNull();
+  });
+  it('doubts a second queen, unless it’s clear', () => {
+    const rows = ['q...k...', '........', '........', '...q....', '........', '........', '........', '....K...'];
+    const queens = (sure: number) => {
+      const scores = scoresFor(rows);
+      scores[27 * 13 + CLASSES.indexOf('b')] = sure; // d5 could be a bishop
+      const { a8, d5 } = decode(scores, true).setup.pieces;
+      return [a8, d5];
+    };
+    expect(queens(7)).toEqual(['bq', 'bb']);
+    expect(queens(2)).toEqual(['bq', 'bq']);
   });
   it('offers other pieces for each square, and knows where it is in the photo', () => {
     const scores = scoresFor(START);
@@ -104,6 +115,19 @@ describe('finding the grid', () => {
     for (const [dx, dy] of [[45, 2], [-45, 2], [2, 38], [2, -30]]) {
       expect(worst(settleCorners(gray, shift(truth, dx, dy)).corners)).toBeLessThan(4);
     }
+  });
+  it('mirrors the squares as if the photo had been mirrored', () => {
+    const mirroredPhoto: Pixels = { ...photo, data: new Uint8ClampedArray(photo.data.length) };
+    for (let y = 0; y < 480; y++) {
+      for (let x = 0; x < 640; x++) mirroredPhoto.data.set(photo.data.subarray((y * 640 + x) * 4, (y * 640 + x) * 4 + 4), (y * 640 + 639 - x) * 4);
+    }
+    const [a, b, c, d] = truth.map(([x, y]) => [639 - x, y]) as Corners;
+    const expected = cropPieces(mirroredPhoto, [b, a, d, c]);
+    const mirrored = mirrorPieces(cropPieces(photo, truth));
+    mirrored.shapes.forEach((value, i) => expect(value).toBeCloseTo(expected.shapes[i], 2));
+    // Pixels are sampled in slightly different places.
+    const apart = mirrored.pixels.reduce((sum, value, i) => sum + Math.abs(value - expected.pixels[i]), 0) / mirrored.pixels.length;
+    expect(apart).toBeLessThan(0.02);
   });
   it('leaves room above the board for tall pieces when seen from an angle', () => {
     const boxes = pieceBoxes(truth, 640, 480);
