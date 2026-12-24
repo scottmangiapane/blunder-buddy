@@ -51,6 +51,11 @@ async function check(name, route, steps, { fake, missing } = {}) {
   await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
   const see = (text) => page.waitForFunction((t) => document.body.innerText.includes(t), {}, text);
   const press = async (title) => (await page.waitForSelector(`[role=button][aria-label="${title}"]:not([aria-disabled=true])`)).click();
+  /** All at once, like a real paste. Typing a new line would send it. */
+  const paste = async (text) => {
+    await (await page.waitForSelector('[aria-label="Game"]')).focus();
+    await page.keyboard.sendCharacter(text);
+  };
   const drag = async (label, from, to) => {
     const box = await (await page.waitForSelector(`[aria-label^="${label}"]`)).boundingBox();
     const at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
@@ -61,7 +66,7 @@ async function check(name, route, steps, { fake, missing } = {}) {
   };
   try {
     await page.goto(`${site}${route}`);
-    await steps({ page, see, press, drag });
+    await steps({ page, see, press, drag, paste });
     assert.deepEqual(problems, []);
     console.log('ok  ', name);
   } catch (error) {
@@ -76,7 +81,7 @@ async function check(name, route, steps, { fake, missing } = {}) {
 const square = (name) => ['abcdefgh'.indexOf(name[0]), 8 - Number(name[1])].map((n) => (n + 0.5) / 8);
 const MATE = '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0';
 const analyzed = (page) =>
-  page.waitForFunction(() => document.body.innerText.includes('Accuracy') && !document.querySelector('[role=progressbar]'));
+  page.waitForFunction(() => document.body.innerText.includes('% accuracy') && !document.querySelector('[role=progressbar]'));
 
 /** Stands in for Chess.com, so the checks never depend on the real one. */
 const LINK = 'https://www.chess.com/game/live/190000000050';
@@ -90,10 +95,10 @@ const GAMES = {
 const topPlayer = (page) => page.evaluate(() => document.body.innerText.match(/Alice|Bob/)[0]);
 
 await Promise.all([
-  check('reviews a game, and moves tried from it', '/', async ({ page, see, press, drag }) => {
-    await page.type('[aria-label="Game"]', MATE);
-    await press('Review game');
-    await see('Accuracy');
+  check('reviews a game, and moves tried from it', '/', async ({ page, see, press, drag, paste }) => {
+    await paste(MATE);
+    await press('Review');
+    await see('% accuracy');
     await page.waitForFunction(() => !document.querySelector('[role=progressbar]'));
     await press('Next move');
     await drag('Chess board', square('c7'), square('c5'));
@@ -105,9 +110,9 @@ await Promise.all([
     assert.ok(back.y + back.height < controls.y);
     await press('Back to game');
   }),
-  check('plays out the engine’s lines, and comes back', '/', async ({ page, see, press, drag }) => {
-    await page.type('[aria-label="Game"]', '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 *');
-    await press('Review game');
+  check('plays out the engine’s lines, and comes back', '/', async ({ page, see, press, drag, paste }) => {
+    await paste('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 *');
+    await press('Review');
     await analyzed(page);
     for (let i = 0; i < 6; i++) await press('Next move');
     await see('Nf6 is a blunder');
@@ -165,37 +170,37 @@ await Promise.all([
     await see('Alice');
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: GAMES }),
-  check('asks who played, then remembers the finished review', '/', async ({ page, see, press }) => {
-    await page.type('[aria-label="Game"]', LINK);
-    await press('Review game');
+  check('asks who played, then remembers the finished review', '/', async ({ page, see, press, paste }) => {
+    await paste(LINK);
+    await press('Review');
     await page.type('[aria-label="Chess.com username"]', 'bob');
     await press('Find game');
     await analyzed(page);
-    const accuracy = () => page.evaluate(() => document.body.innerText.match(/\d+\.\d\s+\d+\.\d/)?.[0]);
+    const accuracy = () => page.evaluate(() => document.body.innerText.match(/[\d.]+% accuracy/g)?.join());
     const before = await accuracy();
     assert.ok(before);
     let engines = 0;
     page.on('request', (r) => (engines += r.url().includes('stockfish')));
     await page.reload();
-    await see('Accuracy');
+    await see('% accuracy');
     assert.equal(await accuracy(), before);
     assert.equal(engines, 0);
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: GAMES }),
-  check('turns the board when a link names the other player', '/', async ({ page, see, press }) => {
-    await page.type('[aria-label="Game"]', GAMES['/bob/games/2026/12'].games[0].pgn);
-    await press('Review game');
+  check('turns the board when a link names the other player', '/', async ({ page, see, press, paste }) => {
+    await paste(GAMES['/bob/games/2026/12'].games[0].pgn);
+    await press('Review');
     await analyzed(page);
     assert.equal(await topPlayer(page), 'Bob');
     await page.goto(`${site}/import#game=${encodeURIComponent(`${LINK}?username=bob`)}`);
-    await see('Accuracy');
+    await see('% accuracy');
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: GAMES }),
-  check('keeps each tab’s own game', '/', async ({ page, see, press }) => {
+  check('keeps each tab’s own game', '/', async ({ page, see, press, paste }) => {
     const game = (white) => `[White "${white}"]\n[Black "Rival"]\n\n${MATE}`;
-    await page.type('[aria-label="Game"]', game('First'));
-    await press('Review game');
-    await see('Accuracy');
+    await paste(game('First'));
+    await press('Review');
+    await see('% accuracy');
     const other = await page.browserContext().newPage();
     await other.goto(`${site}/import#game=${encodeURIComponent(game('Second'))}`);
     await analyzed(other);
@@ -211,8 +216,9 @@ await Promise.all([
     const box = () => page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Game"]')].find((e) => e.checkVisibility()));
     const game = (white) => `[White "${white}"]\n[Black "Rival"]\n\n${MATE}`;
     const review = async (white) => {
-      await (await box()).type(game(white));
-      await page.evaluate(() => [...document.querySelectorAll('[aria-label="Review game"]')].find((e) => e.checkVisibility()).click());
+      await (await box()).asElement().focus();
+      await page.keyboard.sendCharacter(game(white));
+      await page.evaluate(() => [...document.querySelectorAll('[aria-label="Review"]')].find((e) => e.checkVisibility()).click());
       await see(white);
       await analyzed(page);
     };
@@ -225,7 +231,7 @@ await Promise.all([
     await see('First');
     await page.reload();
     await see('First');
-    await see('Accuracy');
+    await see('% accuracy');
   }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
@@ -255,9 +261,11 @@ await Promise.all([
     const tap = async (label) => (await visible(label)).asElement().click();
     await tap('Set up a position');
     await tap('Analyze position');
+    await see('Move either side’s pieces');
+    await page.waitForFunction(() => ![...document.querySelectorAll('[aria-label="Position editor"]')].some((e) => e.checkVisibility()));
     const board = await (await visible('Chess board')).asElement().boundingBox();
     for (const [x, y] of [square('e2'), square('e4')]) await page.touchscreen.tap(board.x + x * board.width, board.y + y * board.height);
-    await see('Black to move');
+    await see('e4 is ');
     await tap('Edit position');
     await visible('Position editor');
     assert.match(page.url(), /setup#fen=rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_b/);
@@ -289,6 +297,11 @@ await Promise.all([
     await page.waitForSelector('[aria-label="Take a photo"]');
     const [chooser] = await Promise.all([page.waitForFileChooser(), press('Choose a photo')]);
     await chooser.accept([path.join(import.meta.dirname, 'board.jpg')]);
+    const position = /#fen=r1bq1rk1\/pppp1ppp\/2n5\/2bBP3\/7P\/5N2\/PB4P1\/RN1Q1K1R_/;
+    // The board is easy to find, so it goes straight to the pieces.
+    await see('see it up close');
+    assert.match(page.url(), position);
+    await press('Corners');
     await see('The grid should line up');
     const corner = () => page.$eval('[aria-label^="Photo with"] circle', (c) => [c.getAttribute('cx'), c.getAttribute('cy')].map(Number));
     const size = await page.$eval('[aria-label^="Photo with"]', (e) => [e.clientWidth, e.clientHeight]);
@@ -304,7 +317,7 @@ await Promise.all([
       return c && Math.hypot(c.getAttribute('cx') - x, c.getAttribute('cy') - y) < 3; // snapped back
     }, {}, found);
     await see('see it up close');
-    assert.match(page.url(), /#fen=r1bq1rk1\/pppp1ppp\/2n5\/2bBP3\/7P\/5N2\/PB4P1\/RN1Q1K1R_/);
+    assert.match(page.url(), position);
     const box = await (await page.waitForSelector('[aria-label="Position editor"]')).boundingBox();
     const [x, y] = square('b2');
     await page.touchscreen.tap(box.x + x * box.width, box.y + ((y * 8 + 1.2) / 10.4) * box.height);

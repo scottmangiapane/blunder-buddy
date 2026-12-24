@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { messageOf } from '../core/errors';
 import { positionLink, toFen } from '../core/position';
 import { type Corners, middle } from '../photo/geometry';
@@ -9,9 +9,9 @@ import { handOver } from './photoReading';
 
 /**
  * Everything between choosing a photo and having a position: finding the board, its corners and its pieces.
- * If `shared`, it starts with the picture shared from another app.
+ * If `shared`, it starts with the picture shared from another app. `onRead` gets the link to the position editor.
  */
-export function usePhotoReader(shared: boolean) {
+export function usePhotoReader(shared: boolean, onRead: (link: string) => void) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [opening, setOpening] = useState(shared);
   const [corners, setCorners] = useState<Corners | null>(null);
@@ -20,6 +20,26 @@ export function usePhotoReader(shared: boolean) {
   const [error, setError] = useState('');
   /** The latest photo, so that a slow answer about an earlier one is ignored. */
   const current = useRef<Photo | null>(null);
+
+  const readFrom = async (from: Photo, placed: Corners) => {
+    setBusy(true);
+    setError('');
+    try {
+      // Only now, since doing it after each drag would pull that corner back towards the ones still to be fixed.
+      const tidied = await tidyCorners(placed);
+      if (current.current !== from) return;
+      setCorners(tidied);
+      const reading = await readPieces(tidied);
+      if (current.current !== from) return;
+      const link = positionLink('setup', toFen(reading.setup));
+      handOver(link, { ...reading, ...from });
+      onRead(link);
+    } catch (e) {
+      if (current.current === from) setError(messageOf(e, 'That photo couldn’t be read.'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const show = async (picked: Photo) => {
     current.current = picked;
@@ -31,6 +51,7 @@ export function usePhotoReader(shared: boolean) {
       if (current.current !== picked) return;
       setCorners(found.corners);
       setSure(found.sure);
+      if (found.sure) await readFrom(picked, found.corners);
     } catch (e) {
       if (current.current !== picked) return;
       setError(messageOf(e, 'The board couldn’t be found.'));
@@ -49,14 +70,18 @@ export function usePhotoReader(shared: boolean) {
     pickPhoto(from).then((picked) => picked && show(picked), fail);
   };
 
-  useEffect(() => {
+  const start = useEffectEvent(() => {
     preloadReader();
     if (shared) openShared().then(show, fail);
+  });
+
+  useEffect(() => {
+    start();
     return () => {
       current.current = null;
       closeReader();
     };
-  }, [shared]);
+  }, []);
 
   const startOver = () => {
     current.current = null;
@@ -64,25 +89,8 @@ export function usePhotoReader(shared: boolean) {
     setError('');
   };
 
-  /** Gives the link to the position editor, or null if the pieces couldn't be read. */
-  const read = async () => {
-    if (!photo || !corners || busy) return null;
-    setBusy(true);
-    setError('');
-    try {
-      // Only now, since doing it after each drag would pull that corner back towards the ones still to be fixed.
-      const tidied = await tidyCorners(corners);
-      setCorners(tidied);
-      const reading = await readPieces(tidied);
-      const link = positionLink('setup', toFen(reading.setup));
-      handOver(link, { ...reading, ...photo });
-      return link;
-    } catch (e) {
-      setError(messageOf(e, 'That photo couldn’t be read.'));
-      return null;
-    } finally {
-      setBusy(false);
-    }
+  const read = () => {
+    if (photo && corners && !busy) void readFrom(photo, corners);
   };
 
   return { photo, opening, corners, sure, busy, error, choose, startOver, setCorners, read };

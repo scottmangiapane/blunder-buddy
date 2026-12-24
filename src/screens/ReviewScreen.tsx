@@ -54,12 +54,14 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     const name = (side === 'w' ? headers.White : headers.Black) || SIDE[side];
     const elo = side === 'w' ? headers.WhiteElo : headers.BlackElo;
     const clock = game.moves.slice(0, ply).findLast((m) => m.color === side)?.clock;
+    const accuracy = review.accuracy?.[side];
     return (
       <View style={[styles.player, { width: size + EVAL_BAR_WIDTH }]}>
         <Swatch side={side} />
         <Text style={styles.playerName} numberOfLines={1}>
           {name}{elo && /\d/.test(elo) ? <Text style={styles.dim}> ({elo})</Text> : null}
         </Text>
+        {accuracy !== undefined && <Text style={styles.accuracy}>{accuracy.toFixed(1)}% accuracy</Text>}
         {clock && <Text style={styles.clock}>{clock.replace(/^0:/, '')}</Text>}
       </View>
     );
@@ -139,6 +141,7 @@ const styles = StyleSheet.create({
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 8 },
   playerName: { flex: 1, color: color.text, fontSize: 15, fontWeight: '600' },
   dim: { color: color.dim, fontWeight: '400' },
+  accuracy: { color: color.text, fontSize: 14, fontVariant: ['tabular-nums'] },
   clock: { color: color.dim, fontSize: 14, fontVariant: ['tabular-nums'] },
   track: { height: 4, borderRadius: 2, backgroundColor: color.raised, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: color.accent },

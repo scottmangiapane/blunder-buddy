@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useNavigationState } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate, rotateSquare, type Setup, START_FEN, toFen } from '../core/position';
@@ -16,7 +17,7 @@ const CASTLING: [right: string, name: string][] = [
 function Choice({ title, on, role, onPress }: { title: string; on: boolean; role: 'radio' | 'checkbox'; onPress: () => void }) {
   return (
     <Pressable role={role} aria-label={title} aria-checked={on} onPress={onPress} style={[styles.choice, on && styles.on]}>
-      <Text style={[styles.choiceText, on && { color: color.onAccent }]}>{title}</Text>
+      <Text style={[styles.choiceText, on && { color: color.accent }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -31,6 +32,8 @@ interface Props {
 
 export function SetupScreen({ initial, side, reading: read }: Props) {
   const { height } = useWindowDimensions();
+  /** Sharing another picture takes this one's page away. */
+  const hasPhotoPage = useNavigationState(({ routes, index }) => routes[index - 1]?.name === 'photo');
   const { wide, size } = useBoardSize(EDIT_ROWS);
   const [setup, setSetup] = useState(initial);
   const [reading, setReading] = useState(read);
@@ -74,7 +77,10 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
       wide={wide}
       height={editHeight(size)}
       header={
-        <Text role="heading" style={[textStyle.title, { flexShrink: 1 }]}>{fromPhoto ? 'Tap a square to fix it' : 'Set up a position'}</Text>
+        <>
+          <Text role="heading" style={[textStyle.title, { flexShrink: 1 }]}>{fromPhoto ? 'Tap a square to fix it' : 'Set up a position'}</Text>
+          {fromPhoto && hasPhotoPage && <Button title="Corners" onPress={() => router.back()} small style={{ marginLeft: 'auto' }} />}
+        </>
       }
       compact
       board={
@@ -153,6 +159,6 @@ const styles = StyleSheet.create({
     flexGrow: 1, flexBasis: '45%', minHeight: 44, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: color.line,
     alignItems: 'center', justifyContent: 'center',
   },
-  on: { backgroundColor: color.accent, borderColor: color.accent },
+  on: { backgroundColor: color.raised, borderColor: color.accent },
   choiceText: { color: color.text, fontSize: 15, fontWeight: '600' },
 });

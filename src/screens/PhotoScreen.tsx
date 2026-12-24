@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { hasCamera } from '../photo/pickPhoto';
@@ -13,13 +13,13 @@ import { Page } from '../components/Page';
 
 /** `shared` starts with the picture shared from another app. */
 export function PhotoScreen({ shared }: { shared: boolean }) {
+  const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const camera = useInBrowser() && hasCamera();
-  const { photo, opening, corners, sure, busy, error, choose, startOver, setCorners, read } = usePhotoReader(shared);
-  const openEditor = async () => {
-    const link = await read();
-    if (link) router.push(link);
-  };
+  const { photo, opening, corners, sure, busy, error, choose, startOver, setCorners, read } =
+    usePhotoReader(shared, (link) => {
+      if (navigation.isFocused()) router.push(link);
+    });
 
   if (opening) return <Page title="Opening the picture…" intro="This should only take a moment." />;
   if (!photo) {
@@ -43,7 +43,7 @@ export function PhotoScreen({ shared }: { shared: boolean }) {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Header compact>
-            <Text role="heading" style={styles.title}>{corners ? 'Check the corners' : 'Finding the board…'}</Text>
+            <Text role="heading" style={styles.title}>{!corners ? 'Finding the board…' : busy ? 'Reading the pieces…' : 'Check the corners'}</Text>
           </Header>
         </View>
         <Text style={[textStyle.intro, styles.hint]}>
@@ -64,7 +64,7 @@ export function PhotoScreen({ shared }: { shared: boolean }) {
         </View>
         <View style={styles.buttons}>
           {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
-          <Button title={busy ? 'Reading the pieces…' : 'Read the pieces'} primary disabled={!corners || busy} onPress={() => void openEditor()} />
+          <Button title={busy ? 'Reading the pieces…' : 'Read the pieces'} primary disabled={!corners || busy} onPress={read} />
           <Button title="Use another photo" disabled={busy} onPress={startOver} />
         </View>
       </ScrollView>

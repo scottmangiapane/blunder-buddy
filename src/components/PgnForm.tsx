@@ -5,7 +5,6 @@ import { messageOf } from '../core/errors';
 import { LookupError } from '../core/chesscom';
 import { hasPgn } from '../core/pgn';
 import { findFen } from '../core/position';
-import { SAMPLE_PGN } from '../core/samples';
 import { openShared } from '../state/currentGame';
 import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
@@ -44,7 +43,7 @@ export function PlayerForm({ text, reason, replace }: { text: string; reason: st
         placeholder="Chess.com username"
         placeholderTextColor={color.dim}
         aria-label="Chess.com username"
-        style={[styles.input, styles.single]}
+        style={styles.input}
       />
       <Button title={busy ? 'Finding your game…' : 'Find game'} primary disabled={busy || !player} onPress={() => void submit()} />
     </View>
@@ -60,6 +59,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
   const isPosition = !hasPgn(text) && !!findFen(text);
 
   const submit = async (shared: string) => {
+    if (busy || !shared.trim()) return;
     setBusy(true);
     setError('');
     setAsking('');
@@ -75,40 +75,40 @@ export function PgnForm({ initialText = '', initialError = '' }) {
 
   return (
     <View style={styles.form}>
-      <TextInput
-        value={text}
-        onChangeText={(t) => {
-          setText(t);
-          setError('');
-          setAsking('');
-        }}
-        multiline
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        placeholder="Paste a Chess.com game link, a PGN or a FEN"
-        placeholderTextColor={color.dim}
-        aria-label="Game"
-        style={styles.input}
-      />
+      <View style={styles.row}>
+        <TextInput
+          value={text}
+          onChangeText={(t) => {
+            setText(t);
+            setError('');
+            setAsking('');
+          }}
+          // Takes a whole PGN, but looks like one line, and Enter sends it.
+          multiline
+          blurOnSubmit
+          onSubmitEditing={() => void submit(text)}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          placeholder="Chess.com link, PGN or FEN"
+          placeholderTextColor={color.dim}
+          aria-label="Game"
+          style={[styles.input, styles.paste]}
+        />
+        {!asking && <Button title={busy ? 'Finding…' : isPosition ? 'Analyze' : 'Review'} primary disabled={busy || !text.trim()} onPress={() => void submit(text)} />}
+      </View>
       {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
-      {asking ? (
-        <PlayerForm text={text} reason={asking} />
-      ) : (
-        <Button title={busy ? 'Finding your game…' : isPosition ? 'Analyze position' : 'Review game'} primary disabled={busy || !text.trim()} onPress={() => submit(text)} />
-      )}
-      <Button title="Read a board from a photo" disabled={busy} onPress={() => router.push('/photo')} />
-      <Button title="Set up a position" disabled={busy} onPress={() => router.push('/setup')} />
-      <Button title="Try a sample game" disabled={busy} onPress={() => submit(SAMPLE_PGN)} />
+      {!!asking && <PlayerForm text={text} reason={asking} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: STACK_GAP },
+  row: { flexDirection: 'row', gap: 8 },
   input: {
-    minHeight: 180, padding: 14, borderRadius: 8, borderWidth: 1, borderColor: color.line,
+    height: 50, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 8, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.surface, color: color.text, fontSize: 16, lineHeight: 22, textAlignVertical: 'top',
   },
-  single: { minHeight: 50 },
+  paste: { flex: 1, minWidth: 0 },
 });
