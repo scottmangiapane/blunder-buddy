@@ -125,9 +125,13 @@ export function Board({ fen, size, flipped, lastMove, slide, arrow, badge, legal
     const held = current(latest());
     setPromoting(null);
     const square = squareAt(x, y, cell, flipped);
-    if (held && tryMove(held.square, square, false)) return;
-    if (!square || !legal.some((m) => m.from === square)) return setHeld(null);
+    if (held && tryMove(held.square, square, false)) return false;
+    if (!square || !legal.some((m) => m.from === square)) {
+      setHeld(null);
+      return false;
+    }
     setHeld({ fen, square, again: held?.square === square, drag: { x, y, moved: false } });
+    return true;
   };
   const onDrag = (x: number, y: number) => {
     const held = current(latest());

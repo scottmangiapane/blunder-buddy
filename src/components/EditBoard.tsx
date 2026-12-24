@@ -62,7 +62,9 @@ export function EditBoard({ setup, size, flipped, marked = [], reading, onChange
 
   const onGrab = (x: number, y: number) => {
     const from = squareAt(x, y - top, cell, flipped);
-    setHeld({ from, brush: from ? (setup.pieces[from] ?? null) : (trayAt(x, y) ?? null), start: { x, y }, x, y, moved: false });
+    const brush = from ? (setup.pieces[from] ?? null) : (trayAt(x, y) ?? null);
+    setHeld({ from, brush, start: { x, y }, x, y, moved: false });
+    return !!brush;
   };
   const onDrag = (x: number, y: number) => {
     const held = latest();

@@ -25,13 +25,14 @@ interface Props {
   grabbable: { key: string; x: number; y: number }[];
   /** Whether something is being dragged, so a parent that scrolls can't take over the touch. */
   holding: boolean;
-  onGrab: (x: number, y: number) => void;
+  /** Says whether something was picked up. If not, a drag scrolls the page. */
+  onGrab: (x: number, y: number) => boolean;
   onDrag: (x: number, y: number) => void;
   onDrop: (x: number, y: number) => void;
   onCancel: () => void;
 }
 
-const at = (use: (x: number, y: number) => void) => ({ nativeEvent }: GestureResponderEvent) =>
+const at = <T,>(use: (x: number, y: number) => T) => ({ nativeEvent }: GestureResponderEvent) =>
   use(nativeEvent.locationX, nativeEvent.locationY);
 
 /** Covers a board and handles every touch on it, so a drag can start on one square and end anywhere. */
@@ -41,6 +42,7 @@ export function TouchSurface({ cell, grabbable, holding, onGrab, onDrag, onDrop,
       style={[StyleSheet.absoluteFill, { zIndex: 6 }]}
       onStartShouldSetResponder={() => true}
       onResponderTerminationRequest={() => !holding}
+      // Android scrolls the page, which ends the drag, unless this returns true.
       onResponderGrant={at(onGrab)}
       onResponderMove={at(onDrag)}
       onResponderRelease={at(onDrop)}

@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { type GestureResponderEvent, Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { type Corners, homography, isBoardShaped, type Point, project } from '../photo/geometry';
 import type { Photo } from '../photo/types';
 import { color } from '../theme';
+import { useTouch } from './TouchSurface';
 
 /** Room around the photo, for corners at its edge or just outside it. */
 const EDGE = 24;
@@ -20,7 +20,7 @@ interface Props {
 /** The photo with a grid over it, and a handle on each corner. */
 export function CornerPicker({ photo, width, height, corners, onChange }: Props) {
   const scale = Math.min((width - EDGE * 2) / photo.width, (height - EDGE * 2) / photo.height);
-  const [held, setHeld] = useState<{ index: number; dx: number; dy: number } | null>(null);
+  const { touch: held, setTouch: setHeld, latest } = useTouch<{ index: number; dx: number; dy: number }>();
   const shown = corners.map(([x, y]) => [x * scale + EDGE, y * scale + EDGE]) as Corners;
 
   const m = homography(shown);
@@ -36,12 +36,19 @@ export function CornerPicker({ photo, width, height, corners, onChange }: Props)
     }, 0);
     // Keeps the distance to the finger, so the corner isn't hidden under it.
     setHeld({ index, dx: shown[index][0] - x, dy: shown[index][1] - y });
+    return true; // or Android scrolls the page, which ends the drag
   };
   const onMove = ({ nativeEvent: { locationX: x, locationY: y } }: GestureResponderEvent) => {
+    const held = latest();
     if (!held) return;
     const at: Point = [(x + held.dx - EDGE) / scale, (y + held.dy - EDGE) / scale];
     const moved = corners.map((p, i) => (i === held.index ? at : p)) as Corners;
     if (isBoardShaped(moved)) onChange(moved);
+  };
+
+  const onRelease = (event: GestureResponderEvent) => {
+    onMove(event); // a quick drag can end further on than the last move
+    setHeld(null);
   };
 
   const size = { width: photo.width * scale + EDGE * 2, height: photo.height * scale + EDGE * 2 };
@@ -54,14 +61,15 @@ export function CornerPicker({ photo, width, height, corners, onChange }: Props)
       onResponderTerminationRequest={() => false}
       onResponderGrant={onGrant}
       onResponderMove={onMove}
-      onResponderRelease={() => setHeld(null)}
+      onResponderRelease={onRelease}
       onResponderTerminate={() => setHeld(null)}
     >
-      <Image
-        source={{ uri: photo.uri }}
-        style={{ position: 'absolute', left: EDGE, top: EDGE, width: photo.width * scale, height: photo.height * scale }}
-      />
+      {/* Android measures touches from whatever is under the finger, so nothing in here can be touched. */}
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Image
+          source={{ uri: photo.uri }}
+          style={{ position: 'absolute', left: EDGE, top: EDGE, width: photo.width * scale, height: photo.height * scale }}
+        />
         <Svg {...size}>
           <Path d={grid} stroke={color.bg} strokeWidth={3} opacity={0.5} />
           <Path d={grid} stroke={color.accent} strokeWidth={1.5} />
