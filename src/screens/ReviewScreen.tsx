@@ -125,11 +125,9 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
         move={move}
         review={moveReview}
         before={before}
-        trying={trying ? { after: trying.after, line: formatLine(nav.line.slice(0, nav.at)), failed: !!trying.error } : undefined}
+        trying={trying ? { after: trying.after, line: formatLine(nav.line.slice(0, nav.at)), failed: !!trying.error, onBack: () => goTo(ply) } : undefined}
       />
-      {trying ? (
-        <Button title="Back to game" onPress={() => goTo(ply)} style={styles.context} />
-      ) : (
+      {!trying && (
         <Button
           title={keyTitle}
           disabled={!keyPlies.length || (keyPlies.length === 1 && keyPlies[0] === ply)}

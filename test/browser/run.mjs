@@ -99,6 +99,10 @@ await Promise.all([
     await drag('Chess board', square('c7'), square('c5'));
     await see('1... c5');
     await page.waitForFunction(() => /c5\s+is /.test(document.body.innerText) && !/being analyzed/.test(document.body.innerText));
+    // It has to be on the screen without scrolling, above the controls.
+    const back = await (await page.waitForSelector('[aria-label="Back to game"]')).boundingBox();
+    const controls = await (await page.waitForSelector('[aria-label="Next move"]')).boundingBox();
+    assert.ok(back.y + back.height < controls.y);
     await press('Back to game');
   }),
   check('analyzes a position, and labels moves', '/analyze#fen=4k3/8/8/8/8/8/4P3/4K2R_w_K_-_0_1', async ({ page, see, drag, press }) => {
