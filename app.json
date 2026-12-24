@@ -38,7 +38,8 @@
           "android": {
             "enabled": true,
             "singleShareMimeTypes": [
-              "text/*"
+              "text/*",
+              "image/*"
             ]
           }
         }

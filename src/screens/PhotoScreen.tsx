@@ -11,15 +11,17 @@ import { CornerPicker } from '../components/CornerPicker';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
 
-export function PhotoScreen() {
+/** `shared` starts with the picture shared from another app. */
+export function PhotoScreen({ shared }: { shared: boolean }) {
   const { width, height } = useWindowDimensions();
   const camera = useInBrowser() && hasCamera();
-  const { photo, corners, sure, busy, error, choose, startOver, setCorners, read } = usePhotoReader();
+  const { photo, opening, corners, sure, busy, error, choose, startOver, setCorners, read } = usePhotoReader(shared);
   const openEditor = async () => {
     const link = await read();
     if (link) router.push(link);
   };
 
+  if (opening) return <Page title="Opening the picture…" intro="This should only take a moment." />;
   if (!photo) {
     return (
       <Page title="Read a board from a photo" intro="Take a photo of a chess board, or choose a screenshot, and explore the position. The picture never leaves this device.">
@@ -29,8 +31,8 @@ export function PhotoScreen() {
         </Text>
         <View style={{ gap: STACK_GAP }}>
           {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
-          {camera && <Button title="Take a photo" primary onPress={() => void choose('camera')} />}
-          <Button title="Choose a photo" primary={!camera} onPress={() => void choose('library')} />
+          {camera && <Button title="Take a photo" primary onPress={() => choose('camera')} />}
+          <Button title="Choose a photo" primary={!camera} onPress={() => choose('library')} />
           <Button title="Set up a position by hand" onPress={() => router.replace('/setup')} />
         </View>
       </Page>

@@ -11,6 +11,9 @@ async function open(file: File): Promise<Photo> {
   }
 }
 
+/** Only apps can be shared to. */
+export const openShared = (): Promise<Photo> => Promise.reject(new Error('No picture was shared.'));
+
 /** Phones and tablets. Computers ignore the request for a camera and would show the file picker twice. */
 export const hasCamera = () => window.matchMedia('(pointer: coarse)').matches;
 

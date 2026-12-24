@@ -8,7 +8,10 @@ export default function Layout() {
     <>
       <HostView />
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+        {/* The reader holds one photo, so sharing another replaces this page wherever it is. */}
+        <Stack.Screen name="photo" dangerouslySingular />
+      </Stack>
     </>
   );
 }

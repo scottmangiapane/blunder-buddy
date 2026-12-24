@@ -64,8 +64,8 @@ site and inside that web view, and the ones next to them without it by the app, 
 It ends up in `android/app/build/outputs/apk/release/`. It's signed with a debug key that anyone could sign with, so
 make a real one before giving the app to other people.
 
-Chess.com's Share button can send games straight to the app: `src/app/+native-intent.ts` passes what was shared to
-`/import`, like the iPhone shortcut below.
+Other apps can share games and pictures of boards straight to the app: `src/app/+native-intent.ts` passes pictures
+to `/photo` and text to `/import`, like the iPhone shortcut below.
 
 ## iPhone shortcut
 
