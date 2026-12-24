@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import { positionKey, type OpeningBook } from './openings';
-import { gameAccuracy, moveAccuracy } from './accuracy';
-import type { Color, Evaluation, Game, GameMove, Label, MoveReview } from './types';
+import { moveAccuracy } from './accuracy';
+import type { Evaluation, Game, GameMove, Label, MoveReview } from './types';
 import { forColor } from './winrate';
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
@@ -98,8 +98,6 @@ export function suspectPositions(game: Game, evals: Evaluation[]): number[] {
 export interface GameReview {
   moves: (MoveReview | undefined)[];
   opening?: { eco: string; name: string };
-  /** Present once every position is evaluated. */
-  accuracy?: Record<Color, number | undefined>;
 }
 
 /** `evals[i]` is the position after `i` plies. Works on partial results while analysis is running. */
@@ -128,6 +126,5 @@ export function reviewGame(game: Game, evals: (Evaluation | undefined)[], book: 
     if (move.ply <= bookPly && result.loss <= 0.1) result.label = 'book';
     return result;
   });
-  const done = evals.length === game.moves.length + 1 && evals.every(Boolean);
-  return { moves, opening, accuracy: done ? gameAccuracy(game, moves as MoveReview[]) : undefined };
+  return { moves, opening };
 }

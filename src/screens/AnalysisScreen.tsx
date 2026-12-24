@@ -6,6 +6,7 @@ import { positionLink } from '../core/position';
 import { otherSide, parseUci, SIDE, turnOf } from '../core/squares';
 import type { Color, Game } from '../core/types';
 import { betterMove, endOf } from '../core/variation';
+import { editAgain } from '../state/editAgain';
 import { useExplorer } from '../state/useExplorer';
 import { useVariation } from '../state/useVariation';
 import { color, LABELS, textStyle } from '../theme';
@@ -44,9 +45,9 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
   const edit = () => {
     const link = positionLink('setup', fen, flipped ? 'b' : 'w');
     const { routes, index = 0 } = navigation.getState() ?? { routes: [] };
-    if (routes[index - 1]?.name !== 'setup') router.push(link);
-    else if (fen === startFen) router.back(); // it still has this position, and any photo
-    else router.dismissTo(link);
+    if (routes[index - 1]?.name !== 'setup') return router.push(link);
+    if (fen !== startFen) editAgain(link); // otherwise it still has this position, and any photo
+    router.back();
   };
 
   return (

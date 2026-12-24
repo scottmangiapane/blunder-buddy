@@ -123,7 +123,6 @@ describe('classify', () => {
     const review = reviewGame(g, [e, e, e], { [g.moves[1].after.split(' ').slice(0, 2).join(' ')]: ['C20', 'King’s Pawn'] });
     expect(review.moves.map((m) => m?.label)).toEqual(['book', 'book']);
     expect(review.opening?.eco).toBe('C20');
-    expect(review.accuracy?.w).toBeCloseTo(100);
   });
   it('never calls delivering mate “great”', () => {
     const mate = game.moves[4];
@@ -153,7 +152,6 @@ describe('classify', () => {
   it('handles partial results', () => {
     const review = reviewGame(game, [undefined, evaluation(line(0, 'e7e5'))], null);
     expect(review.moves.every((m) => m === undefined)).toBe(true);
-    expect(review.accuracy).toBeUndefined();
   });
 });
 

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { gameAccuracy } from '../core/accuracy';
 import { messageOf } from '../core/errors';
 import { reviewGame } from '../core/classify';
 import { loadOpenings, type OpeningBook } from '../core/openings';
-import type { Evaluation, Game } from '../core/types';
+import type { Evaluation, Game, MoveReview } from '../core/types';
 import { analyzeGame } from '../engine/analyzeGame';
 import { createEngines } from '../engine/createEngines';
 import type { Engine } from '../engine/types';
@@ -56,9 +57,11 @@ export function useReview(game: Game, saved: Evaluation[], active: boolean) {
   }, [game, attempt, active]);
 
   const review = useMemo(() => reviewGame(game, evals, book), [game, evals, book]);
+  // Not as soon as every position has an evaluation, because some are then searched again.
+  const accuracy = useMemo(() => (done ? gameAccuracy(game, review.moves as MoveReview[]) : undefined), [done, game, review]);
   const retry = () => {
     setError(null);
     setAttempt((n) => n + 1);
   };
-  return { evals, review, progress: done ? 1 : (evals.filter(Boolean).length / total) * 0.95, error, retry };
+  return { evals, review, accuracy, progress: done ? 1 : (evals.filter(Boolean).length / total) * 0.95, error, retry };
 }

@@ -259,6 +259,11 @@ await Promise.all([
     // Pages underneath stay in the document, hidden.
     const visible = (label) => page.waitForFunction((l) => [...document.querySelectorAll(`[aria-label^="${l}"]`)].find((e) => e.checkVisibility()), {}, label);
     const tap = async (label) => (await visible(label)).asElement().click();
+    // A busy computer can take this long to go back, and the router doesn't wait for it.
+    await page.evaluate(() => {
+      const go = history.go.bind(history);
+      history.go = (by) => setTimeout(() => go(by), 250);
+    });
     await tap('Set up a position');
     await tap('Analyze position');
     await see('Move either side’s pieces');
@@ -268,9 +273,9 @@ await Promise.all([
     await see('e4 is ');
     await tap('Edit position');
     await visible('Position editor');
-    assert.match(page.url(), /setup#fen=rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_b/);
+    await page.waitForFunction(() => new URL(location.href).pathname.endsWith('/setup'));
     await tap('Analyze position');
-    await visible('Chess board');
+    await visible('Chess board, position rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
     await tap('Edit position');
     await visible('Position editor');
     await page.goBack();

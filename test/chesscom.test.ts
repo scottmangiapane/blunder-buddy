@@ -126,6 +126,10 @@ describe('fetchSharedPgn', () => {
     const refuse = () => Promise.reject(new Error('should not be called'));
     await expect(fetchSharedPgn(shared, {}, refuse)).rejects.toMatchObject({ message: expect.stringMatching(/bots/), remedy: undefined });
   });
+  it('says to try again when the answer is cut off or isn’t Chess.com’s', async () => {
+    const garbled = async () => ({ ok: true, status: 200, json: async () => JSON.parse('<html>') });
+    await expect(fetchSharedPgn(shared, {}, garbled)).rejects.toMatchObject({ message: expect.stringMatching(/reach Chess.com/), remedy: 'retry' });
+  });
   it('stops as soon as Chess.com says to slow down', async () => {
     const { calls, fetcher } = server({ '/p1/games/archives': 429, '/p2/games/archives': archives('p2', '2026/12') });
     await expect(fetchSharedPgn({ ...shared, players: [] }, { known: ['p1', 'p2'] }, fetcher)).rejects.toMatchObject({ remedy: 'retry' });

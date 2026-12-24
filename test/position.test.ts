@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFen, EMPTY, findFen, parseSetup, place, positionLink, problemWith, relocate, rotate, sideOf, START_FEN, toFen } from '../src/core/position';
+import { checkFen, EMPTY, findFen, isPosition, parseSetup, place, positionLink, problemWith, relocate, rotate, sideOf, START_FEN, toFen } from '../src/core/position';
 
 const ENDGAME = '8/5k2/8/8/3P4/8/4K3/8 b - - 12 60';
 
@@ -20,6 +20,12 @@ describe('finding a FEN', () => {
     expect(sideOf(positionLink('analyze', ENDGAME, 'w'))).toBe('w');
     expect(sideOf(positionLink('analyze', ENDGAME, 'b'))).toBe('b');
     expect(sideOf(positionLink('analyze', ENDGAME))).toBeUndefined();
+  });
+  it('takes text for a position only if there’s no game in it', () => {
+    expect(isPosition(ENDGAME)).toBe(true);
+    expect(isPosition(`https://www.chess.com/game/live/190478347090 ${ENDGAME}`)).toBe(false);
+    expect(isPosition(`[FEN "${ENDGAME}"]\n\n1. d5`)).toBe(false);
+    expect(isPosition('hello')).toBe(false);
   });
   it('ignores games, links and dates', () => {
     expect(findFen('1. e4 e5 2. Nf3 1/2-1/2')).toBeNull();

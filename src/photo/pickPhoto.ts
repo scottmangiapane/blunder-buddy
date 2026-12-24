@@ -1,8 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker';
 import { getSharedPayloads } from 'expo-sharing';
-import { openPhoto } from './reader';
-import type { Photo } from './types';
+import type { Picked } from './types';
 
 /** Plenty for looking at closely, and small enough to hand to the web view. */
 const MAX_SIDE = 1600;
@@ -10,23 +9,23 @@ const MAX_SIDE = 1600;
 export const hasCamera = () => true;
 
 /** Null if nothing was chosen. */
-export async function pickPhoto(from: 'camera' | 'library'): Promise<Photo | null> {
+export async function pickPhoto(from: 'camera' | 'library'): Promise<Picked | null> {
   if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
     throw new Error('Allow Blunder Buddy to use the camera in your phone’s settings, or choose a photo instead.');
   }
   const picked = await (from === 'camera' ? launchCameraAsync() : launchImageLibraryAsync());
   if (picked.canceled) return null;
-  return openImage(picked.assets[0].uri);
+  return prepare(picked.assets[0].uri);
 }
 
-/** Opens the picture shared from another app. */
-export async function openShared(): Promise<Photo> {
+/** The picture shared from another app. */
+export async function sharedPhoto(): Promise<Picked> {
   const image = getSharedPayloads().find(({ shareType }) => shareType === 'image');
   if (!image) throw new Error('No picture was shared.');
-  return openImage(image.value);
+  return prepare(image.value);
 }
 
-async function openImage(uri: string): Promise<Photo> {
+async function prepare(uri: string): Promise<Picked> {
   let image;
   try {
     image = await ImageManipulator.manipulate(uri).renderAsync();
@@ -38,5 +37,5 @@ async function openImage(uri: string): Promise<Photo> {
     image = await ImageManipulator.manipulate(image).resize(width > height ? { width: MAX_SIDE } : { height: MAX_SIDE }).renderAsync();
   }
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9, base64: true });
-  return { ...(await openPhoto(`data:image/jpeg;base64,${saved.base64}`)), uri: saved.uri };
+  return { uri: saved.uri, source: `data:image/jpeg;base64,${saved.base64}` };
 }

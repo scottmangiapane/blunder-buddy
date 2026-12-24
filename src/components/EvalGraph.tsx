@@ -36,7 +36,10 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
-      onResponderGrant={select}
+      onResponderGrant={(e) => {
+        select(e);
+        return true; // or Android scrolls the page, which ends the drag
+      }}
       onResponderMove={select}
       role="img"
       aria-label="Evaluation over the game"

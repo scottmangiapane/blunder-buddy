@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { messageOf } from '../core/errors';
 import { LookupError } from '../core/chesscom';
-import { hasPgn } from '../core/pgn';
-import { findFen } from '../core/position';
+import { isPosition } from '../core/position';
 import { openShared } from '../state/currentGame';
 import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
@@ -56,8 +55,6 @@ export function PgnForm({ initialText = '', initialError = '' }) {
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
 
-  const isPosition = !hasPgn(text) && !!findFen(text);
-
   const submit = async (shared: string) => {
     if (busy || !shared.trim()) return;
     setBusy(true);
@@ -95,7 +92,7 @@ export function PgnForm({ initialText = '', initialError = '' }) {
           aria-label="Game"
           style={[styles.input, styles.paste]}
         />
-        {!asking && <Button title={busy ? 'Finding…' : isPosition ? 'Analyze' : 'Review'} primary disabled={busy || !text.trim()} onPress={() => void submit(text)} />}
+        {!asking && <Button title={busy ? 'Finding…' : isPosition(text) ? 'Analyze' : 'Review'} primary disabled={busy || !text.trim()} onPress={() => void submit(text)} />}
       </View>
       {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
       {!!asking && <PlayerForm text={text} reason={asking} />}

@@ -56,15 +56,15 @@ interface ApiGame {
 type Fetch = (url: string) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 async function get<T>(url: string, fetcher: Fetch): Promise<T | null> {
-  let response;
   try {
-    response = await fetcher(url);
+    const response = await fetcher(url);
+    if (response.status === 404 || response.status === 410) return null;
+    if (response.ok) return (await response.json()) as T;
   } catch {
+    // Offline, cut off partway, or something in between answered with a page of its own.
     throw new LookupError('Couldn’t reach Chess.com. Check your connection and try again.', 'retry');
   }
-  if (response.status === 404 || response.status === 410) return null;
-  if (!response.ok) throw new LookupError('Chess.com isn’t answering right now. Try again in a minute.', 'retry');
-  return (await response.json()) as T;
+  throw new LookupError('Chess.com isn’t answering right now. Try again in a minute.', 'retry');
 }
 
 const idOf = (game: ApiGame) => game.url.split('/').pop() ?? '';

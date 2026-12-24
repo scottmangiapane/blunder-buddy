@@ -1,4 +1,6 @@
 import { Chess } from 'chess.js';
+import { parseShared } from './chesscom';
+import { hasPgn } from './pgn';
 import { colRow, otherSide, parsePieces, type Pieces, SIDE, squareName } from './squares';
 import type { Color } from './types';
 
@@ -36,6 +38,9 @@ export function findFen(text: string): string | null {
   const m = plain.match(FEN);
   return m && [m[1], m[2] ?? 'w', m[3] ?? '-', m[4] ?? '-', m[5] ?? '0', m[6] ?? '1'].join(' ');
 }
+
+/** Whether some text is about a position, not a game or a link to one. */
+export const isPosition = (text: string) => !hasPgn(text) && !parseShared(text) && !!findFen(text);
 
 export function parseSetup(fen: string): Setup {
   const [, turn, castling, enPassant, halfmoves, fullmoves] = fen.split(' ');

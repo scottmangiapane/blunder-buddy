@@ -26,10 +26,9 @@ const calls: Calls = {
     engines.get(id)?.dispose();
     engines.delete(id);
   },
-  openPhoto: async (_, uri) => {
+  openPhoto: async (_, source) => {
     await loadFiles(MODEL_FILES);
-    const { width, height } = await reader.openPhoto(uri);
-    return { width, height };
+    return reader.openPhoto(source);
   },
   findBoard: () => reader.findBoard(),
   tidyCorners: (_, placed) => reader.tidyCorners(placed),

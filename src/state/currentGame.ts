@@ -1,6 +1,6 @@
 import { fetchSharedPgn, parseShared } from '../core/chesscom';
 import { hasPgn, parseGame } from '../core/pgn';
-import { checkFen, findFen, positionLink } from '../core/position';
+import { checkFen, isPosition, positionLink } from '../core/position';
 import { countPlayers, knownPlayers, playsBlack, type PlayerCounts } from '../core/players';
 import type { Evaluation, Game } from '../core/types';
 import { read, readForTab, write, writeForTab } from './storage';
@@ -22,8 +22,8 @@ const playerCounts = () => read<PlayerCounts>(PLAYERS) ?? {};
  * the review screen; a position is all in the link. Throws an Error with a readable message.
  */
 export async function openShared(text: string, player?: string): Promise<'/review' | `/analyze#${string}`> {
+  if (isPosition(text)) return positionLink('analyze', checkFen(text));
   const shared = hasPgn(text) ? null : parseShared(text);
-  if (!shared && !hasPgn(text) && findFen(text)) return positionLink('analyze', checkFen(text));
   const game = parseGame(shared ? await fetchSharedPgn(shared, { named: player, known: knownPlayers(playerCounts()) }) : text);
   const hint = player ?? shared?.linkPlayer;
   const saved = readForTab<Saved>(KEY);

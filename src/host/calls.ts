@@ -2,14 +2,14 @@ import type { Evaluation } from '../core/types';
 import type { Limits, Position } from '../engine/types';
 import type { Reading } from '../photo/decode';
 import type { Corners } from '../photo/geometry';
-import type { FoundBoard, Photo } from '../photo/types';
+import type { FoundBoard, Size } from '../photo/types';
 
 /** What the app can ask of the web view. Everything has to survive being turned into JSON. */
 export interface HostCalls {
   analyze: (engine: number, position: Position, limits: Limits) => Evaluation;
   stopEngine: (engine: number) => void;
   disposeEngine: (engine: number) => void;
-  openPhoto: (uri: string) => Omit<Photo, 'uri'>;
+  openPhoto: (source: string) => Size;
   findBoard: () => FoundBoard;
   tidyCorners: (placed: Corners) => Corners;
   readPieces: (corners: Corners) => Reading;
