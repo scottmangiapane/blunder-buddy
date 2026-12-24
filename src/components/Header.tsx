@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { color } from '../theme';
 import { Logo } from './Logo';
 
@@ -12,11 +12,14 @@ interface Props {
   children?: ReactNode;
 }
 
-/** The top row of every page but the home page. The logo goes home, and Back returns from there. */
+/**
+ * The top row of every page but the home page. The logo goes home. In a browser, Back returns from there;
+ * in the app it closes everything else, so that Back leaves the app.
+ */
 export function Header({ compact, children }: Props) {
   return (
     <View style={styles.row}>
-      <Link href="/" push asChild>
+      <Link href="/" push={Platform.OS === 'web'} dismissTo={Platform.OS !== 'web'} asChild>
         <Pressable aria-label="Blunder Buddy home" style={styles.home}>
           <Logo size={36} />
           {!compact && <Text style={styles.name}>Blunder Buddy</Text>}

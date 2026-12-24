@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useNavigation } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { pvToSan } from '../core/pgn';
@@ -22,6 +22,7 @@ import { RetryError } from '../components/RetryError';
 export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { startFen: string; side?: Color }) {
   const { wide, size } = useBoardSize();
   const focused = useIsFocused();
+  const navigation = useNavigation();
   const [flipped, setFlipped] = useState(bottom === 'b');
   const game = useMemo<Game>(() => ({ pgn: '', headers: {}, startFen, moves: [] }), [startFen]);
   const explorer = useExplorer(game);
@@ -39,11 +40,20 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
     ? `Checkmate. ${SIDE[otherSide(side)]} wins.`
     : end === 'draw' ? 'Draw.' : `${SIDE[side]} to move`;
 
+  /** Goes back to the position editor if that's where this came from, so that the two don't pile up. */
+  const edit = () => {
+    const link = positionLink('setup', fen, flipped ? 'b' : 'w');
+    const { routes, index = 0 } = navigation.getState() ?? { routes: [] };
+    if (routes[index - 1]?.name !== 'setup') router.push(link);
+    else if (fen === startFen) router.back(); // it still has this position, and any photo
+    else router.dismissTo(link);
+  };
+
   return (
     <BoardLayout
       wide={wide}
       height={size}
-      header={<Button title="Edit position" onPress={() => router.push(positionLink('setup', fen, flipped ? 'b' : 'w'))} small style={wide ? undefined : { marginLeft: 'auto' }} />}
+      header={<Button title="Edit position" onPress={edit} small style={wide ? undefined : { marginLeft: 'auto' }} />}
       board={
         <ExplorerBoard
           explorer={explorer}

@@ -79,7 +79,7 @@ function Opening({ text }: { text: string }) {
               open();
             }}
           />
-          <Button title="Paste a game instead" onPress={() => router.replace('/')} />
+          <Button title="Paste a game instead" onPress={() => router.dismissTo('/')} />
         </View>
       </Page>
     );

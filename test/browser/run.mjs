@@ -249,6 +249,26 @@ await Promise.all([
     await see('Move either side’s pieces');
     assert.match(page.url(), /#fen=rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_w/);
   }),
+  check('edits a position again and again, then goes home in one step', '/', async ({ page, see }) => {
+    // Pages underneath stay in the document, hidden.
+    const visible = (label) => page.waitForFunction((l) => [...document.querySelectorAll(`[aria-label^="${l}"]`)].find((e) => e.checkVisibility()), {}, label);
+    const tap = async (label) => (await visible(label)).asElement().click();
+    await tap('Set up a position');
+    await tap('Analyze position');
+    const board = await (await visible('Chess board')).asElement().boundingBox();
+    for (const [x, y] of [square('e2'), square('e4')]) await page.touchscreen.tap(board.x + x * board.width, board.y + y * board.height);
+    await see('Black to move');
+    await tap('Edit position');
+    await visible('Position editor');
+    assert.match(page.url(), /setup#fen=rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_b/);
+    await tap('Analyze position');
+    await visible('Chess board');
+    await tap('Edit position');
+    await visible('Position editor');
+    await page.goBack();
+    await visible('Game');
+    assert.equal(new URL(page.url()).pathname, `${BASE}/`);
+  }),
   check('keeps the board the same way round between pages', '/setup', async ({ page, see, press }) => {
     // The rank numbers run down the left edge, so the first one is the row at the top.
     const topRank = (rank) => page.waitForFunction((r) => document.body.innerText.match(/^[18]$/m)?.[0] === r, {}, rank);
