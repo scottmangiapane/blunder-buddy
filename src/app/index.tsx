@@ -1,4 +1,5 @@
 import { Link } from 'expo-router';
+import { Platform, Text } from 'react-native';
 import { Page } from '../components/Page';
 import { PgnForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
@@ -21,12 +22,18 @@ export default function Home() {
     >
       <Title title={TITLE} />
       <PgnForm />
-      <Link
-        href="/iphone"
-        style={{ ...textStyle.link, alignSelf: 'center', padding: 8 }}
-      >
-        Share from Chess.com on iPhone
-      </Link>
+      {Platform.OS === 'web' ? (
+        <Link
+          href="/iphone"
+          style={{ ...textStyle.link, alignSelf: 'center', padding: 8 }}
+        >
+          Share from Chess.com on iPhone
+        </Link>
+      ) : (
+        <Text style={[textStyle.intro, { textAlign: 'center' }]}>
+          You can also open a finished game in the Chess.com app, tap Share, and pick Blunder Buddy.
+        </Text>
+      )}
       <Link
         href={LICENSES_URL}
         target="_blank"

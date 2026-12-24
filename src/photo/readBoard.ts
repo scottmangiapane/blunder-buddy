@@ -1,7 +1,8 @@
 import { decode, type Reading } from './decode';
-import { type Corners, CROP, cropPieces, isBoardShaped, pieceBoxes, type Pixels } from './geometry';
+import { type Corners, CROP, cropPieces, isBoardShaped, middle, pieceBoxes, type Pixels } from './geometry';
 import { runModel } from './models';
 import { boardFit, settleCorners, toGray } from './snap';
+import type { FoundBoard } from './types';
 
 const FIND = 256;
 const PADDING = 0.12;
@@ -31,13 +32,8 @@ export function finderInput({ width, height, data }: Pixels) {
   return { pixels, toPhoto };
 }
 
-/** Where the corners start if the board can't be found. */
-export const middle = ({ width: w, height: h }: Pixels): Corners => [
-  [w * 0.2, h * 0.2], [w * 0.8, h * 0.2], [w * 0.8, h * 0.8], [w * 0.2, h * 0.8],
-];
-
-/** Finds the board's corners. `sure` is false when they probably need adjusting. */
-export async function findBoard(photo: Pixels): Promise<{ corners: Corners; sure: boolean }> {
+/** Finds the board's corners. */
+export async function findBoard(photo: Pixels): Promise<FoundBoard> {
   const { pixels, toPhoto } = finderInput(photo);
   const out = await runModel('find', [{ data: pixels, dims: [1, 3, FIND, FIND] }]);
   const guess = [0, 1, 2, 3].map((i) => toPhoto(out[i * 2], out[i * 2 + 1])) as Corners;

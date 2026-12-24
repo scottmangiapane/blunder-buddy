@@ -21,8 +21,7 @@ interface Props {
 
 /** The photo with a grid over it, and a handle on each corner. */
 export function CornerPicker({ photo, width, height, corners, onChange, onDone }: Props) {
-  const { pixels } = photo;
-  const scale = Math.min((width - EDGE * 2) / pixels.width, (height - EDGE * 2) / pixels.height);
+  const scale = Math.min((width - EDGE * 2) / photo.width, (height - EDGE * 2) / photo.height);
   const [held, setHeld] = useState<{ index: number; dx: number; dy: number } | null>(null);
   const shown = corners.map(([x, y]) => [x * scale + EDGE, y * scale + EDGE]) as Corners;
 
@@ -47,7 +46,7 @@ export function CornerPicker({ photo, width, height, corners, onChange, onDone }
     if (isBoardShaped(moved)) onChange(moved);
   };
 
-  const size = { width: pixels.width * scale + EDGE * 2, height: pixels.height * scale + EDGE * 2 };
+  const size = { width: photo.width * scale + EDGE * 2, height: photo.height * scale + EDGE * 2 };
   return (
     <View
       style={[size, styles.surface]}
@@ -65,7 +64,7 @@ export function CornerPicker({ photo, width, height, corners, onChange, onDone }
     >
       <Image
         source={{ uri: photo.uri }}
-        style={{ position: 'absolute', left: EDGE, top: EDGE, width: pixels.width * scale, height: pixels.height * scale }}
+        style={{ position: 'absolute', left: EDGE, top: EDGE, width: photo.width * scale, height: photo.height * scale }}
       />
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg {...size}>

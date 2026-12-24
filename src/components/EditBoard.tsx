@@ -7,7 +7,7 @@ import { point, squareAt } from './boardGeometry';
 import type { PhotoReading } from '../state/photoReading';
 import { Guesses, GUESSES } from './Guesses';
 import { ControlIcon } from './icons';
-import { isDrag, TouchSurface } from './TouchSurface';
+import { isDrag, TouchSurface, useTouch } from './TouchSurface';
 
 const TYPES = ['k', 'q', 'r', 'b', 'n', 'p'];
 const GAP = 8;
@@ -51,7 +51,7 @@ export function EditBoard({ setup, size, flipped, marked = [], reading, onChange
   const bottom = top + size + GAP;
   const [brush, setBrush] = useState<Brush | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [held, setHeld] = useState<Held | null>(null);
+  const { touch: held, setTouch: setHeld, latest } = useTouch<Held>();
 
   const trays = (['b', 'w'] as const).map((side) => ({
     y: (side === 'b') === flipped ? bottom : 0,
@@ -65,9 +65,11 @@ export function EditBoard({ setup, size, flipped, marked = [], reading, onChange
     setHeld({ from, brush: from ? (setup.pieces[from] ?? null) : (trayAt(x, y) ?? null), start: { x, y }, x, y, moved: false });
   };
   const onDrag = (x: number, y: number) => {
+    const held = latest();
     if (held) setHeld({ ...held, x, y, moved: held.moved || isDrag(held.start, x, y) });
   };
   const onDrop = (x: number, y: number) => {
+    const held = latest();
     if (!held) return;
     setHeld(null);
     const { from, moved } = held;

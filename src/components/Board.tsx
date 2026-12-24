@@ -8,7 +8,7 @@ import { color, LABELS } from '../theme';
 import { point, squareAt } from './boardGeometry';
 import { LabelIcon } from './icons';
 import { PIECES } from './pieces';
-import { isDrag, TouchSurface } from './TouchSurface';
+import { isDrag, TouchSurface, useTouch } from './TouchSurface';
 
 export interface Slide {
   from: string;
@@ -106,9 +106,10 @@ interface Held {
 
 export function Board({ fen, size, flipped, lastMove, slide, arrow, badge, legal, onMove }: Props) {
   const cell = size / 8;
-  const [heldState, setHeld] = useState<Held | null>(null);
+  const { touch, setTouch: setHeld, latest } = useTouch<Held>();
   const [promotingState, setPromoting] = useState<{ fen: string; from: string; to: string; dragged: boolean } | null>(null);
-  const held = heldState?.fen === fen ? heldState : null;
+  const current = (h: Held | null) => (h?.fen === fen ? h : null);
+  const held = current(touch);
   const promoting = promotingState?.fen === fen ? promotingState : null;
   const targets = held ? legal.filter((m) => m.from === held.square) : [];
 
@@ -121,6 +122,7 @@ export function Board({ fen, size, flipped, lastMove, slide, arrow, badge, legal
     return true;
   };
   const onGrab = (x: number, y: number) => {
+    const held = current(latest());
     setPromoting(null);
     const square = squareAt(x, y, cell, flipped);
     if (held && tryMove(held.square, square, false)) return;
@@ -128,9 +130,11 @@ export function Board({ fen, size, flipped, lastMove, slide, arrow, badge, legal
     setHeld({ fen, square, again: held?.square === square, drag: { x, y, moved: false } });
   };
   const onDrag = (x: number, y: number) => {
+    const held = current(latest());
     if (held?.drag && (held.drag.moved || isDrag(held.drag, x, y))) setHeld({ ...held, drag: { x, y, moved: true } });
   };
   const onDrop = (x: number, y: number) => {
+    const held = current(latest());
     if (!held?.drag) return;
     if (held.drag.moved && tryMove(held.square, squareAt(x, y, cell, flipped), true)) return;
     setHeld(held.again && !held.drag.moved ? null : { ...held, drag: null });

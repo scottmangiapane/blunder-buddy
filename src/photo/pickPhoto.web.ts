@@ -1,26 +1,14 @@
+import { openPhoto } from './reader';
 import type { Photo } from './types';
-
-/** What the models were trained on. More detail would only be slower. */
-const MAX_SIDE = 900;
 
 async function open(file: File): Promise<Photo> {
   const uri = URL.createObjectURL(file);
-  const image = new Image();
-  image.src = uri;
   try {
-    await image.decode();
-  } catch {
+    return await openPhoto(uri);
+  } catch (error) {
     URL.revokeObjectURL(uri);
-    throw new Error('That photo couldn’t be opened. Try a JPEG or PNG.');
+    throw error;
   }
-  const scale = MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(image.naturalWidth * scale);
-  canvas.height = Math.round(image.naturalHeight * scale);
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return { uri, pixels: context.getImageData(0, 0, canvas.width, canvas.height) };
 }
 
 /** Phones and tablets. Computers ignore the request for a camera and would show the file picker twice. */

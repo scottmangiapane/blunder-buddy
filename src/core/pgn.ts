@@ -80,7 +80,7 @@ export function parseGame(text: string): Game {
  * The value is always last, so it may contain anything.
  */
 export function sharedFromHash(hash: string): string | null {
-  const match = hash.match(/^#game=([\s\S]*)$/);
+  const match = hash.match(/^#?game=([\s\S]*)$/);
   if (!match) return null;
   const raw = match[1];
   try {

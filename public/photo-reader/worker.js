@@ -1,11 +1,13 @@
 // Runs the two models that read a photo of a board, off the main thread. Everything stays on the device.
-importScripts('ort.wasm.min.js');
+// The address of each file it needs, by name.
+const files = JSON.parse(decodeURIComponent(self.location.hash.slice(1)));
+importScripts(files['ort.wasm.min.js']);
 // One thread needs no special headers, so this works on any static host.
 ort.env.wasm.numThreads = 1;
-ort.env.wasm.wasmPaths = new URL('./', self.location.href).href;
+ort.env.wasm.wasmPaths = { mjs: files['ort-wasm-simd-threaded.mjs'], wasm: files['ort-wasm-simd-threaded.wasm'] };
 
 const sessions = {};
-const load = (name) => (sessions[name] ??= ort.InferenceSession.create(`${name}.onnx`, { executionProviders: ['wasm'] }));
+const load = (name) => (sessions[name] ??= ort.InferenceSession.create(files[`${name}.onnx`], { executionProviders: ['wasm'] }));
 
 self.onmessage = async ({ data: { id, model, inputs, preload } }) => {
   if (preload) {

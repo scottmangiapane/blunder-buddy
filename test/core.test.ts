@@ -58,6 +58,7 @@ describe('pgn', () => {
     expect(sharedFromHash(`#game=${encodeURIComponent(CHESSCOM)}`)).toBe(CHESSCOM);
     expect(sharedFromHash('#game=1. e4 {100%}')).toBe('1. e4 {100%}');
     expect(sharedFromHash('#game=Bb5+')).toBe('Bb5+');
+    expect(sharedFromHash('game=1. e4')).toBe('1. e4'); // as the mobile app's router gives it
     expect(sharedFromHash(`#game=${encodeURIComponent('a\nhttps://x.com/?pgn=1#chess')}`)).toBe('a\nhttps://x.com/?pgn=1#chess');
     expect(sharedFromHash('')).toBeNull();
   });

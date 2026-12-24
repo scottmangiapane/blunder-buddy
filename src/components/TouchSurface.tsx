@@ -1,9 +1,23 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { type GestureResponderEvent, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 /** Less than this is a wobble, so still a tap. */
 const DRAG = 6;
 export const isDrag = (start: { x: number; y: number }, x: number, y: number) => Math.hypot(x - start.x, y - start.y) > DRAG;
+
+/**
+ * State for what a touch is doing. A quick tap can end before the screen has been drawn again, so touch
+ * handlers should ask for the `latest` instead of using what was drawn.
+ */
+export function useTouch<T>() {
+  const [touch, draw] = useState<T | null>(null);
+  const latest = useRef<T | null>(null);
+  const setTouch = (next: T | null) => {
+    latest.current = next;
+    draw(next);
+  };
+  return { touch, setTouch, latest: () => latest.current };
+}
 
 interface Props {
   cell: number;

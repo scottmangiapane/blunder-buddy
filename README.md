@@ -1,13 +1,15 @@
 # Blunder Buddy
 
 Free chess game review. Share a game from Chess.com or paste a PGN, and Stockfish analyzes it on your own device.
-You can also paste a FEN or set up a position to explore. There is no server: the web build is a folder of static files.
+You can also paste a FEN or set up a position to explore. There is no server: the web build is a folder of static files,
+and the Android app works offline except for looking up Chess.com links.
 
 ## Commands
 
 | | |
 | --- | --- |
 | `npm run web` | Dev server |
+| `npm run android` | Build the Android app and run it on a phone or emulator. See Android below |
 | `npm test` / `npm run typecheck` / `npm run lint` | Checks |
 | `npm run build:web` | Static site in `dist/` |
 | `npm run test:browser` | Try the site in `dist/` in Chrome, with the real engine and photo reader |
@@ -24,10 +26,10 @@ The site is served from `https://scottmangiapane.com/blunder-buddy/`. The path i
 ## Layout
 
 - `src/core`: PGN parsing, move labels, accuracy, openings. Plain TypeScript, no UI.
-- `src/engine`: the `Engine` interface and UCI client. `createEngines.web.ts` runs WASM Stockfish in
-  workers; `createEngines.ts` is the placeholder for native Stockfish.
+- `src/engine`: the `Engine` interface and UCI client. `createEngines.web.ts` runs WASM Stockfish in workers.
   `Searcher.ts` decides what to search next while moves are being tried.
 - `src/photo`: finds a board in a photo and reads its pieces. See Photos below.
+- `src/host`: the mobile app's hidden web view, which runs the engine and the photo reader. See Android below.
 - `src/state`: React hooks and storage that connect the above to the UI.
 - `src/app`: one small file per page. `src/screens` has the bigger pages, and `src/components` the parts
   they're made of. Shared by web and native.
@@ -46,6 +48,24 @@ board. `/setup` is the position editor, and takes the same `#fen=`. Impossible p
 `/photo` reads a position from a photo of a real board, on the device. `src/photo` finds the corners, cuts out
 each square and turns the model's scores into a legal position. The models and ONNX Runtime are in
 `public/photo-reader`, and only download when someone uses them. `training/` has the scripts that made them.
+
+## Android
+
+The screens are native. Stockfish and the photo reader need WebAssembly and a canvas, so they run in a hidden web
+view (`src/host/WebHost.tsx`), using the same code and files as the site. Files ending in `.web.ts` are used by the
+site and inside that web view, and the ones next to them without it by the app, mostly to pass requests to the web view.
+
+`android/` is generated from `app.json`, so don't edit it. To build an APK, with Android Studio installed:
+
+    export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ANDROID_HOME=~/Library/Android/sdk
+    npx expo prebuild -p android --no-install
+    cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+It ends up in `android/app/build/outputs/apk/release/`. It's signed with a debug key that anyone could sign with, so
+make a real one before giving the app to other people.
+
+Chess.com's Share button can send games straight to the app: `src/app/+native-intent.ts` passes what was shared to
+`/import`, like the iPhone shortcut below.
 
 ## iPhone shortcut
 

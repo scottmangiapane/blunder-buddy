@@ -17,6 +17,11 @@ export interface Pixels {
   data: Uint8ClampedArray;
 }
 
+/** Where the corners start if the board can't be found. */
+export const middle = ({ width: w, height: h }: { width: number; height: number }): Corners => [
+  [w * 0.2, h * 0.2], [w * 0.8, h * 0.2], [w * 0.8, h * 0.8], [w * 0.2, h * 0.8],
+];
+
 /** Row by row. Maps board coordinates, 0 to 8 across and down, to the photo. */
 type Matrix = number[];
 

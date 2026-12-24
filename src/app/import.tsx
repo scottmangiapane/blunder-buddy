@@ -10,61 +10,59 @@ import { LookupError } from '../core/chesscom';
 import { sharedFromHash } from '../core/pgn';
 import { pageMetadata } from '../metadata';
 import { openShared } from '../state/currentGame';
+import { useSharedHash } from '../state/useSharedHash';
 import { STACK_GAP } from '../theme';
 
 const TITLE = 'Open a game | Blunder Buddy';
 export const generateMetadata = () => pageMetadata(TITLE, 'Free chess game review, powered by Stockfish in your browser.');
 
-// Read as the module loads, before the router can rewrite the URL.
-const initialHash = globalThis.location?.hash ?? '';
-
 interface Failure {
-  text: string;
   error: string;
   remedy?: LookupError['remedy'];
 }
 
 /**
- * Where the iOS Shortcut lands: /import#game=<percent-encoded PGN, FEN, or text with a Chess.com game link>.
+ * Where the iOS Shortcut and Android's share menu land:
+ * /import#game=<percent-encoded PGN, FEN, or text with a Chess.com game link>.
  * The fragment is never sent to the host.
  */
 export default function Import() {
+  const hash = useSharedHash();
+  if (hash === null) return <Finding />;
+  return <Opening key={hash} text={sharedFromHash(hash) ?? ''} />;
+}
+
+const Finding = () => (
+  <Page title="Finding your game…" intro="This should only take a moment.">
+    <Title title={TITLE} />
+  </Page>
+);
+
+async function findGame(text: string) {
+  if (!text.trim()) throw new Error('No game was shared.');
+  return openShared(text);
+}
+
+function Opening({ text }: { text: string }) {
   const [failed, setFailed] = useState<Failure | null>(null);
 
-  const open = useCallback(async (text: string) => {
-    setFailed(null);
-    if (!text.trim()) return setFailed({ text, error: 'No game was shared.' });
-    try {
-      router.replace(await openShared(text));
-    } catch (e) {
+  const open = useCallback(() => {
+    findGame(text).then(router.replace, (e: unknown) => {
       setFailed({
-        text,
         error: messageOf(e, 'Something went wrong.'),
         remedy: e instanceof LookupError ? e.remedy : undefined,
       });
-    }
-  }, []);
+    });
+  }, [text]);
 
-  useEffect(() => {
-    const read = (hash: string) => void open(sharedFromHash(hash) ?? '');
-    read(globalThis.location?.hash || initialHash);
-    const onHash = () => read(globalThis.location.hash);
-    globalThis.addEventListener?.('hashchange', onHash);
-    return () => globalThis.removeEventListener?.('hashchange', onHash);
-  }, [open]);
+  useEffect(open, [open]);
 
-  if (!failed) {
-    return (
-      <Page title="Finding your game…" intro="This should only take a moment.">
-        <Title title={TITLE} />
-      </Page>
-    );
-  }
+  if (!failed) return <Finding />;
   if (failed.remedy === 'player') {
     return (
       <Page title="Who played this game?" intro="You usually only have to do this once.">
         <Title title={TITLE} />
-        <PlayerForm key={failed.text} text={failed.text} reason={failed.error} replace />
+        <PlayerForm text={text} reason={failed.error} replace />
       </Page>
     );
   }
@@ -73,7 +71,14 @@ export default function Import() {
       <Page title="Couldn’t get that game" intro={failed.error}>
         <Title title={TITLE} />
         <View style={{ gap: STACK_GAP }}>
-          <Button title="Try again" primary onPress={() => void open(failed.text)} />
+          <Button
+            title="Try again"
+            primary
+            onPress={() => {
+              setFailed(null);
+              open();
+            }}
+          />
           <Button title="Paste a game instead" onPress={() => router.replace('/')} />
         </View>
       </Page>
@@ -82,7 +87,7 @@ export default function Import() {
   return (
     <Page title="Couldn’t open that game" intro="You can paste it here instead.">
       <Title title={TITLE} />
-      <PgnForm key={failed.text} initialText={failed.text} initialError={failed.error} />
+      <PgnForm initialText={text} initialError={failed.error} />
     </Page>
   );
 }

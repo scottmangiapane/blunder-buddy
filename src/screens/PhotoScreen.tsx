@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { hasCamera } from '../photo/pickPhoto';
-import { middle } from '../photo/readBoard';
+import { middle } from '../photo/geometry';
 import { useInBrowser } from '../state/useInBrowser';
 import { usePhotoReader } from '../state/usePhotoReader';
 import { color, STACK_GAP, textStyle } from '../theme';
@@ -14,7 +14,7 @@ import { Page } from '../components/Page';
 export function PhotoScreen() {
   const { width, height } = useWindowDimensions();
   const camera = useInBrowser() && hasCamera();
-  const { photo, corners, sure, busy, error, choose, startOver, setCorners, snap, read } = usePhotoReader();
+  const { photo, corners, sure, busy, error, choose, startOver, drag, snap, read } = usePhotoReader();
   const openEditor = async () => {
     const link = await read();
     if (link) router.push(link);
@@ -56,8 +56,8 @@ export function PhotoScreen() {
             photo={photo}
             width={Math.min(width, 900)}
             height={Math.max(320, height - 260)}
-            corners={corners ?? middle(photo.pixels)}
-            onChange={setCorners}
+            corners={corners ?? middle(photo)}
+            onChange={drag}
             onDone={snap}
           />
         </View>

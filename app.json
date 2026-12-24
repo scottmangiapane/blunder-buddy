@@ -15,7 +15,14 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.scottmangiapane.blunderbuddy",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -23,11 +30,39 @@
       "output": "static"
     },
     "plugins": [
-      ["expo-router", { "sitemap": false }]
+      ["expo-router", { "sitemap": false }],
+      "expo-sqlite",
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/*"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of a chess board to read its position.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#14181d",
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 200
+        }
+      ]
     ],
     "scheme": "blunderbuddy",
     "experiments": {
       "baseUrl": "/blunder-buddy"
-    }
+    },
+    "backgroundColor": "#14181d"
   }
 }

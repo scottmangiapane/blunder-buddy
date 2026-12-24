@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { messageOf } from '../core/errors';
 import { positionLink, toFen } from '../core/position';
-import { type Corners, isBoardShaped } from '../photo/geometry';
-import { closeModels, preloadModels } from '../photo/models';
+import { type Corners, middle } from '../photo/geometry';
 import { pickPhoto } from '../photo/pickPhoto';
-import { findBoard, middle, readPieces } from '../photo/readBoard';
-import { boardFit, snapCorners, toGray } from '../photo/snap';
+import { closeReader, findBoard, preloadReader, readPieces, snapCorners } from '../photo/reader';
 import type { Photo } from '../photo/types';
 import { handOver } from './photoReading';
 
@@ -18,12 +16,13 @@ export function usePhotoReader() {
   const [error, setError] = useState('');
   /** The latest photo, so that a slow answer about an earlier one is ignored. */
   const current = useRef<Photo | null>(null);
+  const moves = useRef(0);
 
   useEffect(() => {
-    preloadModels();
+    preloadReader();
     return () => {
       current.current = null;
-      closeModels();
+      closeReader();
     };
   }, []);
 
@@ -36,7 +35,7 @@ export function usePhotoReader() {
       current.current = picked;
       setPhoto(picked);
       setCorners(null);
-      const found = await findBoard(picked.pixels);
+      const found = await findBoard();
       if (current.current !== picked) return;
       setCorners(found.corners);
       setSure(found.sure);
@@ -44,7 +43,7 @@ export function usePhotoReader() {
       if (current.current !== picked) return;
       setError(messageOf(e, 'That photo couldn’t be opened.'));
       if (picked) {
-        setCorners(middle(picked.pixels));
+        setCorners(middle(picked));
         setSure(false);
       }
     }
@@ -52,16 +51,24 @@ export function usePhotoReader() {
 
   const startOver = () => {
     current.current = null;
+    moves.current++;
     setPhoto(null);
     setError('');
   };
 
-  const snap = (rough: Corners) => {
-    const gray = toGray(photo!.pixels);
-    const snapped = snapCorners(gray, rough);
-    const good = isBoardShaped(snapped) && Math.abs(boardFit(gray, snapped)) > 0.6;
-    if (good) setCorners(snapped);
-    setSure(good);
+  const snap = async (rough: Corners) => {
+    const move = ++moves.current;
+    const found = await snapCorners(rough).catch(() => null);
+    // Unless a corner has been moved again meanwhile.
+    if (!found || move !== moves.current) return;
+    setCorners(found.corners);
+    setSure(found.sure);
+  };
+
+  /** For while a corner is being dragged. */
+  const drag = (next: Corners) => {
+    moves.current++;
+    setCorners(next);
   };
 
   /** Gives the link to the position editor, or null if the pieces couldn't be read. */
@@ -70,9 +77,9 @@ export function usePhotoReader() {
     setBusy(true);
     setError('');
     try {
-      const reading = await readPieces(photo.pixels, corners);
+      const reading = await readPieces(corners);
       const link = positionLink('setup', toFen(reading.setup));
-      handOver(link, { ...reading, uri: photo.uri, width: photo.pixels.width, height: photo.pixels.height });
+      handOver(link, { ...reading, ...photo });
       return link;
     } catch (e) {
       setError(messageOf(e, 'That photo couldn’t be read.'));
@@ -82,5 +89,5 @@ export function usePhotoReader() {
     }
   };
 
-  return { photo, corners, sure, busy, error, choose, startOver, setCorners, snap, read };
+  return { photo, corners, sure, busy, error, choose, startOver, drag, snap, read };
 }
