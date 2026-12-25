@@ -20,6 +20,25 @@ This project also includes:
     https://huggingface.co/datasets/dopaul/chess-pieces-merged
   - Chess Board Dataset, (c) 2019 Samuel Ryan, Mukund Venkateswaran, Kurt Convey,
     Michael Deng, MIT. https://github.com/samryan18/chess-dataset
+  drawings of boards that use these 3D chess sets, changed in shape and color, all CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/):
+  - Chess Pieces by aitordsgn.
+    https://sketchfab.com/3d-models/chess-pieces-d2d7fec42d0a405d910b3ef751b30f38
+  - Chess Pieces by DG_GROUP.
+    https://sketchfab.com/3d-models/chess-pieces-3955d7df75c747e384dcced32b3f7ae1
+  - Chess Set by stealth86.
+    https://sketchfab.com/3d-models/chess-set-e85d57303a584cf494aaa1fe655b6703
+  - Chess by YarikLegendary.
+    https://sketchfab.com/3d-models/chess-a115419222b84d698c83964a92fc27e0
+  - Chess by assis.threedee.
+    https://sketchfab.com/3d-models/chess-c583181d79d840de8e60eed90d30fd95
+  - Chess pieces by Mze kanyutie.
+    https://sketchfab.com/3d-models/chess-pieces-951dca68ae9f4b50a8c1f56a25f4f398
+  - Chess pieces by nikolokko.
+    https://sketchfab.com/3d-models/chess-pieces-6c30b70322ff4ebfb5874cf51a4e2bba
+  - Wooden Chess Set by cmzw.
+    https://sketchfab.com/3d-models/wooden-chess-set-90151fb0fb294e56b45e52b001a884db
+  and a chess set, rooms and wood from https://polyhaven.com, CC0,
   and drawings of chess apps that use these piece sets, from
   https://github.com/lichess-org/lila/tree/master/public/piece:
   - Cburnett by Colin M.L. Burnett and Merida by Armando Hernandez Marroquin, GPLv2 or later.

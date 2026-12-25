@@ -7,8 +7,8 @@ for improving the models.
 - `pieces`: says what is on each of the 64 squares. Trained on drawn boards, about 1,400 real photos
   and drawn chess apps.
 
-They are written for a Mac with Apple silicon (`mps`) and Google Chrome. Training both takes about an
-hour and a half on one that stays awake.
+They are written for a Mac with Apple silicon (`mps`) and Google Chrome. Training both takes a few
+hours on one that stays awake.
 
 ## Setup
 
@@ -20,6 +20,10 @@ Everything below runs from an empty work folder outside the project, because it 
 
 ## Steps
 
+0. **Get 3D sets, rooms and wood.** From [Poly Haven](https://polyhaven.com), put the glTF chess set in
+   `local/polyhaven/chess_set/`, about 40 mostly indoor HDRIs (1K `.hdr`) in `local/polyhaven/hdri/`, and about 30
+   wood color textures (`.jpg`) in `local/polyhaven/wood/`. Download the Sketchfab sets credited in
+   `public/licenses.txt` as `.glb`, named as in `models.py`, then run `python $T/models.py <their folder>`.
 1. **Draw boards.** `node $T/render/positions.mjs games.pgn positions.json`, with any few dozen games. Then
    `node $T/render/draw.mjs positions.json syn 0 4000`, and again from 4000 and 8000. These can run together.
 2. **Train the finder.** `python $T/find.py 10`
@@ -37,6 +41,10 @@ Everything below runs from an empty work folder outside the project, because it 
    The real photos and drawn boards are there so that it doesn't forget them.
 9. **Export.** `python $T/export.py small pieces3.pt finder.pt <project>/public/photo-reader`
 
+To improve the current models instead, draw 9,000 new boards and continue from `local/pieces.pt`, with everything in
+place from steps 4 to 7: `python $T/train.py --init pieces.pt --ep 3 --lr 4e-4 --real 3 --digital 4500 --out new.pt`.
+That is how the current one was made.
+
 `crops.py` and `snap.py` must do the same as `src/photo/geometry.ts` and `src/photo/snap.ts`.
 
 ## Testing
@@ -46,9 +54,9 @@ holds the answers: `{"01": {"corners": [[x, y], ...], "rows": ["rnbqkbnr", ...]}
 the top left and rows as seen in the photo. Training prints the number of mistakes per board for every folder
 in the work folder that has a `test.json`, so photos and screenshots can be kept apart.
 
-The current models average 3.2 mistakes in the app on 16 photos of real boards, and none on 11 screenshots of
+The current models average 2.7 mistakes in the app on 16 photos of real boards, and none on 11 screenshots of
 Chess.com and Lichess. On 60 boards from [Chess Positions](https://www.kaggle.com/datasets/koryakinp/chess-positions),
-in styles it never saw, they average 0.9. Those use Chess.com's pieces, so test on them but don't train on them.
+in styles it never saw, they average 0.6. Those use Chess.com's pieces, so test on them but don't train on them.
 
 ## `local/`
 
@@ -57,4 +65,5 @@ from, the answers for the test pictures (`test-*.json`), and the `positions.json
 
 ## Photos and pieces
 
-Credits are in `public/licenses.txt`. Add any new set there, and check that its license allows this.
+Credits are in `public/licenses.txt`. Add any new set there, and check that its license allows this. Don't use Sketchfab
+models tagged "NoAI".

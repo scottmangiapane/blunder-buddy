@@ -12,10 +12,15 @@ const [, , positionsFile, out, first, count, sets] = process.argv;
 fs.mkdirSync(out, { recursive: true });
 
 const three = path.join(import.meta.dirname, '../node_modules/three');
+const local = path.join(import.meta.dirname, '../local');
+const list = (folder) => fs.readdirSync(path.join(local, folder)).filter((name) => !name.startsWith('.'));
 const server = http.createServer(({ url }, response) => {
+  if (url === '/assets') return response.end(JSON.stringify({ rooms: list('polyhaven/hdri'), woods: list('polyhaven/wood'), sets: list('sets') }));
   if (url === '/sets') return response.end(JSON.stringify(fs.readdirSync(sets).filter((name) => fs.existsSync(path.join(sets, name, 'wK.svg')))));
   const file =
     url === '/' ? path.join(import.meta.dirname, sets ? 'digital.html' : 'page.html')
+    : url.startsWith('/polyhaven/') ? path.join(local, url)
+    : url.startsWith('/sets3d/') ? path.join(local, 'sets', url.slice(8))
     : url.startsWith('/sets/') ? path.join(sets, url.slice(6))
     : path.join(three, url.startsWith('/jsm/') ? 'examples' : 'build', url);
   if (!fs.existsSync(file)) return response.writeHead(404).end();

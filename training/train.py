@@ -13,7 +13,7 @@ a.add_argument('--out', default='pieces.pt')
 a.add_argument('--init')
 a.add_argument('--real', type=int, default=0)
 a.add_argument('--syn', default='syn')
-a.add_argument('--digital', type=int, default=0, help='how many, with at most as many drawn boards')
+a.add_argument('--digital', type=int, default=0)
 a = a.parse_args()
 dev = 'mps'
 
@@ -36,7 +36,7 @@ if __name__ == '__main__':
     val = it[:n]
     tr = it[n:]
     if a.digital:
-        tr = tr[:a.digital] + load('digital')[:a.digital]
+        tr = tr + load('digital')[:a.digital]
     if a.real:
         tr = tr + load('real') * a.real + load('real_sam') + load('real_felix') * 2 + load('real_fenit') * 3
     print(len(tr), flush=True)

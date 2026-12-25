@@ -1,7 +1,7 @@
 <!doctype html><script type="importmap">{"imports":{"three":"/three.module.js","three/addons/":"/jsm/"}}</script><script type="module">
 import * as T from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 let seed = 1;
 const R = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const U = (a, b) => a + (b - a) * R(), N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()), pick = a => a[Math.floor(R() * a.length)], ch = p => R() < p;
@@ -9,19 +9,41 @@ const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 r.shadowMap.enabled = true;
 r.shadowMap.type = T.PCFSoftShadowMap;
 r.toneMapping = T.NeutralToneMapping;
-const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
+const assets = await (await fetch('/assets')).json();
+const each = async (names, load) => Promise.all(names.map(load));
+/** Rooms, to light the scene and to see behind the table. */
+const pmrem = new T.PMREMGenerator(r);
+const rooms = await each(assets.rooms, async (name) => {
+    const view = await new HDRLoader().loadAsync(`/polyhaven/hdri/${name}`);
+    view.mapping = T.EquirectangularReflectionMapping;
+    return { view, light: pmrem.fromEquirectangular(view).texture };
+});
+/** Photos of wood, small enough to recolor quickly, with their average color. */
+const woods = await each(assets.woods, async (name) => {
+    const img = await createImageBitmap(await (await fetch(`/polyhaven/wood/${name}`)).blob(), { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'high' });
+    const k = new OffscreenCanvas(512, 512), g = k.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const { data } = g.getImageData(0, 0, 512, 512), mean = [0, 0, 0];
+    for (let i = 0; i < data.length; i++) if (i % 4 < 3) mean[i % 4] += data[i] / 262144;
+    return { data, mean, fine: !/plank|floor|panel|strand/.test(name) };
+});
+/** Pieces from downloaded 3D sets, as models.py leaves them. */
+const models = await each(assets.sets, async (name) => {
+    const pieces = await each([...'kqbnrp'], async (t) => [t, new Float32Array(await (await fetch(`/sets3d/${name}/${t}.bin`)).arrayBuffer())]);
+    return { name, pieces: Object.fromEntries(pieces) };
+});
 const V = (x, y) => new T.Vector2(Math.max(x, .0005), y);
 const col = (h, s, l) => new T.Color().setHSL(((h % 1) + 1) % 1, Math.min(1, Math.max(0, s)), Math.min(1, Math.max(0, l)));
-function wood(c, contrast, size = 256, vert = false) {
+function wood(c, contrast, size = 256, vert = false, fine = false) {
     const k = document.createElement('canvas');
     k.width = k.height = size;
     const g = k.getContext('2d');
     g.fillStyle = '#' + c.getHexString();
     g.fillRect(0, 0, size, size);
-    for (let i = 0; i < size * .7; i++) {
+    for (let i = 0; i < size * (fine ? 1.6 : .7); i++) {
         const d = ch(.6);
         g.strokeStyle = d ? `rgba(0,0,0,${U(0, contrast)})` : `rgba(255,240,210,${U(0, contrast * .6)})`;
-        g.lineWidth = U(.4, 3);
+        g.lineWidth = fine ? U(.2, 1.1) : U(.4, 3);
         g.beginPath();
         let x = U(0, size), a = U(2, 12), f = U(.005, .03), p = U(0, 6);
         for (let y = 0; y <= size; y += 16) {
@@ -35,23 +57,107 @@ function wood(c, contrast, size = 256, vert = false) {
     t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
 }
+/** A photo of wood, as it is or recolored. */
+function photoWood(c, keep = 0, coarse = false) {
+    const from = pick(coarse ? woods : woods.filter((w) => w.fine)), k = new OffscreenCanvas(512, 512), g = k.getContext('2d'), to = g.createImageData(512, 512);
+    const rgb = c.clone().convertLinearToSRGB(), want = [rgb.r * 255, rgb.g * 255, rgb.b * 255].map((v, i) => v * (1 - keep) + from.mean[i] * keep), strong = U(.6, 1.2);
+    const [r0, g0, b0] = from.mean, own = keep === 1;
+    for (let i = 0; i < from.data.length; i += 4) {
+        const { data } = from, grain = 1 + Math.max(-.45, Math.min(.45, ((data[i] + data[i + 1] + data[i + 2]) / (r0 + g0 + b0) - 1) * strong));
+        for (let k = 0; k < 3; k++)
+            to.data[i + k] = own ? data[i + k] : want[k] * grain;
+        to.data[i + 3] = 255;
+    }
+    g.putImageData(to, 0, 0);
+    return k;
+}
+function woodTexture(c, keep, coarse) {
+    const t = new T.CanvasTexture(photoWood(c, keep, coarse));
+    t.colorSpace = T.SRGBColorSpace;
+    t.wrapS = t.wrapT = T.MirroredRepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+}
 // ---- pieces
+/** A downloaded set, stretched a little so that no two are quite alike. */
+function fromModel({ pieces }, s) {
+    const tall = U(.92, 1.08), wide = U(.94, 1.12), widest = pieces.k.reduce((most, v, i) => i % 6 ? most : Math.max(most, Math.abs(v)), 0) * s.h.k * wide;
+    const size = s.h.k * Math.min(1, .44 / widest);
+    return Object.fromEntries(Object.entries(pieces).map(([t, data]) => {
+        const own = U(.96, 1.04), n = data.length / 6, at = new Float32Array(n * 3), facing = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+        const scale = [size * wide, size * tall * own, size * wide];
+        for (let i = 0; i < n; i++) {
+            for (let k = 0; k < 3; k++) {
+                at[i * 3 + k] = data[i * 6 + k] * scale[k];
+                facing[i * 3 + k] = data[i * 6 + 3 + k] / scale[k];
+            }
+            uv[i * 2] = at[i * 3] * .8 + at[i * 3 + 2] * .6;
+            uv[i * 2 + 1] = at[i * 3 + 1];
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(at, 3));
+        g.setAttribute('normal', new T.BufferAttribute(facing, 3));
+        g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+        g.normalizeNormals();
+        return [t, { g, a: null }];
+    }));
+}
 function lathe(pts, seg = 40) { const g = new T.LatheGeometry(pts.map(p => V(...p)), seg); g.computeVertexNormals(); return g.toNonIndexed(); }
 const box = (w, h, d, x = 0, y = 0, z = 0) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); return g.toNonIndexed(); };
 const strip = g => { for (const k of Object.keys(g.attributes))
     if (!['position', 'normal', 'uv'].includes(k))
         g.deleteAttribute(k); return g; };
 const merge = a => mergeGeometries(a.map(strip));
+/** Blocks standing in a ring, with gaps between them. */
+function blocks(n, inner, outer, y, height, filled) {
+    return Array.from({ length: n }, (_, i) => {
+        const a = i * 6.2832 / n, b = a + 6.2832 / n * filled, shape = new T.Shape();
+        shape.absarc(0, 0, outer, a, b, false);
+        shape.absarc(0, 0, inner, b, a, true);
+        const g = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 5 });
+        g.rotateX(-1.5708);
+        g.translate(0, y, 0);
+        return g.index ? g.toNonIndexed() : g;
+    });
+}
 function arc(cy, rx, ry, a0, a1, n = 12) { return Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [Math.cos(a) * rx, cy + Math.sin(a) * ry]; }); }
 function style() {
-    const kind = pick(['staunton', 'staunton', 'staunton', 'staunton', 'club', 'simple']);
+    const kind = pick(['turned', 'turned', 'turned', 'staunton', 'staunton', 'travel', 'travel', 'travel', 'club', 'simple']);
+    const travel = kind === 'travel', plain = travel || kind === 'simple';
     return { kind,
-        neck: U(.34, .55), conc: U(1.4, 3.2), step: U(.05, .11), plinth: U(.05, .1), rings: kind === 'simple' ? pick([1, 1, 2]) : pick([1, 2, 2, 3]), ringR: U(.55, .85),
-        king: pick(['cross', 'cross', 'cross', 'flat', 'flat', 'ball', 'tip', 'block']), queen: pick(['ball', 'ball', 'spike', 'spike', 'cup', 'disc']), bishop: pick(['slit', 'slit', 'slit', 'plain', 'point', 'knob']), rook: pick(['cren', 'cren', 'cren', 'plain']), knight: pick([0, 0, 1, 2, 3]), kn: Array.from({ length: 40 }, () => N()), knw: U(.3, .5), smooth: ch(.7),
-        h: { k: U(1.55, 1.95), q: 0, b: 0, n: 0, r: 0, p: 0 }, base: U(.36, .43) };
+        neck: kind === 'turned' ? U(.25, .38) : travel ? U(.32, .5) : U(.28, .44), dome: U(.4, .95), bell: U(.45, .62), flare: U(0, .25),
+        conc: travel ? U(.9, 2) : U(1.4, 3.2), step: U(.05, .11), plinth: travel ? U(.06, .2) : U(.05, .1), rings: plain ? pick([1, 1, 2]) : pick([1, 2, 2, 3]), ringR: travel ? U(.7, 1) : U(.55, .85),
+        king: pick(travel ? ['tip', 'tip', 'ball', 'block', 'flat'] : ['cross', 'cross', 'cross', 'flat', 'flat', 'ball', 'tip', 'block']),
+        queen: pick(travel ? ['ball', 'ball', 'crown', 'cup', 'disc'] : ['crown', 'crown', 'crown', 'spike', 'spike', 'ball', 'cup', 'disc']),
+        bishop: pick(travel ? ['point', 'point', 'point', 'knob', 'plain'] : ['slit', 'slit', 'slit', 'plain', 'point', 'knob']),
+        rook: pick(travel ? ['plain', 'plain', 'cren'] : ['cren', 'cren', 'cren', 'plain']),
+        horse: plain || ch(.12) ? -1 : pick([0, 0, 1, 2]), wide: U(.85, 1.2), mane: ch(.5), cut: { tilt: U(.5, .95), width: U(.07, .13), depth: U(.75, 1.15), up: U(.2, .45) }, knight: pick([0, 0, 1, 2, 3, 4, 5]), slim: U(.2, .7), ears: ch(plain ? .3 : .85), kn: Array.from({ length: 40 }, () => N()), knw: U(.3, .5), smooth: ch(plain ? .35 : .7),
+        h: { k: travel ? U(1.25, 1.75) : U(1.55, 1.95), q: 0, b: 0, n: 0, r: 0, p: 0 }, tall: travel ? U(1.9, 2.6) : U(2.2, 3) };
 }
-function dims(s) { const k = s.h.k; s.h.q = k * U(.82, .93); s.h.b = k * U(.66, .8); s.h.n = k * U(.55, .7); s.h.r = k * U(.48, .62); s.h.p = k * U(.42, .56); const b = s.base; s.b = { k: b, q: b * U(.93, 1), b: b * U(.8, .93), n: b * U(.82, .95), r: b * U(.82, .97), p: b * U(.68, .82) }; return s; }
+function dims(s) { const k = s.h.k; s.h.q = k * U(.82, .93); s.h.b = k * U(.66, .8); s.h.n = k * U(.55, .7); s.h.r = k * U(.48, .62); s.h.p = k * U(.42, .56); const b = Math.max(.27, Math.min(.41, k / s.tall / 2)); s.b = { k: b, q: b * U(.93, 1), b: b * U(.8, .93), n: b * U(.82, .95), r: b * U(.82, .97), p: b * U(.68, .82) }; return s; }
+/** A wide base with a rounded shoulder and a thin stem, like most wooden sets. */
+function turned(s, rb, top, nk) {
+    const p = [[0, 0], [rb * .96, 0], ...arc(s.plinth * .8, rb, s.plinth * .8, -1, 1.1, 6)];
+    let y = s.plinth * 1.6;
+    const shoulder = rb * .86, dome = Math.min(rb * s.dome, (top - y) * .5), foot = Math.max(nk * 1.15, rb * s.bell);
+    p.push([rb * .8, y], [shoulder, y + s.step * .25]);
+    y += s.step * .25;
+    for (let i = 1; i <= 8; i++) {
+        const a = i / 8 * 1.5708;
+        p.push([foot + (shoulder - foot) * Math.cos(a), y + dome * Math.sin(a)]);
+    }
+    y += dome;
+    p.push([foot * 1.04, y + s.step * .15], [foot * .92, y + s.step * .3]);
+    y += s.step * .3;
+    for (let i = 1; i <= 10; i++) {
+        const t = i / 10;
+        p.push([nk + (foot * .92 - nk) * Math.pow(1 - t, s.conc * .8) + nk * s.flare * t ** 4, y + (top - y) * t]);
+    }
+    return p;
+}
 function body(s, rb, top, nk) {
+    if (s.kind === 'turned' && top > rb * .9)
+        return turned(s, rb, top, nk);
     const p = [[0, 0], [rb * .97, 0], [rb, s.plinth * .3], [rb, s.plinth]];
     let y = s.plinth;
     const steps = s.kind === 'simple' ? 1 : 2;
@@ -75,8 +181,29 @@ function collar(s, p, y, nk, rb, n) { for (let i = 0; i < n; i++) {
     p.push([nk * 1.05, y], [w, y + h * .3], [w, y + h * .8], [nk * 1.1, y + h * 1.2]);
     y += h * 1.5;
 } return y; }
+/** A bishop's head with a slanted cut in one side. The inside of the cut is separate, to be darker. */
+function cutHead(profile, radius, middle, { tilt, width, depth }) {
+    const rows = 90, around = 96, curve = new T.SplineCurve(profile.map(([x, y]) => new T.Vector2(x, y)));
+    const fine = new T.LatheGeometry(curve.getPoints(rows).map((p) => V(p.x, p.y)), around);
+    const at = fine.attributes.position, inside = [];
+    for (let i = 0; i < at.count; i++) {
+        const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+        const off = Math.abs((y - middle) * Math.cos(tilt) - x * Math.sin(tilt)), edge = radius * (1 - depth);
+        inside.push(off < radius * width && x > edge);
+        if (inside[i])
+            at.setX(i, edge);
+    }
+    fine.computeVertexNormals();
+    const faces = [[], []];
+    for (let i = 0; i < fine.index.count; i += 3) {
+        const face = [0, 1, 2].map((k) => fine.index.getX(i + k));
+        faces[face.some((k) => inside[k]) ? 1 : 0].push(...face);
+    }
+    const [solid, groove] = faces.map((index) => { const g = fine.clone(); g.setIndex(index); return g.toNonIndexed(); });
+    return { solid, groove };
+}
 function piece(t, s) {
-    const h = s.h[t], rb = s.b[t], nk = rb * s.neck * (t === 'r' ? 1.5 : t === 'p' ? .95 : 1), acc = [];
+    const h = s.h[t], rb = s.b[t], nk = rb * s.neck * (t === 'r' ? 1.4 : t === 'p' ? .95 : 1), acc = [];
     let g;
     if (t === 'p') {
         const hr = rb * U(.52, .68), top = h - hr * 1.8;
@@ -94,13 +221,14 @@ function piece(t, s) {
         }
         else
             head = arc(cy, hr, hh, -1.1, 1.45, 14);
-        g = [lathe([...p, ...head, ...(fin ? arc(h - fin, fin, fin, -1.2, 1.5708, 8) : [])])];
+        const finial = fin ? arc(h - fin, fin, fin, -1.2, 1.5708, 8) : [];
         if (s.bishop === 'slit') {
-            const b = new T.BoxGeometry(hr * 1.02, hr * .16, hr * 1.85);
-            b.rotateZ(U(.5, .9));
-            b.translate(hr * .47, cy + hh * .38, 0);
-            acc.push(b.toNonIndexed());
+            const { solid, groove } = cutHead(head, hr, cy + hh * s.cut.up, s.cut);
+            g = [lathe([...p, head[0]]), solid, lathe([head.at(-1), ...finial])];
+            acc.push(groove);
         }
+        else
+            g = [lathe([...p, ...head, ...finial])];
     }
     if (t === 'r') {
         const w = rb * U(.68, .85), hh = h * U(.2, .28), top = h - hh;
@@ -110,20 +238,16 @@ function piece(t, s) {
         p.push([w * .8, top + hh * .08], [w, top + hh * .3], [w, hy], [w * .68, hy], [w * .66, hy - hh * .3], [0, hy - hh * .3]);
         g = [lathe(p)];
         if (cr) {
-            const n = pick([4, 5, 6, 6, 8]);
-            for (let i = 0; i < n; i++) {
-                const c = new T.CylinderGeometry(w, w, hh * .4, 8, 1, false, i * 6.283 / n, 6.283 / n * .64);
-                const q = new T.CylinderGeometry(w * .68, w * .68, hh * .4, 8, 1, true, i * 6.283 / n, 6.283 / n * .64);
-                c.translate(0, h - hh * .2, 0);
-                g.push(c.toNonIndexed());
-            }
+            g.push(...blocks(pick([4, 4, 5, 6, 6, 8]), w * U(.62, .74), w, hy - .002, h - hy, U(.55, .78)));
         }
     }
     if (t === 'q') {
         const w = rb * U(.55, .72), hh = h * U(.13, .19), ball = U(.045, .085), top = h - ball * 1.5 - hh;
         const p = body(s, rb, top - s.step * s.rings * .55, nk * .95);
         collar(s, p, top - s.step * s.rings * .55, nk * .95, rb, s.rings);
-        if (s.queen === 'disc')
+        if (s.queen === 'crown')
+            p.push([nk, top], [w * .62, top + hh * .3], [w * 1.02, top + hh * .75], [w * .84, top + hh * .75], [w * .7, top + hh * .6]);
+        else if (s.queen === 'disc')
             p.push([nk, top], [w * 1.05, top + hh * .4], [w * 1.05, top + hh * .7], [w * .5, top + hh]);
         else
             p.push([nk * .95, top], [w * .75, top + hh * .45], [w, top + hh * .95], [w * .9, top + hh], [w * .75, top + hh * .92]);
@@ -131,6 +255,9 @@ function piece(t, s) {
             p.push(...arc(top + hh * .85, w * .7, hh * .4, 0, 1.2, 6));
         p.push(...arc(h - ball, ball, ball, -1.3, 1.5708, 8));
         g = [lathe(p)];
+        if (s.queen === 'crown') {
+            g.push(...blocks(pick([7, 8, 9, 10, 12]), w * .8, w * 1.04, top + hh * .74, hh * .32, U(.6, .8)));
+        }
         if (s.queen === 'spike') {
             const n = pick([6, 8, 8, 10]);
             for (let i = 0; i < n; i++) {
@@ -172,7 +299,14 @@ function piece(t, s) {
         p.push([0, by]);
         g = [lathe(p)];
         const H = h - by * .85;
-        const S = [[[-.3, 0], [-.4, .25], [-.38, .5], [-.24, .76], [-.1, .9], [-.05, 1.02], [.03, .9], [.16, .84], [.34, .64], [.45, .5], [.4, .4], [.28, .4], [.12, .46], [.06, .4], [.16, .24], [.3, 0]], [[-.26, 0], [-.3, .3], [-.28, .62], [-.12, .92], [0, 1], [.14, .92], [.42, .66], [.44, .52], [.3, .48], [.12, .5], [.2, .2], [.26, 0]], [[-.2, 0], [-.22, .45], [-.3, .62], [-.2, .98], [.42, .98], [.46, .66], [.16, .6], [.18, 0]], [[-.28, 0], [-.26, .4], [-.36, .72], [-.18, .98], [-.02, 1.04], [.1, .9], [.48, .72], [.5, .56], [.2, .52], [.2, .25], [.28, 0]]][s.knight].map(([x, y], i) => [x + s.kn[i] * .025, y + (y > 0 ? s.kn[i + 20] * .02 : 0)]);
+        const ear = (w, z, size) => [-1, 1].map((side) => { const c = new T.ConeGeometry(size, H * .17, 5); c.translate(0, by * .85 + H * 1.01, side * z); return c.toNonIndexed(); });
+        if (s.horse >= 0) {
+            const parts = horse(s, rb * 2.05, H, rb);
+            parts.forEach((x) => x.translate(0, by * .85, 0));
+            g.push(...parts, ...(s.ears ? ear(0, rb * .15, rb * .1) : []));
+            return { g: merge(g), a: null };
+        }
+        const S = [[[-.3, 0], [-.4, .25], [-.38, .5], [-.24, .76], [-.1, .9], [-.05, 1.02], [.03, .9], [.16, .84], [.34, .64], [.45, .5], [.4, .4], [.28, .4], [.12, .46], [.06, .4], [.16, .24], [.3, 0]], [[-.26, 0], [-.3, .3], [-.28, .62], [-.12, .92], [0, 1], [.14, .92], [.42, .66], [.44, .52], [.3, .48], [.12, .5], [.2, .2], [.26, 0]], [[-.2, 0], [-.22, .45], [-.3, .62], [-.2, .98], [.42, .98], [.46, .66], [.16, .6], [.18, 0]], [[-.28, 0], [-.26, .4], [-.36, .72], [-.18, .98], [-.02, 1.04], [.1, .9], [.48, .72], [.5, .56], [.2, .52], [.2, .25], [.28, 0]], [[-.3, 0], [-.4, .2], [-.41, .42], [-.34, .64], [-.2, .82], [-.08, .92], [-.04, 1.03], [.04, .93], [.14, .86], [.26, .72], [.42, .57], [.44, .48], [.36, .43], [.26, .46], [.12, .47], [.04, .4], [.1, .26], [.24, .12], [.3, 0]], [[-.28, 0], [-.34, .3], [-.32, .6], [-.2, .84], [-.06, .95], [0, 1.02], [.06, .92], [.2, .78], [.34, .56], [.36, .42], [.28, .38], [.16, .46], [.02, .42], [-.02, .3], [.12, .16], [.28, 0]]][s.knight].map(([x, y], i) => [x + s.kn[i] * .025, y + (y > 0 ? s.kn[i + 20] * .02 : 0)]);
         const w = rb * 2.05, sh = new T.Shape();
         sh.moveTo(S[0][0] * w, 0);
         if (s.smooth && s.knight !== 2)
@@ -186,13 +320,46 @@ function piece(t, s) {
         const q = e.attributes.position;
         for (let i = 0; i < q.count; i++) {
             const y = q.getY(i) / H, x = q.getX(i) / w;
-            q.setZ(i, q.getZ(i) * (1.25 - .45 * y - Math.max(0, x) * .5));
+            q.setZ(i, q.getZ(i) * (1.25 - s.slim * Math.max(0, y) - Math.max(0, x) * .5));
         }
         e.computeVertexNormals();
         e.translate(0, by * .85, 0);
         g.push(e.index ? e.toNonIndexed() : e);
+        if (s.ears)
+            for (const side of [-1, 1]) {
+                const c = new T.ConeGeometry(d * .16, H * .2, 5);
+                c.translate(-.03 * w, by * .85 + H * 1.0, side * d * .17);
+                g.push(c.toNonIndexed());
+            }
     }
     return { g: merge(g), a: acc.length ? merge(acc) : null };
+}
+/** Outlines of a horse's head and neck, looking right. */
+const HORSES = [
+    [[-.3, 0], [-.36, .2], [-.36, .42], [-.3, .62], [-.18, .8], [-.06, .92], [0, .98], [.07, .92], [.15, .84], [.28, .72], [.42, .6], [.47, .52], [.43, .43], [.34, .4], [.25, .39], [.18, .35], [.17, .28], [.22, .18], [.28, .09], [.3, 0]],
+    [[-.27, 0], [-.34, .25], [-.33, .5], [-.24, .74], [-.1, .9], [0, .99], [.08, .92], [.2, .8], [.33, .62], [.4, .46], [.35, .36], [.26, .33], [.18, .33], [.15, .27], [.18, .18], [.24, .08], [.27, 0]],
+    [[-.3, 0], [-.33, .22], [-.29, .46], [-.24, .68], [-.12, .86], [.02, .97], [.1, .9], [.24, .82], [.42, .7], [.49, .6], [.46, .52], [.36, .5], [.24, .5], [.14, .44], [.13, .34], [.2, .2], [.28, .08], [.3, 0]],
+];
+/** One solid block with rounded edges, wide at the shoulders and narrow at the head, like a carved knight. */
+function horse(s, w, H, rb) {
+    const outline = HORSES[s.horse].map(([x, y], i) => new T.Vector3((x + s.kn[i] * .012) * w, (y + (y ? s.kn[i + 20] * .01 : 0)) * H, 0));
+    const curve = new T.CatmullRomCurve3(outline, true, 'catmullrom', .5).getPoints(80).slice(0, -1);
+    curve.forEach((p, i) => { if (s.mane && p.x < -.08 * w && p.y > .25 * H && i % 2) p.x -= .022 * w; });
+    const edge = .065 * w, depth = .5, bevel = .75;
+    let g = new T.ExtrudeGeometry(new T.Shape(curve.map((p) => new T.Vector2(p.x, p.y))), { depth, steps: 1, bevelEnabled: true, bevelThickness: bevel, bevelSize: edge, bevelOffset: -edge, bevelSegments: 5 });
+    const at = g.attributes.position, thick = (y) => .66 - .3 * Math.min(1, y / .6) - .1 * Math.max(0, y - .6) / .4;
+    for (let i = 0; i < at.count; i++) {
+        const [x, y] = [at.getX(i) / w, at.getY(i) / H];
+        const nose = y > .35 ? Math.max(0, x - .1) * .5 : 0;
+        at.setZ(i, (at.getZ(i) - depth / 2) / (depth / 2 + bevel) * (thick(y) - nose) * rb * s.wide);
+    }
+    g.deleteAttribute('uv');
+    g.deleteAttribute('normal');
+    g = mergeVertices(g, 1e-4);
+    g.computeVertexNormals();
+    g.setAttribute('uv', new T.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, (_, i) => [g.attributes.position.getX(i) / w + .5, g.attributes.position.getY(i) / H]).flat(), 2));
+    const eyes = [1, -1].map((side) => { const e = new T.SphereGeometry(rb * .07, 6, 5); e.translate(.14 * w, .72 * H, side * rb * .33 * s.wide); return e.toNonIndexed(); });
+    return [g.toNonIndexed(), ...eyes];
 }
 // ---- scene
 const WHITE = [[.11, .55, .72], [.12, .45, .8], [.1, .5, .62], [.13, .65, .76], [.09, .2, .9], [.07, .6, .6], [.05, .55, .55], [.1, .6, .5], [.12, .1, .93]], BLACK = [[.03, .5, .13], [.05, .35, .08], [.02, .6, .2], [.06, .1, .05], [.04, .5, .26], [.6, .15, .08], [.07, .45, .17], [0, .05, .04]];
@@ -203,7 +370,19 @@ function boardTex(l, d, border, opt) {
     k.width = k.height = n;
     const g = k.getContext('2d');
     const o = m * px;
-    const tex = (c, x, y, w, h, ct) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, y, w, h); if (ct)
+    const natural = opt.wood ? new Map([l, d, border].map((c) => [c, photoWood(c, opt.keep)])) : null;
+    const tex = (c, x, y, w, h, ct) => { if (natural) {
+        const size = Math.min(512, U(120, 400)), turn = opt.turn && ch(.5);
+        g.save();
+        g.translate(x + w / 2, y + h / 2);
+        if (turn) g.rotate(1.5708);
+        const whole = w > px * 2;
+        g.drawImage(natural.get(c), whole ? 0 : U(0, 512 - size), whole ? 0 : U(0, 512 - size), whole ? 512 : size, whole ? 512 : size, (turn ? -h : -w) / 2, (turn ? -w : -h) / 2, turn ? h : w, turn ? w : h);
+        g.fillStyle = `rgba(${ch(.5) ? '0,0,0' : '255,245,230'},${U(0, .09)})`;
+        g.fillRect(-w / 2, -h / 2, w, h);
+        g.restore();
+        return;
+    } g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, y, w, h); if (ct)
         for (let i = 0; i < 26 * Math.max(w, h) / px; i++) {
             g.strokeStyle = ch(.6) ? `rgba(0,0,0,${U(0, ct)})` : `rgba(255,235,200,${U(0, ct * .6)})`;
             g.lineWidth = U(.5, 4);
@@ -217,6 +396,14 @@ function boardTex(l, d, border, opt) {
     for (let r = 0; r < 8; r++)
         for (let c = 0; c < 8; c++)
             tex((r + c) % 2 ? d : l, o + c * px, o + r * px, px, px, opt.grain * ((r + c) % 2 ? 1 : .5));
+    for (let i = 0, count = ch(.4) ? U(2, 14) : 0; i < count; i++) {
+        const [x, y, size] = [U(0, n), U(0, n), U(.1, .8) * px], stain = g.createRadialGradient(x, y, 0, x, y, size), c = ch(.5) ? '0,0,0' : '255,245,225';
+        stain.addColorStop(0, `rgba(${c},${U(.03, .16)})`);
+        stain.addColorStop(U(.6, .9), `rgba(${c},.05)`);
+        stain.addColorStop(1, `rgba(${c},0)`);
+        g.fillStyle = stain;
+        g.fillRect(x - size, y - size, 2 * size, 2 * size);
+    }
     if (opt.line) {
         g.strokeStyle = opt.lineCol;
         g.lineWidth = opt.line;
@@ -277,19 +464,25 @@ window.make = async (sd, rows, newSet) => {
         S = dims(style());
         S.tip = ch(.35);
         geo = {};
-        for (const t of 'kqbnrp')
-            geo[t] = piece(t, S);
+        const model = window.model ?? (ch(.45) ? pick(models) : null);
+        if (model)
+            geo = fromModel(model, S);
+        else
+            for (const t of 'kqbnrp')
+                geo[t] = piece(t, S);
     }
     const sc = new T.Scene(), trash = [];
     const t3 = x => (trash.push(x), x);
-    const w = jit(pick(WHITE)), b = jit(pick(BLACK)), gl = U(.15, .8), grain = ch(.6) ? U(.05, .3) : 0;
-    const mat = (c) => t3(new T.MeshPhysicalMaterial({ color: grain ? 0xffffff : c, map: grain ? t3(wood(c, grain, 128, ch(.5))) : null, roughness: gl, clearcoat: ch(.4) ? U(.2, 1) : 0, clearcoatRoughness: U(.05, .4), envMapIntensity: U(.3, 1.1) }));
+    const w = jit(pick(WHITE)), b = jit(pick(BLACK)), gl = U(.15, .8), fine = ch(.75), grain = ch(.7) ? (fine ? U(.02, .13) : U(.05, .3)) : 0;
+    const real = ch(.6), mat = (c) => t3(new T.MeshPhysicalMaterial({ side: T.DoubleSide, color: real || grain ? 0xffffff : c, map: real ? t3(woodTexture(c)) : grain ? t3(wood(c, grain, fine ? 256 : 128, ch(.5), fine)) : null, roughness: gl, clearcoat: ch(.4) ? U(.2, 1) : 0, clearcoatRoughness: U(.05, .4), envMapIntensity: U(.3, 1.1) }));
     const mw = mat(w), mb = mat(b), aw = t3(new T.MeshStandardMaterial({ color: S.tip ? b : w.clone().multiplyScalar(.25), roughness: .6 })), ab = t3(new T.MeshStandardMaterial({ color: S.tip ? w : b.clone().multiplyScalar(.3), roughness: .6 }));
+    const cutW = t3(new T.MeshStandardMaterial({ color: w.clone().multiplyScalar(U(.2, .5)), roughness: .8 })), cutB = t3(new T.MeshStandardMaterial({ color: b.clone().multiplyScalar(.35), roughness: .8 }));
     const add = (p, x, z, y = 0, lie = false) => { const wh = p === p.toUpperCase(), q = geo[p.toLowerCase()], G = new T.Group(), m = new T.Mesh(q.g, wh ? mw : mb); m.castShadow = m.receiveShadow = true; G.add(m); if (q.a) {
-        const a = new T.Mesh(q.a, wh ? aw : ab);
+        const a = new T.Mesh(q.a, p.toLowerCase() === 'b' ? (wh ? cutW : cutB) : wh ? aw : ab);
         a.castShadow = true;
         G.add(a);
-    } const facing = wh === (sideW) ? -1 : 1; G.rotation.y = p.toLowerCase() === 'n' ? facing * 1.57 + N() * .6 + (ch(.12) ? 3.14 : 0) + (ch(.25) ? 1.57 : 0) : U(0, 6.28); if (p.toLowerCase() === 'k' && ch(.7))
+    } // Knights mostly look at the other side, or sideways.
+        const ahead = wh === sideW ? 1.57 : -1.57; G.rotation.y = p.toLowerCase() === 'n' ? ahead + (ch(.6) ? N() * .5 : ch(.7) ? pick([-1.57, 1.57]) + N() * .3 : U(0, 6.28)) : U(0, 6.28); if (p.toLowerCase() === 'k' && ch(.7))
         G.rotation.y = N() * .35; if (p.toLowerCase() === 'b')
         G.rotation.y = U(0, 6.28); if (lie) {
         G.rotation.z = 1.5;
@@ -297,20 +490,20 @@ window.make = async (sd, rows, newSet) => {
     } G.position.set(x, y, z); const sc2 = 1 + N() * .01; G.scale.setScalar(sc2); sc.add(G); };
     const cw = rows.join('').split('').reduce((a, c, i) => a + (/[A-Z]/.test(c) ? (i > 31 ? 1 : -1) : 0), 0);
     const sideW = cw >= 0;
-    let m = ch(.12) ? U(.02, .15) : U(.3, 1.1);
+    let m = ch(.12) ? U(.02, .15) : ch(.25) ? U(1, 1.6) : U(.3, 1.1);
     const l = jit(pick(LIGHT)), d = jit(pick(DARK)), same = ch(.75);
     const border = pick([d.clone(), d.clone().multiplyScalar(U(.6, 1.2)), l.clone(), jit(pick(DARK))]);
     const bl = border.getHSL({}).l;
-    const bt = t3(boardTex(l, d, border, { margin: m, grain: ch(.75) ? U(.05, .4) : 0, line: ch(.7) ? U(1, 9) : 0, lineCol: bl > .45 ? '#1a120c' : pick(['#eee0c0', '#111', '#d9b45a']), grid: ch(.2), coord: ch(.65), flip: !sideW, up: ch(.5) }));
+    const bt = t3(boardTex(l, d, border, { wood: ch(.65), keep: U(0, .35), turn: ch(.4), margin: m, grain: ch(.8) ? (ch(.6) ? U(.03, .15) : U(.05, .4)) : 0, line: ch(.7) ? U(1, 9) : 0, lineCol: bl > .45 ? '#1a120c' : pick(['#eee0c0', '#111', '#d9b45a']), grid: ch(.2), coord: ch(.65), flip: !sideW, up: ch(.5) }));
     const th = ch(.25) ? .02 : U(.1, .6), bg = t3(new T.BoxGeometry(8 + 2 * m, th, 8 + 2 * m)), tm = t3(new T.MeshPhysicalMaterial({ map: bt, roughness: U(.25, .95), clearcoat: ch(.3) ? U(.1, .8) : 0, clearcoatRoughness: U(.1, .5), envMapIntensity: U(.2, .9) })), sm = t3(new T.MeshStandardMaterial({ color: border, roughness: .7 }));
     const bd = new T.Mesh(bg, [sm, sm, tm, sm, sm, sm]);
     bd.position.y = -th / 2;
     bd.receiveShadow = bd.castShadow = true;
     sc.add(bd);
     const tc = ch(.5) ? jit(pick(DARK)) : col(R(), U(0, .35), U(.1, .9));
-    const tt = t3(wood(tc, U(.02, .45), 512, ch(.5)));
-    tt.repeat.set(U(1, 5), U(1, 5));
-    const tb = new T.Mesh(t3(new T.PlaneGeometry(90, 90)), t3(new T.MeshStandardMaterial({ map: tt, roughness: U(.3, 1) })));
+    const look = R(), realTable = ch(.6), tt = t3(realTable ? woodTexture(tc, ch(.6) ? 1 : 0, true) : look < .65 ? wood(tc, U(.03, .2), 512, ch(.5), true) : look < .85 ? wood(tc, U(0, .02), 256) : wood(tc, U(.05, .4), 512, ch(.5)));
+    tt.repeat.set(U(1, 4), U(4, 9));
+    const across = ch(.55) ? U(18, 30) : 90, tb = new T.Mesh(t3(across < 90 && ch(.3) ? new T.CircleGeometry(across / 2, 60) : new T.PlaneGeometry(across, across * U(.8, 1))), t3(new T.MeshStandardMaterial({ map: tt, roughness: U(.3, 1) })));
     tb.rotation.x = -1.5708;
     tb.rotation.z = U(0, 3);
     tb.position.y = -th - .001;
@@ -325,41 +518,46 @@ window.make = async (sd, rows, newSet) => {
             }
         }
     if (ch(.55))
-        for (let i = 0, n = Math.floor(U(1, 9)), sd = ch(.5) ? 1 : -1; i < n; i++) {
+        for (let i = 0, n = Math.floor(U(1, 9)), sd = ch(.5) ? 1 : -1, onFrame = m > .85 && ch(.6); i < n; i++) {
             const s2 = ch(.8) ? sd : -sd, back = ch(.2);
-            add(pick('ppppnbrqPPPPNBRQ'.split('')), back ? U(-3, 3) : s2 * (4.5 + m + U(.1, 1.8)), back ? -4.6 - m - U(0, 1) : U(-4, 4), -th, ch(.3));
+            add(pick('ppppnbrqPPPPNBRQ'.split('')), back ? U(-3, 3) : onFrame && !back ? s2 * (4 + m * U(.42, .62)) : s2 * (4.5 + m + U(.1, 1.8)), back ? -4.6 - m - U(0, 1) : U(-4, 4), onFrame && !back ? 0 : -th, !onFrame && ch(.3));
         }
     for (let i = 0, n = Math.floor(U(0, 5)); i < n; i++) {
-        const a = U(0, 6.28), e = U(8.5, 18), q = new T.Mesh(t3(ch(.5) ? new T.BoxGeometry(U(1, 8), U(.3, 5), U(1, 6)) : new T.CylinderGeometry(U(.5, 2), U(.5, 2), U(.5, 4), 20)), t3(new T.MeshStandardMaterial({ color: col(R(), U(0, .8), U(.05, .9)), roughness: U(.2, 1) })));
-        q.position.set(Math.cos(a) * e, 0, Math.sin(a) * e - (2));
+        const a = U(0, 6.28), e = across < 90 ? U(8, across * .38) : U(8.5, 18), q = new T.Mesh(t3(ch(.5) ? new T.BoxGeometry(U(1, 8), U(.3, 5), U(1, 6)) : new T.CylinderGeometry(U(.5, 2), U(.5, 2), U(.5, 4), 20)), t3(new T.MeshStandardMaterial({ color: col(R(), U(0, .8), U(.05, .9)), roughness: U(.2, 1) })));
+        if (e < 8)
+            continue;
+        q.geometry.computeBoundingBox();
+        q.position.set(Math.cos(a) * e, -th - q.geometry.boundingBox.min.y, Math.sin(a) * e);
         if (q.position.z > 4)
             q.position.z *= -1;
         q.rotation.y = U(0, 3);
         q.castShadow = true;
         sc.add(q);
     }
-    sc.background = col(R(), U(0, .4), U(.05, .9));
-    sc.environment = env;
-    sc.environmentIntensity = U(.08, .6);
-    const warm = col(U(.06, .13), U(0, .5), .85);
-    sc.add(new T.HemisphereLight(0xffffff, tc, U(.15, .9)));
-    for (let i = 0, n = pick([1, 1, 1, 2]); i < n; i++) {
-        const L = new T.DirectionalLight(warm, U(.8, 3.2)), a = U(0, 6.28), e = U(.45, 1.4);
-        L.position.set(Math.cos(a) * Math.cos(e) * 20, Math.sin(e) * 20, Math.sin(a) * Math.cos(e) * 20);
+    const room = pick(rooms), turned = U(0, 6.28);
+    sc.background = room.view;
+    sc.backgroundBlurriness = U(0, .25);
+    sc.environment = room.light;
+    sc.backgroundRotation.y = sc.environmentRotation.y = turned;
+    const brightness = U(.3, .8);
+    sc.environmentIntensity = brightness;
+    sc.backgroundIntensity = brightness * U(.8, 1.4);
+    const lamp = (color, strength, size) => {
+        const L = new T.DirectionalLight(color, strength);
         L.castShadow = true;
-        L.shadow.mapSize.set(2048, 2048);
-        Object.assign(L.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far: 50 });
-        L.shadow.radius = U(1, 9);
-        L.shadow.blurSamples = 8;
+        L.shadow.mapSize.set(size, size);
+        Object.assign(L.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, far: 50 });
         L.shadow.normalBias = .02;
-        L.shadow.intensity = U(.4, 1);
         sc.add(L);
         trash.push(L.shadow);
-    }
+        return L;
+    };
+    const key = lamp(col(U(.06, .13), U(0, .5), .85), ch(.2) ? U(0, .4) : U(.6, 2.6), 2048), around = lamp(0xffffff, U(.5, 1.5), 1024);
+    const [a0, e0, spread] = [U(0, 6.28), U(.45, 1.4), U(.01, .2)];
     const asp = pick([[3, 4], [3, 4], [4, 3], [4, 3], [1, 1]]), W = asp[0] >= asp[1] ? 896 : 672, Hh = asp[0] > asp[1] ? 672 : 896;
     r.setSize(W, Hh, false);
-    r.toneMappingExposure = U(.38, .95);
-    const q = R(), el = (q < .45 ? U(24, 50) : q < .8 ? U(50, 75) : U(75, 89.5)) * Math.PI / 180, az = Math.max(-.7, Math.min(.7, N() * (ch(.25) ? .4 : .1)));
+    r.toneMappingExposure = U(.55, 1.15);
+    const q = R(), el = (q < .45 ? U(24, 50) : q < .8 ? U(50, 75) : U(75, 89.5)) * Math.PI / 180, az = Math.max(-.7, Math.min(.7, N() * (ch(.35) ? .45 : .1)));
     cam.fov = U(28, 68);
     cam.aspect = W / Hh;
     const tg = new T.Vector3(N() * .35, 0, N() * .35);
@@ -382,8 +580,22 @@ window.make = async (sd, rows, newSet) => {
             break;
         dist *= 1.05;
     }
-    r.render(sc, cam);
-    const out = { rows, corners: pr.map(v => [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]), w: W, h: Hh, img: r.domElement.toDataURL('image/jpeg', .9) };
+    // Averages many pictures with the lights and lens moved slightly, for soft shadows, dark corners and a little blur.
+    const k = new OffscreenCanvas(W, Hh), g = k.getContext('2d'), eye = cam.position.clone(), up = cam.quaternion.clone(), lens = ch(.6) ? U(0, .003) * dist : 0, passes = 14;
+    for (let i = 0; i < passes; i++) {
+        const [a, e] = [a0 + N() * spread, Math.min(1.5, e0 + N() * spread)];
+        key.position.set(Math.cos(a) * Math.cos(e) * 20, Math.sin(e) * 20, Math.sin(a) * Math.cos(e) * 20);
+        const [b, h2] = [i * 2.4, Math.sqrt((i + .5) / passes)];
+        around.position.set(Math.cos(b) * h2 * 20, Math.sqrt(1 - h2 * h2) * 20 + .5, Math.sin(b) * h2 * 20);
+        cam.position.copy(eye).add(new T.Vector3(N() * lens, N() * lens, 0).applyQuaternion(up));
+        cam.lookAt(tg);
+        cam.rotateZ(rollv);
+        r.render(sc, cam);
+        g.globalAlpha = 1 / (i + 1);
+        g.drawImage(r.domElement, 0, 0);
+    }
+    const file = new Uint8Array(await (await k.convertToBlob({ type: 'image/jpeg', quality: .9 })).arrayBuffer());
+    const out = { rows, corners: pr.map(v => [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]), w: W, h: Hh, img: ',' + file.toBase64() };
     sc.traverse(o => { if (o.isLight && o.shadow)
         o.shadow.dispose?.(); });
     trash.forEach(x => x.dispose?.());
@@ -391,5 +603,6 @@ window.make = async (sd, rows, newSet) => {
 };
 let rollv = 0;
 window.roll = () => { rollv = N() * .05; };
+window.models = models;
 window.ready = true;
 </script>
