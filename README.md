@@ -12,7 +12,7 @@ the web build is a folder of static files. The Android app and the site both wor
 | `npm run android` | Build the Android app and run it on a phone or emulator. See Android below |
 | `npm test` / `npm run typecheck` / `npm run lint` | Checks |
 | `npm run build:web` | Static site in `dist/` |
-| `npm run test:browser` | Try the site in `dist/` in Chrome, with the real engine and photo reader |
+| `npm run test:browser` | Try the site in `dist/` in Chrome, with the real engine and photo reader. Add `-- "part of a name"` to run only some checks |
 | `npm run build:openings` | Rebuild `src/core/openings.json` from `data/openings` |
 
 ## Hosting
@@ -47,7 +47,8 @@ again with 8x the nodes.
 
 `src/state/games.ts` keeps the last 50 games and their reviews on the device, and forgets the oldest sooner if the
 browser runs out of room. The home page lists those, and a player's latest games on each site
-(`src/components/GamesPanel.tsx`). Entering a username is all it takes, and it's only kept on the device.
+(`src/components/GamesPanel.tsx`). Only sites with a connected account
+get a tab. Connecting takes a username, which is only kept on the device.
 
 `src/core/chesscom.ts` and `src/core/lichess.ts` use the sites' public APIs. Lichess answers "Not found" to anything it
 takes for a crawler, including `curl`, headless Chrome and Android's usual user agent, so `src/state/request.ts` gives

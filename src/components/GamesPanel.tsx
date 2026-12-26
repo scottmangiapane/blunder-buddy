@@ -9,33 +9,53 @@ import { SAMPLE_PGN } from '../core/samples';
 import { SIDE } from '../core/squares';
 import type { Color } from '../core/types';
 import {
-  accounts, firstList, forgetGame, likelyPlayer, openShared, rememberList, reopenGame, type ListName, type RecentGame,
+  accounts, firstList, forgetGame, openShared, recentGames, rememberList, reopenGame, type ListName, type RecentGame,
 } from '../state/games';
+import { useKept } from '../state/kept';
 import { useGameList } from '../state/useGameList';
-import { useRecentGames } from '../state/useRecentGames';
 import { color, STACK_GAP, textStyle } from '../theme';
+import { Accounts, SITE_NAMES, SITES } from './Accounts';
 import { Button } from './Button';
 import { GameRow, GameRows } from './GameRow';
 import { RetryError } from './RetryError';
 import { Tabs } from './Tabs';
-import { UsernameForm } from './UsernameForm';
 
-const SITES: Record<Site, string> = { chesscom: 'Chess.com', lichess: 'Lichess' };
-const TABS: [ListName, string][] = [['chesscom', SITES.chesscom], ['lichess', SITES.lichess], ['reviewed', 'Reviewed']];
 /** How many reviewed games to show to begin with. */
 const FIRST = 10;
 
-/** The person's games: the latest on each site, and the ones reviewed on this device. */
+/** The person's games: the latest on each site they've connected, and the ones reviewed on this device. */
 export function GamesPanel() {
-  const [list, setList] = useState(firstList);
+  const connected = useKept(accounts);
+  const hasReviews = useKept(recentGames).length > 0;
+  const [picked, setPicked] = useState(firstList);
+  const [managing, setManaging] = useState(false);
+  const sites = SITES.filter((site) => connected[site]);
   const pick = (name: ListName) => {
-    setList(name);
+    setPicked(name);
+    setManaging(false);
     rememberList(name);
   };
+
+  if (managing || (!sites.length && !hasReviews)) {
+    return (
+      <View style={styles.stack}>
+        <Accounts onConnect={pick} />
+        {managing ? <Button title="Done" onPress={() => setManaging(false)} small /> : <Sample />}
+      </View>
+    );
+  }
+  const list = picked === 'reviewed' || (picked && connected[picked]) ? picked : (sites[0] ?? 'reviewed');
+  const player = list !== 'reviewed' && connected[list];
+  const tabs: [ListName, string][] = [...sites.map((site): [ListName, string] => [site, SITE_NAMES[site]]), ['reviewed', 'Reviewed']];
   return (
     <View style={styles.stack}>
-      <Tabs label="Your games" tabs={TABS} on={list} onChange={pick} />
-      {list === 'reviewed' ? <Reviewed /> : <OnSite key={list} site={list} />}
+      {sites.length > 0 && <Tabs label="Your games" tabs={tabs} on={list} onChange={pick} />}
+      {player ? (
+        <Latest key={`${list} ${player}`} site={list} player={player} onManage={() => setManaging(true)} />
+      ) : (
+        <Reviewed />
+      )}
+      {!sites.length && <Button title="Connect Chess.com or Lichess" onPress={() => setManaging(true)} />}
     </View>
   );
 }
@@ -54,37 +74,11 @@ function Sample() {
   );
 }
 
-function OnSite({ site }: { site: Site }) {
-  const [player, setPlayer] = useState(() => accounts()[site]);
-  const [asking, setAsking] = useState(!player);
-  const hasReviews = useRecentGames().length > 0;
-  if (player && !asking) return <Latest key={player} site={site} player={player} onChange={setPlayer} onAsk={() => setAsking(true)} />;
-  const submit = (name: string) => {
-    setPlayer(name);
-    setAsking(false);
-  };
-  return (
-    <View style={styles.stack}>
-      <Text style={textStyle.detail}>See your latest {SITES[site]} games here, ready to review. There’s nothing to sign in to.</Text>
-      <UsernameForm site={SITES[site]} title="Show" initial={player ?? likelyPlayer(site)} onSubmit={submit} />
-      {!hasReviews && <Sample />}
-    </View>
-  );
-}
-
-function Latest({ site, player, onChange, onAsk }: { site: Site; player: string; onChange: (player: string) => void; onAsk: () => void }) {
+function Latest({ site, player, onManage }: { site: Site; player: string; onManage: () => void }) {
   const { games, hasMore, loadingMore, failed, retry, more } = useGameList(site, player, useIsFocused());
-  const reviewed = useRecentGames();
+  const reviewed = useKept(recentGames);
   const [problem, setProblem] = useState('');
 
-  if (failed?.unknown) {
-    return (
-      <View style={styles.stack}>
-        <Text role="alert" style={textStyle.error}>{failed.message}</Text>
-        <UsernameForm site={SITES[site]} title="Show" initial={player} onSubmit={onChange} />
-      </View>
-    );
-  }
   const review = async (game: ListedGame) => {
     setProblem('');
     try {
@@ -97,7 +91,7 @@ function Latest({ site, player, onChange, onAsk }: { site: Site; player: string;
     <View style={styles.stack}>
       <View style={styles.heading}>
         <Text style={styles.name} numberOfLines={1}>{player}</Text>
-        <Text role="button" onPress={onAsk} style={[textStyle.action, styles.action]}>Change</Text>
+        <Text role="button" onPress={onManage} style={[textStyle.action, styles.action]}>Accounts</Text>
       </View>
       {!!problem && <Text role="alert" style={textStyle.error}>{problem}</Text>}
       {!!games?.length && (
@@ -117,7 +111,7 @@ function Latest({ site, player, onChange, onAsk }: { site: Site; player: string;
         </GameRows>
       )}
       {failed ? (
-        <RetryError message={failed.message} onRetry={games ? () => void more() : retry} />
+        <RetryError message={failed} onRetry={games ? () => void more() : retry} />
       ) : !games ? (
         <Text role="status" style={textStyle.detail}>Getting your games…</Text>
       ) : hasMore ? (
@@ -130,10 +124,10 @@ function Latest({ site, player, onChange, onAsk }: { site: Site; player: string;
 }
 
 function Reviewed() {
-  const games = useRecentGames();
+  const games = useKept(recentGames);
   const [editing, setEditing] = useState(false);
   const [all, setAll] = useState(false);
-  const [names] = useState(() => Object.values(accounts()));
+  const [names] = useState(() => Object.values(accounts.get()));
   if (!games.length) {
     return (
       <View style={styles.stack}>

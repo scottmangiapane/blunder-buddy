@@ -1,4 +1,5 @@
 // Checks the built site in real Chrome: npm run build:web && npm run test:browser
+// To run only some: npm run test:browser -- "part of a name"
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -35,6 +36,7 @@ const browser = await launch({ executablePath: CHROME, headless: true, args: pro
 
 /** Opens a page in a fresh profile. Anything that goes wrong in it fails the check. */
 async function check(name, route, steps, { fake, missing, offline } = {}) {
+  if (!name.includes(process.argv[2] ?? '')) return;
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   page.setDefaultTimeout(60_000);
@@ -250,7 +252,6 @@ await Promise.all([
     await see('% accuracy');
   }),
   check('lists reviewed games, and opens and removes them', '/', async ({ page, see, press, paste }) => {
-    const tab = async (name) => (await page.waitForSelector(`[role=tab][aria-label="${name}"]`)).click();
     const game = (white) => `[White "${white}"]\n[Black "Rival"]\n[Date "2026.12.24"]\n[Result "1-0"]\n\n${MATE}`;
     for (const white of ['First', 'Second']) {
       await page.goto(site);
@@ -269,11 +270,6 @@ await Promise.all([
     await page.goBack();
     // Opening it moved it to the top.
     await page.waitForFunction(() => /First[^]*Second/.test(document.body.innerText));
-    await tab('Lichess');
-    await see('See your latest Lichess games');
-    await page.reload();
-    await see('See your latest Lichess games'); // it remembers
-    await tab('Reviewed');
     await (await page.waitForSelector('text/Edit')).click();
     await press('Remove First vs Rival');
     await page.waitForFunction(() => !document.body.innerText.includes('First'));
@@ -285,15 +281,14 @@ await Promise.all([
     await analyzed(page);
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: LICHESS_GAMES }),
-  check('picks from someone’s games on either site', '/', async ({ page, see, press, type }) => {
+  check('connects accounts, picks from their games, and disconnects', '/', async ({ page, see, press, type }) => {
     const tab = async (name) => (await page.waitForSelector(`[role=tab][aria-label="${name}"]`)).click();
-    await type('Chess.com username', 'bob');
-    await press('Show');
-    await see('Lost · Rapid · ');
-    await tab('Lichess');
+    const tabs = () => page.$$eval('[role=tab]', (all) => all.map((e) => e.ariaLabel).join());
+    // Only plays on Lichess, so never sees a tab for Chess.com.
     await type('Lichess username', 'bob');
-    await press('Show');
+    await press('Connect Lichess');
     await see('Lost · Blitz · ');
+    assert.equal(await tabs(), 'Lichess,Reviewed');
     await (await page.waitForSelector('[aria-label^="Review Alice vs Bob"]')).click();
     await analyzed(page);
     assert.equal(await topPlayer(page), 'Alice');
@@ -301,9 +296,26 @@ await Promise.all([
     await page.goto(site);
     await see('Lost · Blitz · ');
     await page.waitForFunction(() => /Alice[^]*\d%[^]*Lost · Blitz/.test(document.body.innerText));
-    await tab('Chess.com');
+    await (await page.waitForSelector('text/Accounts')).click();
+    await type('Chess.com username', 'bob');
+    await press('Connect Chess.com');
     await see('Lost · Rapid · ');
-    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /\d%/);
+    assert.equal(await tabs(), 'Chess.com,Lichess,Reviewed');
+    await tab('Lichess');
+    await (await page.waitForSelector('text/Accounts')).click();
+    await press('Disconnect Lichess');
+    await press('Done');
+    await see('Lost · Rapid · ');
+    assert.equal(await tabs(), 'Chess.com,Reviewed');
+    await (await page.waitForSelector('text/Accounts')).click();
+    await press('Disconnect Chess.com');
+    await press('Done');
+    // The review stays.
+    await see('On this device');
+    await page.reload();
+    await see('On this device');
+    await press('Connect Chess.com or Lichess');
+    await page.waitForSelector('[aria-label="Lichess username"]');
   }, { fake: { ...GAMES, ...LICHESS_GAMES } }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
@@ -335,7 +347,11 @@ await Promise.all([
     await page.evaluate(() => {
       const go = history.go.bind(history);
       history.go = (by) => setTimeout(() => go(by), 250);
+      window.wentBack = 0;
+      addEventListener('popstate', () => window.wentBack++);
     });
+    // The address changes a moment before the router hears of it, and it undoes anything pressed in between.
+    const backAgain = (times) => page.waitForFunction((n) => window.wentBack === n, {}, times);
     await tap('Set up a position');
     await tap('Analyze position');
     await see('Move either side’s pieces');
@@ -345,11 +361,12 @@ await Promise.all([
     await see('e4 is ');
     await tap('Edit position');
     await visible('Position editor');
-    await page.waitForFunction(() => new URL(location.href).pathname.endsWith('/setup'));
+    await backAgain(1);
     await tap('Analyze position');
     await visible('Chess board, position rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
     await tap('Edit position');
     await visible('Position editor');
+    await backAgain(2);
     await page.goBack();
     await visible('Game');
     assert.equal(new URL(page.url()).pathname, `${BASE}/`);

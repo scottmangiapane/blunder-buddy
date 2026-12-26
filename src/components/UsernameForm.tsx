@@ -8,12 +8,14 @@ interface Props {
   site: string;
   initial?: string;
   title: string;
+  /** For the button, when its title isn't clear on its own. */
+  label?: string;
   busy?: boolean;
   onSubmit: (player: string) => void;
 }
 
 /** Asks for a username on one of the sites. */
-export function UsernameForm({ site, initial = '', title, busy, onSubmit }: Props) {
+export function UsernameForm({ site, initial = '', title, label, busy, onSubmit }: Props) {
   const [name, setName] = useState(initial);
   const player = name.trim().replace(/^@/, '');
   const submit = () => {
@@ -33,7 +35,7 @@ export function UsernameForm({ site, initial = '', title, busy, onSubmit }: Prop
         aria-label={`${site} username`}
         style={[textStyle.input, styles.name]}
       />
-      <Button title={title} primary disabled={busy || !player} onPress={submit} />
+      <Button title={title} label={label} primary disabled={busy || !player} onPress={submit} />
     </View>
   );
 }

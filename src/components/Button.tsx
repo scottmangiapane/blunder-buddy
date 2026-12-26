@@ -5,6 +5,8 @@ import { ControlIcon, type ControlIconName } from './icons';
 interface Props {
   /** Shown as text, or read out when there is an icon. */
   title: string;
+  /** Read out instead of the title, when that isn't clear on its own. */
+  label?: string;
   icon?: ControlIconName;
   onPress: () => void;
   primary?: boolean;
@@ -14,13 +16,13 @@ interface Props {
   style?: ViewStyle;
 }
 
-export function Button({ title, icon, onPress, primary, disabled, small, style }: Props) {
+export function Button({ title, label, icon, onPress, primary, disabled, small, style }: Props) {
   // A dimmed accent looks like mud.
   const lit = primary && !disabled;
   return (
     <Pressable
       role="button"
-      aria-label={title}
+      aria-label={label ?? title}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

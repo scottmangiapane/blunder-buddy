@@ -8,7 +8,8 @@ import { hasPgn, parseGame } from '../core/pgn';
 import { checkFen, isPosition, positionLink } from '../core/position';
 import { countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts, type Site } from '../core/players';
 import type { Color, Evaluation, Game, MoveReview } from '../core/types';
-import { onOtherTab, read, readForTab, remove, write, writeForTab } from './storage';
+import { kept } from './kept';
+import { read, readForTab, remove, write, writeForTab } from './storage';
 import { request } from './request';
 
 /** The ID of the game being reviewed. */
@@ -16,7 +17,6 @@ const CURRENT = 'blunder-buddy:current';
 /** What the list of recent reviews shows, newest first. Each game is saved separately, because they're big. */
 const RECENT = 'blunder-buddy:recent';
 const MAX_RECENT = 50;
-const ACCOUNTS = 'blunder-buddy:accounts';
 const LAST_LIST = 'blunder-buddy:last-list';
 const PLAYERS: Record<Site, string> = { chesscom: 'blunder-buddy:players', lichess: 'blunder-buddy:lichess-players' };
 const keyOf = (id: string) => `blunder-buddy:game:${id}`;
@@ -41,27 +41,10 @@ export interface RecentGame {
 
 const LISTED = ['White', 'Black', 'WhiteElo', 'BlackElo', 'Result', 'Date'];
 
-const readRecent = () => read<RecentGame[]>(RECENT) ?? [];
+export const recentGames = kept<RecentGame[]>(RECENT, []);
 
-/** The list as it was last read, so that it's only a new one when something has changed. */
-let recent: RecentGame[] | null = null;
-const listeners = new Set<() => void>();
-const changed = () => {
-  recent = null;
-  listeners.forEach((listener) => listener());
-};
-onOtherTab(RECENT, changed);
-
-export const recentGames = () => (recent ??= readRecent());
-export function onRecentGames(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-
-function writeRecent(list: RecentGame[]) {
-  write(RECENT, list);
-  changed();
-}
+/** The username on each site of the person using this device, for the sites they've connected. */
+export const accounts = kept<Partial<Record<Site, string>>>('blunder-buddy:accounts', {});
 
 const playerCounts = (site?: Site) => (site && read<PlayerCounts>(PLAYERS[site])) ?? {};
 
@@ -72,17 +55,19 @@ function keep(game: Game, { evals, hint }: Omit<Saved, 'pgn'>) {
   const saved: Saved = { pgn: game.pgn, evals: evals ?? before?.evals, hint: hint ?? before?.hint };
   const accuracy = saved.evals && gameAccuracy(game, reviewGame(game, saved.evals, null).moves as MoveReview[]);
   const headers = Object.fromEntries(LISTED.flatMap((name) => (game.headers[name] ? [[name, game.headers[name]]] : [])));
-  const list = [{ id, siteId: siteIdOf(game.headers), headers, accuracy }, ...readRecent().filter((g) => g.id !== id)];
-  const forgetOldest = () => remove(keyOf(list.pop()!.id));
-  while (list.length > MAX_RECENT) forgetOldest();
-  while (!write(keyOf(id), saved) && list.length > 1) forgetOldest();
+  recentGames.update((before) => {
+    const list = [{ id, siteId: siteIdOf(game.headers), headers, accuracy }, ...before.filter((g) => g.id !== id)];
+    const forgetOldest = () => remove(keyOf(list.pop()!.id));
+    while (list.length > MAX_RECENT) forgetOldest();
+    while (!write(keyOf(id), saved) && list.length > 1) forgetOldest();
+    return list;
+  });
   writeForTab(CURRENT, id);
-  writeRecent(list);
 }
 
 export function forgetGame(id: string) {
   remove(keyOf(id));
-  writeRecent(readRecent().filter((g) => g.id !== id));
+  recentGames.update((list) => list.filter((g) => g.id !== id));
 }
 
 /** Makes a game from the list the one to show. */
@@ -93,7 +78,7 @@ async function findGame(text: string, player?: string): Promise<{ game: Game; hi
   if (!hasPgn(text)) {
     const chesscom = parseShared(text);
     if (chesscom) {
-      const { chesscom: account } = accounts();
+      const { chesscom: account } = accounts.get();
       const known = new Set([...(account ? [account] : []), ...knownPlayers(playerCounts('chesscom'))]);
       const pgn = await fetchSharedPgn(chesscom, { named: player, known: [...known] }, request);
       return { game: parseGame(pgn), hint: player ?? chesscom.linkPlayer };
@@ -136,25 +121,32 @@ export function currentGame(): { game: Game; evals: Evaluation[]; flipped: boole
 /** Makes this the game to show, with its evaluations once they're all known. */
 export const saveGame = (game: Game, evals?: Evaluation[]) => keep(game, { evals });
 
-/** The username on each site of the person using this device, once they've listed their games. */
-export const accounts = () => read<Partial<Record<Site, string>>>(ACCOUNTS) ?? {};
-
 /** Who might be using this device, going by the games opened on it. */
 export const likelyPlayer = (site: Site): string => knownPlayers(playerCounts(site))[0] ?? '';
 
-/** Someone's latest games. If there are any, they're taken to be the person using this device. */
-export async function listGames(site: Site, player: string): Promise<GamePage> {
-  const page = await (site === 'lichess' ? listLichessGames : listChesscomGames)(player, request);
-  write(ACCOUNTS, { ...accounts(), [site]: player });
-  return page;
+/** Someone's latest games. */
+export const listGames = (site: Site, player: string): Promise<GamePage> =>
+  (site === 'lichess' ? listLichessGames : listChesscomGames)(player, request);
+
+export const saveAccount = (site: Site, player: string) => accounts.update((all) => ({ ...all, [site]: player }));
+
+/** Forgets the username, including that it's likely to be theirs. The games they reviewed stay. */
+export function disconnect(site: Site) {
+  const player = accounts.get()[site]?.toLowerCase();
+  accounts.update((all) => ({ ...all, [site]: undefined }));
+  write(PLAYERS[site], Object.fromEntries(Object.entries(playerCounts(site)).filter(([name]) => name.toLowerCase() !== player)));
 }
 
-/** Which list of games the home page shows. */
+/** The lists on the home page: the latest games on each connected site, and the reviewed ones. */
 export type ListName = Site | 'reviewed';
 
-export function firstList(): ListName {
-  const { chesscom, lichess } = accounts();
-  const known = chesscom ? 'chesscom' : lichess ? 'lichess' : undefined;
-  return read<ListName>(LAST_LIST) ?? known ?? (recentGames().length ? 'reviewed' : 'chesscom');
+/** The list to start with: the last one they looked at, if they have it. */
+export function firstList(): ListName | undefined {
+  const { chesscom, lichess } = accounts.get();
+  const last = read<ListName>(LAST_LIST);
+  if (last === 'reviewed' || (last && accounts.get()[last])) return last;
+  if (chesscom) return 'chesscom';
+  if (lichess) return 'lichess';
+  return recentGames.get().length ? 'reviewed' : undefined;
 }
 export const rememberList = (name: ListName) => void write(LAST_LIST, name);

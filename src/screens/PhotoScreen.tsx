@@ -33,7 +33,7 @@ export function PhotoScreen({ shared }: { shared: boolean }) {
           {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
           {camera && <Button title="Take a photo" primary onPress={() => choose('camera')} />}
           <Button title="Choose a photo" primary={!camera} onPress={() => choose('library')} />
-          <Button title="Set up a position by hand" onPress={() => router.replace('/setup')} />
+          {!!error && <Button title="Set up a position by hand" onPress={() => router.replace('/setup')} />}
         </View>
       </Page>
     );

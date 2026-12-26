@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gameId } from '../src/core/gameId';
 import { parseGame } from '../src/core/pgn';
 import type { Evaluation } from '../src/core/types';
-import { currentGame, firstList, forgetGame, onRecentGames, openShared, recentGames, rememberList, reopenGame, saveGame } from '../src/state/games';
+import { accounts, currentGame, disconnect, firstList, forgetGame, likelyPlayer, openShared, recentGames, rememberList, reopenGame, saveAccount, saveGame } from '../src/state/games';
 
 const { kept, room } = vi.hoisted(() => ({ kept: new Map<string, string>(), room: { left: Infinity } }));
 vi.mock('../src/state/request', () => ({ request: () => Promise.reject(new Error('No connection in tests')) }));
@@ -17,12 +17,14 @@ vi.mock('../src/state/storage', () => {
 beforeEach(() => {
   kept.clear();
   room.left = Infinity;
-  forgetGame(''); // so that it reads the list again
+  // So that they're read again.
+  forgetGame('');
+  accounts.update(() => ({}));
 });
 
 const pgn = (white: string, extra = '') => `[Site "Chess.com"]\n[White "${white}"]\n[Black "Rival"]\n[Date "2026.12.24"]\n[Result "1-0"]\n${extra}\n1. e4 e5 1-0`;
 const even: Evaluation = { score: { type: 'cp', value: 0 }, win: 0.5, depth: 1, lines: [{ score: { type: 'cp', value: 0 }, win: 0.5, pv: ['a2a3'] }] };
-const names = () => recentGames().map((g) => g.headers.White);
+const names = () => recentGames.get().map((g) => g.headers.White);
 const stored = () => [...kept.keys()].filter((key) => key.startsWith('blunder-buddy:game:')).length;
 
 it('knows a game however its PGN is written', () => {
@@ -36,12 +38,12 @@ describe('recent games', () => {
   it('keeps finished reviews, and opens them again', async () => {
     await openShared(pgn('Ann'));
     const { game } = currentGame()!;
-    expect(recentGames()[0].accuracy).toBeUndefined();
+    expect(recentGames.get()[0].accuracy).toBeUndefined();
     saveGame(game, [even, even, even]);
     await openShared(pgn('Bob'));
     expect(names()).toEqual(['Bob', 'Ann']);
-    expect(recentGames()[1].accuracy).toEqual({ w: 100, b: 100 });
-    reopenGame(recentGames()[1].id);
+    expect(recentGames.get()[1].accuracy).toEqual({ w: 100, b: 100 });
+    reopenGame(recentGames.get()[1].id);
     expect(currentGame()).toMatchObject({ game: { headers: { White: 'Ann' } }, evals: [even, even, even] });
   });
   it('lists a game once, and doesn’t lose its review', async () => {
@@ -54,19 +56,19 @@ describe('recent games', () => {
   });
   it('tells the list when it changes, and only then', async () => {
     await openShared(pgn('Ann', '[Link "https://www.chess.com/game/live/123456"]\n'));
-    expect(recentGames()[0].siteId).toBe('123456');
-    expect(recentGames()).toBe(recentGames());
+    expect(recentGames.get()[0].siteId).toBe('123456');
+    expect(recentGames.get()).toBe(recentGames.get());
     let changes = 0;
-    const stop = onRecentGames(() => changes++);
+    const stop = recentGames.subscribe(() => changes++);
     await openShared(pgn('Bob'));
     stop();
-    forgetGame(recentGames()[0].id);
+    forgetGame(recentGames.get()[0].id);
     expect(changes).toBe(1);
   });
   it('forgets one', async () => {
     await openShared(pgn('Ann'));
     await openShared(pgn('Bob'));
-    forgetGame(recentGames()[0].id);
+    forgetGame(recentGames.get()[0].id);
     expect(names()).toEqual(['Ann']);
     expect(currentGame()).toBeNull();
     expect(stored()).toBe(1);
@@ -80,12 +82,27 @@ describe('recent games', () => {
   });
 });
 
-it('starts with the list that’s most use', async () => {
-  expect(firstList()).toBe('chesscom');
-  await openShared(pgn('Ann'));
-  expect(firstList()).toBe('reviewed');
-  kept.set('blunder-buddy:accounts', '{"lichess":"ann"}');
-  expect(firstList()).toBe('lichess');
-  rememberList('reviewed');
-  expect(firstList()).toBe('reviewed');
+describe('accounts', () => {
+  it('starts with the list that’s most use', async () => {
+    expect(firstList()).toBeUndefined();
+    await openShared(pgn('Ann'));
+    expect(firstList()).toBe('reviewed');
+    saveAccount('lichess', 'ann');
+    expect(firstList()).toBe('lichess');
+    rememberList('reviewed');
+    expect(firstList()).toBe('reviewed');
+  });
+  it('disconnects one, and keeps its reviews', async () => {
+    await openShared(pgn('Ann'));
+    await openShared(pgn('Ann').replace('Rival', 'Other'));
+    saveAccount('chesscom', 'ann');
+    saveAccount('lichess', 'ann2');
+    rememberList('chesscom');
+    expect(likelyPlayer('chesscom')).toBe('Ann');
+    disconnect('chesscom');
+    expect(accounts.get()).toEqual({ lichess: 'ann2' });
+    expect(firstList()).toBe('lichess');
+    expect(likelyPlayer('chesscom')).not.toBe('Ann');
+    expect(names()).toEqual(['Ann', 'Ann']);
+  });
 });
