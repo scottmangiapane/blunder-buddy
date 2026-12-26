@@ -11,7 +11,7 @@ export const hasCamera = () => true;
 /** Null if nothing was chosen. */
 export async function pickPhoto(from: 'camera' | 'library'): Promise<Picked | null> {
   if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
-    throw new Error('Allow Blunder Buddy to use the camera in your phone’s settings, or choose a photo instead.');
+    throw new Error('Allow No Takebacks to use the camera in your phone’s settings, or choose a photo instead.');
   }
   const picked = await (from === 'camera' ? launchCameraAsync() : launchImageLibraryAsync());
   if (picked.canceled) return null;

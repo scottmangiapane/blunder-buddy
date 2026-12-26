@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Blunder Buddy",
-    "slug": "blunder-buddy",
+    "name": "No Takebacks",
+    "slug": "no-takebacks",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,7 +16,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.scottmangiapane.blunderbuddy",
+      "package": "com.scottmangiapane.notakebacks",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.VIBRATE",
@@ -60,9 +60,9 @@
         }
       ]
     ],
-    "scheme": "blunderbuddy",
+    "scheme": "notakebacks",
     "experiments": {
-      "baseUrl": "/blunder-buddy"
+      "baseUrl": "/no-takebacks"
     },
     "backgroundColor": "#14181d"
   }

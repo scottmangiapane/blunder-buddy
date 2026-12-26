@@ -1,4 +1,4 @@
-# Blunder Buddy
+# No Takebacks
 
 Free chess game review. Share a game from Chess.com or Lichess, pick one from a list of yours, or paste a PGN, and
 Stockfish analyzes it on your own device. You can also paste a FEN or set up a position to explore. There is no server:
@@ -21,7 +21,7 @@ the web build is a folder of static files. The Android app and the site both wor
 Pushing to `main` runs the checks and deploys to GitHub Pages (`.github/workflows/deploy.yml`). In the
 repo settings, set **Pages > Source** to **GitHub Actions**.
 
-The site is served from `https://scottmangiapane.com/blunder-buddy/`. The path is set by
+The site is served from `https://scottmangiapane.com/no-takebacks/`. The path is set by
 `experiments.baseUrl` in `app.json`; to serve it from the root of a domain, remove that.
 
 ## Offline
@@ -87,8 +87,8 @@ to `/photo` and text to `/import`, like the iPhone shortcut below.
 
 ## iPhone shortcut
 
-`/iphone` explains how to add the site to the Home Screen, and links to a shortcut that adds Blunder
-Buddy to the iOS share menu. It opens `https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
+`/iphone` explains how to add the site to the Home Screen, and links to a shortcut that adds No
+Takebacks to the iOS share menu. It opens `https://scottmangiapane.com/no-takebacks/import#game=<percent-encoded text>`, where the
 text is a PGN, a FEN or anything containing a Chess.com or Lichess game link, such as the app's share message:
 
     Check out this #chess game:
@@ -101,7 +101,7 @@ To rebuild it:
 
 1. **Receive** Text and URLs from the Share Sheet. If there's no input: Get Clipboard.
 2. **URL Encode** the Shortcut Input.
-3. **Text**: `https://scottmangiapane.com/blunder-buddy/import#game=` followed by the URL
+3. **Text**: `https://scottmangiapane.com/no-takebacks/import#game=` followed by the URL
    Encoded Text.
 4. **Open URLs**: the Text.
 
@@ -110,7 +110,7 @@ An iCloud link is a snapshot, so after editing the shortcut, share it again and 
 
 ## License
 
-Blunder Buddy's own code is [MIT](LICENSE). It bundles third-party parts under other licenses:
+No Takebacks's own code is [MIT](LICENSE). It bundles third-party parts under other licenses:
 
 - Stockfish, in `public/engine`: GPLv3 ([text](public/engine/COPYING.txt))
 - Cburnett pieces, in `src/components/pieces.ts`: GPLv2 or later

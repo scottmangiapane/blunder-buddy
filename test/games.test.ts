@@ -10,7 +10,7 @@ vi.mock('../src/state/storage', () => {
   const read = (key: string) => JSON.parse(kept.get(key) ?? 'null');
   const write = (key: string, value: unknown) => {
     kept.set(key, JSON.stringify(value));
-    return [...kept.keys()].filter((k) => k.startsWith('blunder-buddy:game:')).length <= room.left;
+    return [...kept.keys()].filter((k) => k.startsWith('no-takebacks:game:')).length <= room.left;
   };
   return { read, readForTab: read, write, writeForTab: write, onOtherTab: () => {}, remove: (key: string) => kept.delete(key) };
 });
@@ -25,7 +25,7 @@ beforeEach(() => {
 const pgn = (white: string, extra = '') => `[Site "Chess.com"]\n[White "${white}"]\n[Black "Rival"]\n[Date "2026.12.24"]\n[Result "1-0"]\n${extra}\n1. e4 e5 1-0`;
 const even: Evaluation = { score: { type: 'cp', value: 0 }, win: 0.5, depth: 1, lines: [{ score: { type: 'cp', value: 0 }, win: 0.5, pv: ['a2a3'] }] };
 const names = () => recentGames.get().map((g) => g.headers.White);
-const stored = () => [...kept.keys()].filter((key) => key.startsWith('blunder-buddy:game:')).length;
+const stored = () => [...kept.keys()].filter((key) => key.startsWith('no-takebacks:game:')).length;
 
 it('knows a game however its PGN is written', () => {
   const id = (text: string) => gameId(parseGame(text));

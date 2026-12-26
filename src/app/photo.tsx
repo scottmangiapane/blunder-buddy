@@ -3,7 +3,7 @@ import { PhotoScreen } from '../screens/PhotoScreen';
 import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
 
-const TITLE = 'Scan a board | Blunder Buddy';
+const TITLE = 'Scan a board | No Takebacks';
 export const generateMetadata = () => pageMetadata(TITLE, 'Take a photo of a chess board, or use a screenshot, and analyze the position for free.');
 
 export default function PhotoPage() {

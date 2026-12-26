@@ -27,7 +27,7 @@ export default function Html({ children }: PropsWithChildren) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <meta name="theme-color" content={color.bg} />
-        <meta name="apple-mobile-web-app-title" content="Blunder Buddy" />
+        <meta name="apple-mobile-web-app-title" content="No Takebacks" />
         <link rel="manifest" href={`${BASE}/manifest.json`} />
         <link rel="apple-touch-icon" href={`${BASE}/icons/180.png`} />
         <ScrollViewStyleReset />

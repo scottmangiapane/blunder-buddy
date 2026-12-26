@@ -4,7 +4,7 @@
 /* global FILES */
 
 const ROOT = new URL('./', self.location.href).href;
-const CACHE = 'blunder-buddy';
+const CACHE = 'no-takebacks';
 /** How long to wait for a page on a bad connection before showing the saved one. */
 const PATIENCE = 4000;
 

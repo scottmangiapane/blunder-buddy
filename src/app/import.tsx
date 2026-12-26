@@ -13,7 +13,7 @@ import { openShared } from '../state/games';
 import { useSharedHash } from '../state/useSharedHash';
 import { STACK_GAP } from '../theme';
 
-const TITLE = 'Open a game | Blunder Buddy';
+const TITLE = 'Open a game | No Takebacks';
 export const generateMetadata = () => pageMetadata(TITLE, 'Free chess game review, powered by Stockfish in your browser.');
 
 interface Failure {

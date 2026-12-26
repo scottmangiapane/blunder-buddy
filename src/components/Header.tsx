@@ -35,7 +35,7 @@ export function HeadingRow({ title, detail, action }: Heading) {
 const Brand = () => (
   <View style={styles.brand}>
     <Logo size={36} />
-    <Text style={styles.name}>Blunder Buddy</Text>
+    <Text style={styles.name}>No Takebacks</Text>
   </View>
 );
 
@@ -54,7 +54,7 @@ export function Header({ heading }: { heading?: Heading }) {
       {wide ? (
         <View style={styles.row}>
           <Link {...HOME} asChild>
-            <Pressable aria-label="Blunder Buddy home"><Brand /></Pressable>
+            <Pressable aria-label="No Takebacks home"><Brand /></Pressable>
           </Link>
           <View role="navigation" style={styles.places}>
             {PLACES.map(([href, title]) => (

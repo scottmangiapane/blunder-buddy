@@ -10,7 +10,7 @@ import { readingFor } from '../state/photoReading';
 import { usePositionLink } from '../state/usePositionLink';
 import { color } from '../theme';
 
-const TITLE = 'Set up a position | Blunder Buddy';
+const TITLE = 'Set up a position | No Takebacks';
 export const generateMetadata = () => pageMetadata(TITLE, 'Set up any chess position and analyze it for free.');
 
 function read(link: string) {

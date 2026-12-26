@@ -9,7 +9,7 @@ import { pageMetadata } from '../metadata';
 import { usePositionLink } from '../state/usePositionLink';
 import { color, textStyle } from '../theme';
 
-const TITLE = 'Analysis board | Blunder Buddy';
+const TITLE = 'Analysis board | No Takebacks';
 export const generateMetadata = () => pageMetadata(TITLE, 'Analyze any chess position for free, with Stockfish in your browser.');
 
 function read(link: string) {

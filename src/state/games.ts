@@ -13,13 +13,13 @@ import { read, readForTab, remove, write, writeForTab } from './storage';
 import { request } from './request';
 
 /** The ID of the game being reviewed. */
-const CURRENT = 'blunder-buddy:current';
+const CURRENT = 'no-takebacks:current';
 /** What the list of recent reviews shows, newest first. Each game is saved separately, because they're big. */
-const RECENT = 'blunder-buddy:recent';
+const RECENT = 'no-takebacks:recent';
 const MAX_RECENT = 50;
-const LAST_LIST = 'blunder-buddy:last-list';
-const PLAYERS: Record<Site, string> = { chesscom: 'blunder-buddy:players', lichess: 'blunder-buddy:lichess-players' };
-const keyOf = (id: string) => `blunder-buddy:game:${id}`;
+const LAST_LIST = 'no-takebacks:last-list';
+const PLAYERS: Record<Site, string> = { chesscom: 'no-takebacks:players', lichess: 'no-takebacks:lichess-players' };
+const keyOf = (id: string) => `no-takebacks:game:${id}`;
 
 interface Saved {
   pgn: string;
@@ -46,7 +46,7 @@ const LISTED = ['White', 'Black', 'WhiteElo', 'BlackElo', 'Result', 'Date'];
 export const recentGames = kept<RecentGame[]>(RECENT, []);
 
 /** The username on each site of the person using this device, for the sites they've connected. */
-export const accounts = kept<Partial<Record<Site, string>>>('blunder-buddy:accounts', {});
+export const accounts = kept<Partial<Record<Site, string>>>('no-takebacks:accounts', {});
 
 const playerCounts = (site?: Site) => (site && read<PlayerCounts>(PLAYERS[site])) ?? {};
 

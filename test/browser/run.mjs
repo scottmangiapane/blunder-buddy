@@ -7,7 +7,7 @@ import path from 'node:path';
 import { launch } from 'puppeteer-core';
 
 const ROOT = path.join(import.meta.dirname, '../../dist');
-const BASE = '/blunder-buddy';
+const BASE = '/no-takebacks';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 const CHESSCOM = 'https://api.chess.com/pub/player';
 const LICHESS = 'https://lichess.org';
@@ -275,7 +275,7 @@ await Promise.all([
       await analyzed(page);
     };
     await review('First');
-    await (await shown('[aria-label="Blunder Buddy home"]')).click();
+    await (await shown('[aria-label="No Takebacks home"]')).click();
     await review('Second');
     await page.goBack();
     await box();
@@ -374,7 +374,7 @@ await Promise.all([
   }, { fake: NEW_GAMES }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
-    assert.equal(await page.title(), 'Page not found | Blunder Buddy');
+    assert.equal(await page.title(), 'Page not found | No Takebacks');
     await (await page.waitForSelector('a')).click();
     await page.waitForSelector('[aria-label="Game"]');
   }, { missing: true }),
@@ -482,7 +482,7 @@ await check('works offline after one visit', '/', async ({ page, see, press, pas
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve));
   });
-  const files = await page.evaluate(async () => (await (await caches.open('blunder-buddy')).keys()).map((r) => r.url));
+  const files = await page.evaluate(async () => (await (await caches.open('no-takebacks')).keys()).map((r) => r.url));
   assert.ok(!files.some((url) => url.includes('/photo-reader/')), 'The photo reader shouldn’t be downloaded until it’s used.');
   down = true;
   await page.reload();

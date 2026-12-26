@@ -1,8 +1,8 @@
 {
-  "name": "Blunder Buddy",
-  "short_name": "Blunder Buddy",
+  "name": "No Takebacks",
+  "short_name": "No Takebacks",
   "description": "Free chess game review.",
-  "id": "/blunder-buddy/",
+  "id": "/no-takebacks/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
-Blunder Buddy
-Source code: https://github.com/scottmangiapane/blunder-buddy (MIT)
+No Takebacks
+Source code: https://github.com/scottmangiapane/no-takebacks (MIT)
 
 This project also includes:
 

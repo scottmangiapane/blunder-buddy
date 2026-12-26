@@ -8,7 +8,7 @@ import { useInBrowser } from '../state/useInBrowser';
 import { Title } from '../components/Title';
 import { color } from '../theme';
 
-const TITLE = 'Game review | Blunder Buddy';
+const TITLE = 'Game review | No Takebacks';
 export const generateMetadata = () => pageMetadata(TITLE, 'Free chess game review, powered by Stockfish in your browser.');
 
 export default function Review() {

@@ -5,12 +5,12 @@ import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
 import { color, RADIUS, STACK_GAP, textStyle } from '../theme';
 
-const TITLE = 'Use Blunder Buddy on iPhone';
+const TITLE = 'Use No Takebacks on iPhone';
 export const generateMetadata = () =>
   pageMetadata(TITLE, 'Review your Chess.com and Lichess games for free, from your Home Screen or the share menu.');
 
 /** A snapshot: after editing the shortcut, share it again and replace this link. */
-const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/e401bc0757644d199c6ca2703f2f3a93';
+const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/9d318a3d60644939af7ebb8ae8dd88da';
 
 function Steps({ title, steps }: { title: string; steps: string[] }) {
   return (
@@ -28,7 +28,7 @@ function Steps({ title, steps }: { title: string; steps: string[] }) {
 
 export default function IPhone() {
   return (
-    <Page title="Use it on iPhone" intro="Keep Blunder Buddy on your Home Screen, with your latest games ready to review.">
+    <Page title="Use it on iPhone" intro="Keep No Takebacks on your Home Screen, with your latest games ready to review.">
       <Title title={TITLE} />
       <Steps
         title="Add it to your Home Screen"
@@ -43,7 +43,7 @@ export default function IPhone() {
         steps={[
           'Tap the button below, then Add Shortcut. You only have to do this once.',
           'In the Chess.com app, open a finished game and tap Share.',
-          'Scroll down the share menu, past the row of apps, and tap Analyze with Blunder Buddy. If your iPhone asks for permission, tap Allow.',
+          'Scroll down the share menu, past the row of apps, and tap Analyze with No Takebacks. If your iPhone asks for permission, tap Allow.',
         ]}
       />
       <Link href={SHORTCUT_URL} style={styles.button}>Get the shortcut</Link>

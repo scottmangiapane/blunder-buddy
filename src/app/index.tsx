@@ -10,12 +10,12 @@ import { useInBrowser } from '../state/useInBrowser';
 import { useWide } from '../state/useWide';
 import { color, PRESSED, RADIUS, STACK_GAP, textStyle, TILES_ID } from '../theme';
 
-const TITLE = 'Blunder Buddy';
+const TITLE = 'No Takebacks Chess';
 export const generateMetadata = () =>
   pageMetadata(TITLE, 'Free chess game review, powered by Stockfish in your browser.');
 
 // A static file from public/, so it needs the full address to bypass the router.
-const LICENSES_URL = 'https://scottmangiapane.com/blunder-buddy/licenses.txt';
+const LICENSES_URL = 'https://scottmangiapane.com/no-takebacks/licenses.txt';
 
 function Tile({ title, icon, onPress }: { title: string; icon: ControlIconName; onPress: () => void }) {
   return (
@@ -52,7 +52,7 @@ export default function Home() {
           <Link href="/iphone" style={styles.small}>Use it on iPhone</Link>
         ) : (
           <Text style={[styles.small, { textAlign: 'center' }]}>
-            To open a game or a picture of a board from another app, share it with Blunder Buddy.
+            To open a game or a picture of a board from another app, share it with No Takebacks.
           </Text>
         )}
         <Link href={LICENSES_URL} target="_blank" rel="noopener" style={styles.small}>Licenses</Link>
