@@ -13,7 +13,7 @@ import {
 } from '../state/games';
 import { useKept } from '../state/kept';
 import { useGameList } from '../state/useGameList';
-import { color, STACK_GAP, textStyle } from '../theme';
+import { STACK_GAP, textStyle } from '../theme';
 import { Accounts, SITE_NAMES, SITES } from './Accounts';
 import { Button } from './Button';
 import { GameRow, GameRows } from './GameRow';
@@ -74,6 +74,15 @@ function Sample() {
   );
 }
 
+function ListHeading({ title, action, onPress }: { title: string; action: string; onPress: () => void }) {
+  return (
+    <View style={styles.heading}>
+      <Text style={[textStyle.strong, { flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
+      <Text role="button" onPress={onPress} style={[textStyle.action, styles.action]}>{action}</Text>
+    </View>
+  );
+}
+
 function Latest({ site, player, onManage }: { site: Site; player: string; onManage: () => void }) {
   const { games, hasMore, loadingMore, failed, retry, more } = useGameList(site, player, useIsFocused());
   const reviewed = useKept(recentGames);
@@ -89,10 +98,7 @@ function Latest({ site, player, onManage }: { site: Site; player: string; onMana
   };
   return (
     <View style={styles.stack}>
-      <View style={styles.heading}>
-        <Text style={styles.name} numberOfLines={1}>{player}</Text>
-        <Text role="button" onPress={onManage} style={[textStyle.action, styles.action]}>Accounts</Text>
-      </View>
+      <ListHeading title={player} action="Accounts" onPress={onManage} />
       {!!problem && <Text role="alert" style={textStyle.error}>{problem}</Text>}
       {!!games?.length && (
         <GameRows>
@@ -159,10 +165,7 @@ function Reviewed() {
   };
   return (
     <View style={styles.stack}>
-      <View style={styles.heading}>
-        <Text style={styles.name}>On this device</Text>
-        <Text role="button" onPress={() => setEditing(!editing)} style={[textStyle.action, styles.action]}>{editing ? 'Done' : 'Edit'}</Text>
-      </View>
+      <ListHeading title="On this device" action={editing ? 'Done' : 'Edit'} onPress={() => setEditing(!editing)} />
       <GameRows>{games.slice(0, all ? undefined : FIRST).map(row)}</GameRows>
       {!all && games.length > FIRST && <Button title={`Show all ${games.length}`} onPress={() => setAll(true)} small />}
     </View>
@@ -172,7 +175,6 @@ function Reviewed() {
 const styles = StyleSheet.create({
   stack: { gap: STACK_GAP },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  name: { flexShrink: 1, color: color.text, fontSize: 16, fontWeight: '600' },
   // Room to tap.
-  action: { paddingVertical: 11, paddingLeft: 14 },
+  action: { paddingVertical: 12, paddingLeft: 14 },
 });

@@ -6,7 +6,7 @@ import { middle } from '../photo/geometry';
 import { useInBrowser } from '../state/useInBrowser';
 import { usePhotoReader } from '../state/usePhotoReader';
 import { useWide } from '../state/useWide';
-import { color, STACK_GAP, textStyle } from '../theme';
+import { color, MARGIN, PAGE_WIDTH, STACK_GAP, textStyle } from '../theme';
 import { Button } from '../components/Button';
 import { CornerPicker } from '../components/CornerPicker';
 import { Header } from '../components/Header';
@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
   content: { alignItems: 'center', paddingVertical: 8, gap: 8 },
   // Always two lines tall, so the photo doesn't jump when the hint changes.
   hint: { minHeight: 48 },
-  text: { width: '100%', maxWidth: 800, paddingHorizontal: 20 },
+  text: { width: '100%', maxWidth: PAGE_WIDTH, paddingHorizontal: MARGIN },
   buttons: { gap: STACK_GAP },
 });

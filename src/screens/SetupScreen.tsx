@@ -5,7 +5,7 @@ import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate,
 import type { Color } from '../core/types';
 import type { PhotoReading } from '../state/photoReading';
 import { usePageBelow } from '../state/usePageBelow';
-import { color, STACK_GAP, textStyle } from '../theme';
+import { STACK_GAP, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { Choice } from '../components/Choice';
@@ -129,7 +129,7 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
           </View>
           {!!possible && (
             <View style={{ gap: 8 }}>
-              <Text style={styles.label}>Can still castle</Text>
+              <Text style={textStyle.detail}>Can still castle</Text>
               <View style={[styles.row, { flexWrap: 'wrap' }]}>
                 {CASTLING.filter(([right]) => possible.includes(right)).map(([right, name]) => (
                   <Choice key={right} role="checkbox" title={name} on={setup.castling.includes(right)} onPress={() => toggle(right)} />
@@ -147,5 +147,4 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, paddingHorizontal: 8 },
-  label: { color: color.dim, fontSize: 15 },
 });

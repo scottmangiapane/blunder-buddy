@@ -11,7 +11,7 @@ export interface Job {
   limits: Limits;
 }
 
-export interface Found {
+interface Found {
   /** The deepest so far. */
   evaluation: Evaluation;
   /** From the first search to finish here. Moves are graded by this, so that waiting longer doesn't change a grade. */

@@ -1,12 +1,12 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import type { PhotoReading } from '../state/photoReading';
-import { color } from '../theme';
+import { color, RADIUS } from '../theme';
 import { ControlIcon } from './icons';
 import { PIECES } from './pieces';
 
 const NAMES: Record<string, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
-export const pieceName = (piece: string) => (piece ? `${piece[0] === 'w' ? 'White' : 'Black'} ${NAMES[piece[1]]}` : 'Empty');
+const pieceName = (piece: string) => (piece ? `${piece[0] === 'w' ? 'White' : 'Black'} ${NAMES[piece[1]]}` : 'Empty');
 
 const OPTION = 48;
 const PADDING = 6;
@@ -61,12 +61,12 @@ export function Guesses({ square, current, reading, onChoose }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row', gap: PADDING, ...GUESSES, padding: PADDING, borderRadius: 10,
+    flexDirection: 'row', gap: PADDING, ...GUESSES, padding: PADDING, borderRadius: RADIUS.card,
     backgroundColor: color.raised, boxShadow: '0 4px 16px rgba(0, 0, 0, 0.6)',
   },
-  closeUp: { width: SPOT, height: SPOT, borderRadius: 6, overflow: 'hidden', backgroundColor: '#000' },
-  outline: { position: 'absolute', borderWidth: 2, borderColor: color.accent, borderRadius: 4 },
-  options: { width: SPOT, height: SPOT, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 6, overflow: 'hidden', backgroundColor: color.boardDark },
+  closeUp: { width: SPOT, height: SPOT, borderRadius: RADIUS.inner, overflow: 'hidden', backgroundColor: '#000' },
+  outline: { position: 'absolute', borderWidth: 2, borderColor: color.accent, borderRadius: RADIUS.inner },
+  options: { width: SPOT, height: SPOT, flexDirection: 'row', flexWrap: 'wrap', borderRadius: RADIUS.inner, overflow: 'hidden', backgroundColor: color.boardDark },
   option: { width: OPTION, height: OPTION, alignItems: 'center', justifyContent: 'center' },
   current: { backgroundColor: color.accent },
 });

@@ -57,6 +57,11 @@ async function check(name, route, steps, { fake, missing, offline } = {}) {
     });
   }
   await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
+  /** The one on the page being shown. Pages underneath stay in the document, hidden. */
+  const shown = async (selector, text = '') =>
+    (await page.waitForFunction(
+      (s, t) => [...document.querySelectorAll(s)].find((e) => e.checkVisibility() && (!t || e.innerText === t)), {}, selector, text,
+    )).asElement();
   const see = (text) => page.waitForFunction((t) => document.body.innerText.includes(t), {}, text);
   const press = async (title) => (await page.waitForSelector(`[role=button][aria-label="${title}"]:not([aria-disabled=true])`)).click();
   /** All at once, like a real paste. Typing a new line would send it. */
@@ -75,7 +80,7 @@ async function check(name, route, steps, { fake, missing, offline } = {}) {
   };
   try {
     await page.goto(`${site}${route}`);
-    await steps({ page, see, press, type, drag, paste });
+    await steps({ page, shown, see, press, type, drag, paste });
     assert.deepEqual(problems, []);
     console.log('ok  ', name);
   } catch (error) {
@@ -229,38 +234,34 @@ await Promise.all([
       await tab.waitForFunction((n) => document.body.innerText.includes(n), {}, name);
     }
   }),
-  check('has the same top bar on every page', '/setup', async ({ page, see, press }) => {
-    const bar = () => page.waitForFunction(() => {
-      const shown = [...document.querySelectorAll('[role=banner]')].find((e) => e.checkVisibility());
-      return shown && JSON.stringify(shown.getBoundingClientRect());
-    }).then((h) => h.jsonValue());
+  check('has the same top bar on every page', '/setup', async ({ page, shown, see, press }) => {
+    const bar = async () => JSON.stringify(await (await shown('[role=banner]')).boundingBox());
     const phone = await bar();
     await press('Back'); // to the home page, though there's nothing to go back to
     await see('Your games');
     assert.equal(await bar(), phone);
     await page.setViewport({ width: 1280, height: 800 });
-    const go = async (title) => (await page.waitForFunction((t) => [...document.querySelectorAll('[role=navigation] a')].find((e) => e.innerText === t && e.checkVisibility()), {}, title)).asElement().click();
     const computer = await bar();
     for (const [title, text] of [['Scan a board', 'Choose a photo'], ['Set up a position', 'White to move'], ['Games', 'Your games']]) {
-      await go(title);
+      await (await shown('[role=navigation] a', title)).click();
       await see(text);
-      await page.waitForFunction((t) => [...document.querySelectorAll('[aria-current=page]')].find((e) => e.checkVisibility())?.innerText === t, {}, title);
+      await shown('[aria-current=page]', title);
       assert.equal(await bar(), computer);
     }
   }),
-  check('goes home by the logo and back, keeping the right game', '/', async ({ page, see, press }) => {
+  check('goes home by the logo and back, keeping the right game', '/', async ({ page, shown, see }) => {
     await page.setViewport({ width: 1280, height: 800 }); // phones only have the logo at home
-    const box = () => page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Game"]')].find((e) => e.checkVisibility()));
+    const box = () => shown('[aria-label="Game"]');
     const game = (white) => `[White "${white}"]\n[Black "Rival"]\n\n${MATE}`;
     const review = async (white) => {
-      await (await box()).asElement().focus();
+      await (await box()).focus();
       await page.keyboard.sendCharacter(game(white));
-      await page.evaluate(() => [...document.querySelectorAll('[aria-label="Review"]')].find((e) => e.checkVisibility()).click());
+      await (await shown('[aria-label="Review"]:not([aria-disabled=true])')).click();
       await see(white);
       await analyzed(page);
     };
     await review('First');
-    await page.evaluate(() => [...document.querySelectorAll('[aria-label="Blunder Buddy home"]')].find((e) => e.checkVisibility()).click());
+    await (await shown('[aria-label="Blunder Buddy home"]')).click();
     await review('Second');
     await page.goBack();
     await box();
@@ -359,10 +360,9 @@ await Promise.all([
     await see('Move either side’s pieces');
     assert.match(page.url(), /#fen=rnbqkbnr\/pppppppp\/8\/8\/4P3\/8\/PPPP1PPP\/RNBQKBNR_w/);
   }),
-  check('edits a position again and again, then goes home in one step', '/', async ({ page, see }) => {
-    // Pages underneath stay in the document, hidden.
-    const visible = (label) => page.waitForFunction((l) => [...document.querySelectorAll(`[aria-label^="${l}"]`)].find((e) => e.checkVisibility()), {}, label);
-    const tap = async (label) => (await visible(label)).asElement().click();
+  check('edits a position again and again, then goes home in one step', '/', async ({ page, shown, see }) => {
+    const visible = (label) => shown(`[aria-label^="${label}"]`);
+    const tap = async (label) => (await visible(label)).click();
     // A busy computer can take this long to go back, and the router doesn't wait for it.
     await page.evaluate(() => {
       const go = history.go.bind(history);
@@ -376,7 +376,7 @@ await Promise.all([
     await tap('Analyze position');
     await see('Move either side’s pieces');
     await page.waitForFunction(() => ![...document.querySelectorAll('[aria-label="Position editor"]')].some((e) => e.checkVisibility()));
-    const board = await (await visible('Chess board')).asElement().boundingBox();
+    const board = await (await visible('Chess board')).boundingBox();
     for (const [x, y] of [square('e2'), square('e4')]) await page.touchscreen.tap(board.x + x * board.width, board.y + y * board.height);
     await see('e4 is ');
     await tap('Edit position');

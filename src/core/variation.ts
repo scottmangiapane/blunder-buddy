@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { endingOf, toGameMove } from './pgn';
 import { parseUci } from './squares';
 import type { Evaluation, Game, GameMove, Label, Line, MoveReview } from './types';
 
@@ -18,20 +19,13 @@ export function legalMoves(fen: string): LegalMove[] {
 
 export function makeMove(fen: string, ply: number, from: string, to: string, promotion?: string): GameMove | null {
   try {
-    const m = new Chess(fen).move({ from, to, promotion });
-    return {
-      ply, color: m.color, san: m.san, uci: m.lan, from: m.from, to: m.to,
-      captured: m.captured, before: m.before, after: m.after,
-    };
+    return toGameMove(new Chess(fen).move({ from, to, promotion }), ply);
   } catch {
     return null;
   }
 }
 
-export function endOf(fen: string): Game['end'] {
-  const chess = new Chess(fen);
-  return chess.isCheckmate() ? 'checkmate' : chess.isDraw() ? 'draw' : undefined;
-}
+export const endOf = (fen: string) => endingOf(new Chess(fen));
 
 /** "5. O-O Qxe5 6. c3", or "5... Qxe5" when Black starts. */
 export const formatLine = (moves: GameMove[]) => numbered(moves).join(' ');

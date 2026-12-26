@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { color } from '../theme';
+import { color, RADIUS, textStyle } from '../theme';
 
 interface Props<Name extends string> {
   label: string;
@@ -29,8 +29,8 @@ export function Tabs<Name extends string>({ label, tabs, on, onChange }: Props<N
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', padding: 4, borderRadius: 12, backgroundColor: color.surface },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  tabs: { flexDirection: 'row', padding: 4, borderRadius: RADIUS.card, backgroundColor: color.surface },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.control },
   on: { backgroundColor: color.raised },
-  text: { color: color.dim, fontSize: 15, fontWeight: '600' },
+  text: { ...textStyle.label, color: color.dim },
 });

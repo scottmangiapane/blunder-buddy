@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GameMove, MoveReview } from '../core/types';
-import { color, LABELS } from '../theme';
+import { color, LABELS, RADIUS, textStyle } from '../theme';
 import { LabelIcon } from './icons';
 
 export const MOVE_ROW_HEIGHT = 36;
@@ -34,7 +34,7 @@ export function MoveList({ moves, reviews, ply, onSelect }: Props) {
                 onPress={() => onSelect(move.ply)}
                 style={[styles.move, move.ply === ply && { backgroundColor: color.raised }]}
               >
-                <Text style={styles.san}>{move.san}</Text>
+                <Text style={textStyle.label}>{move.san}</Text>
                 {label && <LabelIcon label={label} size={18} />}
               </Pressable>
             );
@@ -47,10 +47,9 @@ export function MoveList({ moves, reviews, ply, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', height: MOVE_ROW_HEIGHT },
-  number: { width: 38, color: color.dim, fontSize: 14, fontVariant: ['tabular-nums'] },
+  number: { ...textStyle.small, width: 38, fontVariant: ['tabular-nums'] },
   move: {
-    flex: 1, height: MOVE_ROW_HEIGHT - 2, paddingHorizontal: 10, borderRadius: 5, color: color.dim,
+    flex: 1, height: MOVE_ROW_HEIGHT - 2, paddingHorizontal: 10, borderRadius: RADIUS.inner, color: color.dim,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer',
   },
-  san: { color: color.text, fontSize: 15, fontWeight: '500' },
 });

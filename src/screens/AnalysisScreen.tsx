@@ -9,7 +9,7 @@ import { editAgain } from '../state/editAgain';
 import { useExplorer } from '../state/useExplorer';
 import { usePageBelow } from '../state/usePageBelow';
 import { useVariation } from '../state/useVariation';
-import { textStyle } from '../theme';
+import { STACK_GAP, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { EngineLines } from '../components/EngineLines';
@@ -98,7 +98,7 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
 
 const styles = StyleSheet.create({
   // As tall as the button that can appear, so nothing moves.
-  card: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingTop: 4 },
-  about: { flex: 1, gap: 3 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: STACK_GAP, minHeight: 52, paddingTop: 4 },
+  about: { flex: 1, gap: 4 },
   better: { flexGrow: 0, flexShrink: 0, flexBasis: 140 },
 });

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { GameReview } from '../core/classify';
 import type { Game, Label } from '../core/types';
-import { color, LABELS } from '../theme';
+import { color, LABELS, textStyle } from '../theme';
 import { LabelIcon } from './icons';
 import { Swatch } from './Swatch';
 
@@ -16,7 +16,7 @@ export function Summary({ game, review, compact }: { game: Game; review: GameRev
     labels.map((label) => (
       <View key={label} style={[styles.row, compact && styles.short]}>
         <LabelIcon label={label} size={compact ? 18 : 20} />
-        <Text style={[styles.name, { marginLeft: compact ? 8 : 10 }]}>{LABELS[label].name}</Text>
+        <Text style={[styles.name, { marginLeft: 8 }]}>{LABELS[label].name}</Text>
         <Text style={[styles.count, compact && styles.narrow]}>{count('w', label)}</Text>
         <Text style={[styles.count, compact && styles.narrow]}>{count('b', label)}</Text>
       </View>
@@ -53,9 +53,9 @@ export function Summary({ game, review, compact }: { game: Game; review: GameRev
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
   short: { minHeight: 24 },
-  columns: { flexDirection: 'row', gap: 28 },
+  columns: { flexDirection: 'row', gap: 24 },
   narrow: { width: 28, alignItems: 'flex-end' },
-  name: { flex: 1, color: color.text, fontSize: 15 },
-  side: { width: 76, textAlign: 'right', color: color.dim, fontSize: 14 },
-  count: { width: 76, textAlign: 'right', color: color.text, fontSize: 15, fontVariant: ['tabular-nums'] },
+  name: { ...textStyle.detail, flex: 1, color: color.text },
+  side: { ...textStyle.small, width: 76, textAlign: 'right' },
+  count: { ...textStyle.detail, width: 76, textAlign: 'right', color: color.text, fontVariant: ['tabular-nums'] },
 });

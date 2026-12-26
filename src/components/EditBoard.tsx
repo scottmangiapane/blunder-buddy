@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { place, relocate, type Setup } from '../core/position';
-import { color } from '../theme';
+import { color, RADIUS } from '../theme';
 import { Piece, Squares } from './Board';
 import { point, squareAt } from './boardGeometry';
 import type { PhotoReading } from '../state/photoReading';
@@ -174,8 +174,8 @@ export function EditBoard({ setup, size, flipped, marked = [], reading, onChange
 
 const styles = StyleSheet.create({
   // Light enough for the black pieces to show.
-  tray: { position: 'absolute', borderRadius: 6, backgroundColor: color.boardDark },
+  tray: { position: 'absolute', borderRadius: RADIUS.inner, backgroundColor: color.boardDark },
   guesses: { position: 'absolute', zIndex: 7 },
-  item: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  item: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.inner },
   mark: { position: 'absolute', zIndex: 3, borderWidth: 3, borderColor: color.danger, backgroundColor: 'rgba(255, 143, 135, 0.3)' },
 });

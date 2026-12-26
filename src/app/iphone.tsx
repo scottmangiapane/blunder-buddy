@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Page } from '../components/Page';
 import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
-import { color, textStyle } from '../theme';
+import { color, RADIUS, STACK_GAP, textStyle } from '../theme';
 
 const TITLE = 'Use Blunder Buddy on iPhone';
 export const generateMetadata = () =>
@@ -15,7 +15,7 @@ const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/e401bc0757644d199c6ca2703
 function Steps({ title, steps }: { title: string; steps: string[] }) {
   return (
     <View style={styles.section}>
-      <Text role="heading" aria-level={2} style={styles.heading}>{title}</Text>
+      <Text role="heading" aria-level={2} style={textStyle.heading}>{title}</Text>
       {steps.map((step, i) => (
         <View key={step} style={styles.step}>
           <Text style={styles.number}>{i + 1}</Text>
@@ -56,8 +56,7 @@ export default function IPhone() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12 },
-  heading: { color: color.text, fontSize: 20, fontWeight: '700' },
+  section: { gap: STACK_GAP },
   step: { flexDirection: 'row', gap: 12 },
   number: {
     width: 26, height: 26, borderRadius: 13, backgroundColor: color.raised, color: color.text,
@@ -65,7 +64,7 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, ...textStyle.body },
   button: {
-    paddingVertical: 14, borderRadius: 8, backgroundColor: color.accent, color: color.onAccent,
-    fontSize: 16, fontWeight: '600', textAlign: 'center',
+    ...textStyle.strong, paddingVertical: 14, borderRadius: RADIUS.control, backgroundColor: color.accent, color: color.onAccent,
+    textAlign: 'center',
   },
 });

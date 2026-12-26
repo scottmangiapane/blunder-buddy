@@ -7,7 +7,7 @@ const HOME = 'https://lichess.org';
 /** Leaves out variants. */
 const SPEEDS = 'ultraBullet,bullet,blitz,rapid,classical,correspondence';
 
-export interface LichessLink {
+interface LichessLink {
   id: string;
   /** Whose side the link shows the game from. */
   side?: Color;

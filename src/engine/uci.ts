@@ -2,12 +2,12 @@ import type { Evaluation, Line, Score } from '../core/types';
 import { winChance } from '../core/winrate';
 import type { Engine, Limits, Position } from './types';
 
-export interface UciTransport {
+interface UciTransport {
   send(command: string): void;
   close(): void;
 }
 
-export interface InfoLine extends Line {
+interface InfoLine extends Line {
   depth: number;
   multipv: number;
 }

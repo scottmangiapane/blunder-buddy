@@ -1,7 +1,11 @@
-import { Chess } from 'chess.js';
-import type { Game } from './types';
+import { Chess, type Move } from 'chess.js';
+import type { Game, GameMove } from './types';
 
-export class PgnError extends Error {}
+export const toGameMove = ({ color, san, lan, from, to, captured, before, after }: Move, ply: number): GameMove =>
+  ({ ply, color, san, uci: lan, from, to, captured, before, after });
+
+export const endingOf = (chess: Chess): Game['end'] =>
+  chess.isCheckmate() ? 'checkmate' : chess.isDraw() ? 'draw' : undefined;
 
 /** The first move, which can have comments before it. Strict, so that "Round 1. bob vs amy" isn't a game. */
 const FIRST_MOVE = /\b1\s*\.\s*(?:\{[^}]*\}\s*)*(?:[KQRBN]?[a-h]?[1-8]?[x-]?[a-h][1-8]|[O0]-[O0])/;
@@ -28,11 +32,11 @@ const plainComments = (pgn: string) =>
   });
 
 /** Shared text can have a link or message around the PGN, so cut it down to the game. */
-export function extractPgn(text: string): string {
+function extractPgn(text: string): string {
   const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').trim();
   const start = findStart(clean);
   if (start < 0) {
-    throw new PgnError('No chess game or position found in that text.');
+    throw new Error('No chess game or position found in that text.');
   }
   const body = clean.slice(start);
   // Only the first game, and nothing after its result.
@@ -45,15 +49,15 @@ const VARIANT = /^\[\s*Variant\s+"[^"]*(?:960|fischer|crazyhouse|bughouse|atomic
 
 export function parseGame(text: string): Game {
   const pgn = extractPgn(text);
-  if (VARIANT.test(pgn)) throw new PgnError('That game is a chess variant, which can’t be reviewed yet.');
+  if (VARIANT.test(pgn)) throw new Error('That game is a chess variant, which can’t be reviewed yet.');
   const chess = new Chess();
   try {
     chess.loadPgn(plainComments(plainQuotes(pgn)));
   } catch {
-    throw new PgnError('Couldn’t read that game. The PGN may be incomplete, or a chess variant.');
+    throw new Error('Couldn’t read that game. The PGN may be incomplete, or a chess variant.');
   }
   const history = chess.history({ verbose: true });
-  if (!history.length) throw new PgnError('That game has no moves to review.');
+  if (!history.length) throw new Error('That game has no moves to review.');
 
   const comments = new Map(chess.getComments().map((c) => [c.fen, c.comment]));
   const headers: Record<string, string> = {};
@@ -64,18 +68,10 @@ export function parseGame(text: string): Game {
     headers,
     startFen: history[0].before,
     moves: history.map((m, i) => ({
-      ply: i + 1,
-      color: m.color,
-      san: m.san,
-      uci: m.lan,
-      from: m.from,
-      to: m.to,
-      captured: m.captured,
-      before: m.before,
-      after: m.after,
+      ...toGameMove(m, i + 1),
       clock: comments.get(m.after)?.match(/\[%clk\s+([\d:.]+)\]/)?.[1],
     })),
-    end: chess.isCheckmate() ? 'checkmate' : chess.isDraw() ? 'draw' : undefined,
+    end: endingOf(chess),
   };
 }
 

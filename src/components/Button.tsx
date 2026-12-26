@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
-import { color } from '../theme';
+import { color, PRESSED, RADIUS, textStyle } from '../theme';
 import { ControlIcon, type ControlIconName } from './icons';
 
 interface Props {
@@ -29,14 +29,15 @@ export function Button({ title, label, icon, onPress, primary, disabled, small, 
         styles.button,
         small && styles.small,
         lit && { backgroundColor: color.accent },
-        (pressed || disabled) && { opacity: disabled ? 0.45 : 0.7 },
+        pressed && PRESSED,
+        disabled && { opacity: 0.45 },
         style,
       ]}
     >
       {icon ? (
         <ControlIcon name={icon} color={lit ? color.onAccent : color.text} />
       ) : (
-        <Text style={[styles.text, lit && { color: color.onAccent }]}>{title}</Text>
+        <Text style={[textStyle.strong, lit && { color: color.onAccent }]}>{title}</Text>
       )}
     </Pressable>
   );
@@ -44,9 +45,8 @@ export function Button({ title, label, icon, onPress, primary, disabled, small, 
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48, paddingHorizontal: 18, borderRadius: 8,
+    minHeight: 48, paddingHorizontal: 18, borderRadius: RADIUS.control,
     alignItems: 'center', justifyContent: 'center', backgroundColor: color.raised,
   },
   small: { minHeight: 44, paddingHorizontal: 14 },
-  text: { color: color.text, fontSize: 16, fontWeight: '600' },
 });

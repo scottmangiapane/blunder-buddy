@@ -4,8 +4,6 @@ import { hasPgn } from './pgn';
 import { colRow, otherSide, parsePieces, type Pieces, SIDE, squareName } from './squares';
 import type { Color } from './types';
 
-export class PositionError extends Error {}
-
 /** A position being set up, which may not be legal yet. */
 export interface Setup {
   pieces: Pieces;
@@ -45,7 +43,7 @@ export const isPosition = (text: string) => !hasPgn(text) && !parseShared(text) 
 export function parseSetup(fen: string): Setup {
   const [, turn, castling, enPassant, halfmoves, fullmoves] = fen.split(' ');
   const pieces = parsePieces(fen, (rank, width) => {
-    if (width !== 8) throw new PositionError(`That FEN is broken: rank ${rank} doesn’t have 8 squares.`);
+    if (width !== 8) throw new Error(`That FEN is broken: rank ${rank} doesn’t have 8 squares.`);
   });
   return {
     pieces,
@@ -115,13 +113,13 @@ export function problemWith(setup: Setup): string | null {
   return null;
 }
 
-/** Cleans up a FEN and makes sure it can be analyzed. Throws PositionError with a readable message. */
+/** Cleans up a FEN and makes sure it can be analyzed. Throws an Error with a readable message. */
 export function checkFen(text: string): string {
   const fen = findFen(text);
-  if (!fen) throw new PositionError('No chess position found.');
+  if (!fen) throw new Error('No chess position found.');
   const setup = parseSetup(fen);
   const problem = problemWith(setup);
-  if (problem) throw new PositionError(problem);
+  if (problem) throw new Error(problem);
   return toFen(setup);
 }
 

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import type { Evaluation, MoveReview } from '../core/types';
 import { isKeyMoment } from '../core/variation';
-import { color, LABELS } from '../theme';
+import { color, LABELS, RADIUS } from '../theme';
 import { useTouchPoint } from './TouchSurface';
 
 const HEIGHT = 72;
@@ -46,7 +46,7 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
       {width > 0 && (
         <View pointerEvents="none">
           <Svg width={width} height={HEIGHT}>
-            <Path d={`M0 ${HEIGHT} ${points.join(' ')} L${width} ${HEIGHT} Z`} fill="#d5dade" />
+            <Path d={`M0 ${HEIGHT} ${points.join(' ')} L${width} ${HEIGHT} Z`} fill={color.boardLight} />
             <Line x1={0} x2={width} y1={HEIGHT / 2} y2={HEIGHT / 2} stroke={color.outline} strokeWidth={1} />
             <Line x1={x(ply)} x2={x(ply)} y1={0} y2={HEIGHT} stroke={color.accent} strokeWidth={2} />
             {moves.map((m, i) =>
@@ -63,5 +63,5 @@ export function EvalGraph({ evals, moves, ply, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { height: HEIGHT, backgroundColor: color.black, borderRadius: 6, overflow: 'hidden', cursor: 'pointer' },
+  box: { height: HEIGHT, backgroundColor: color.black, borderRadius: RADIUS.control, overflow: 'hidden', cursor: 'pointer' },
 });

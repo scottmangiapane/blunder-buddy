@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { betterMove } from '../core/variation';
 import type { Evaluation, GameMove, Label, MoveReview } from '../core/types';
-import { textStyle } from '../theme';
+import { STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
 import { BestWas, LineButton, MoveTitle, type Watch } from './LineCards';
 
@@ -57,7 +57,7 @@ export function MoveCard({ move, review, before, after, onWatch, trying }: Props
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: 76, gap: 6, justifyContent: 'center' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  card: { minHeight: 76, gap: 8, justifyContent: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: STACK_GAP },
   lines: { flexDirection: 'row', gap: 8 },
 });

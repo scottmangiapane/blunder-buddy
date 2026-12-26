@@ -8,7 +8,7 @@ const FIND = 256;
 const PADDING = 0.12;
 
 /** The whole photo, shrunk and centered with room around it, since corners can be out of frame. */
-export function finderInput({ width, height, data }: Pixels) {
+function finderInput({ width, height, data }: Pixels) {
   const scale = (FIND * (1 - 2 * PADDING)) / Math.max(width, height);
   const [left, top] = [(FIND - width * scale) / 2, (FIND - height * scale) / 2];
   const pixels = new Float32Array(3 * FIND * FIND);

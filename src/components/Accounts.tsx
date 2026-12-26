@@ -5,7 +5,7 @@ import type { Site } from '../core/players';
 import { accounts, disconnect, likelyPlayer } from '../state/games';
 import { useKept } from '../state/kept';
 import { connect } from '../state/useGameList';
-import { color, STACK_GAP, textStyle } from '../theme';
+import { color, RADIUS, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
 import { UsernameForm } from './UsernameForm';
 
@@ -44,7 +44,7 @@ function Account({ site, onConnect }: { site: Site; onConnect: () => void }) {
       <View style={styles.connected}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={textStyle.detail}>{name}</Text>
-          <Text style={styles.player} numberOfLines={1}>{player}</Text>
+          <Text style={textStyle.strong} numberOfLines={1}>{player}</Text>
         </View>
         <Button
           title="Disconnect"
@@ -67,6 +67,5 @@ function Account({ site, onConnect }: { site: Site; onConnect: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  connected: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: color.surface },
-  player: { color: color.text, fontSize: 16, fontWeight: '600' },
+  connected: { flexDirection: 'row', alignItems: 'center', gap: STACK_GAP, paddingVertical: 10, paddingHorizontal: 14, borderRadius: RADIUS.card, backgroundColor: color.surface },
 });

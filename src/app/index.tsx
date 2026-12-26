@@ -8,7 +8,7 @@ import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
 import { useInBrowser } from '../state/useInBrowser';
 import { useWide } from '../state/useWide';
-import { color, STACK_GAP, TILES_ID } from '../theme';
+import { color, PRESSED, RADIUS, STACK_GAP, textStyle, TILES_ID } from '../theme';
 
 const TITLE = 'Blunder Buddy';
 export const generateMetadata = () =>
@@ -19,9 +19,9 @@ const LICENSES_URL = 'https://scottmangiapane.com/blunder-buddy/licenses.txt';
 
 function Tile({ title, icon, onPress }: { title: string; icon: ControlIconName; onPress: () => void }) {
   return (
-    <Pressable role="button" aria-label={title} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}>
+    <Pressable role="button" aria-label={title} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && PRESSED]}>
       <ControlIcon name={icon} color={color.accent} />
-      <Text style={styles.tileText}>{title}</Text>
+      <Text style={textStyle.label}>{title}</Text>
     </Pressable>
   );
 }
@@ -44,7 +44,7 @@ export default function Home() {
         )}
       </View>
       <View style={{ gap: STACK_GAP }}>
-        <Text role="heading" aria-level={2} style={styles.heading}>Your games</Text>
+        <Text role="heading" aria-level={2} style={textStyle.heading}>Your games</Text>
         {ready && <GamesPanel />}
       </View>
       <View style={styles.footer}>
@@ -62,10 +62,8 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  heading: { color: color.text, fontSize: 20, lineHeight: 28, fontWeight: '700' },
   tiles: { flexDirection: 'row', gap: 8 },
-  tile: { flex: 1, gap: 8, padding: 14, borderRadius: 12, backgroundColor: color.surface },
-  tileText: { color: color.text, fontSize: 15, fontWeight: '600' },
+  tile: { flex: 1, gap: 8, padding: 14, borderRadius: RADIUS.card, backgroundColor: color.surface },
   footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
-  small: { padding: 8, color: color.dim, fontSize: 14, lineHeight: 20 },
+  small: { ...textStyle.small, padding: 8 },
 });

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ListedPlayer } from '../core/lookup';
 import type { Color } from '../core/types';
 import { useWide } from '../state/useWide';
-import { color } from '../theme';
+import { color, RADIUS, textStyle } from '../theme';
 import { Button } from './Button';
 import { Swatch } from './Swatch';
 
@@ -65,7 +65,7 @@ export function GameRow({ white, black, result = '*', accuracy, me, details, onP
         {line('w', white, forWhite)}
         {wide && <Text style={styles.result}>{forBlack ? `${forWhite}–${forBlack}` : 'vs'}</Text>}
         {line('b', black, forBlack)}
-        {(wide || !!detail) && <Text style={[styles.detail, wide && styles.beside]} numberOfLines={1}>{detail}</Text>}
+        {(wide || !!detail) && <Text style={[textStyle.small, wide && styles.beside]} numberOfLines={1}>{detail}</Text>}
       </Pressable>
       {onRemove && <Button icon="erase" title={`Remove ${title}`} onPress={onRemove} style={styles.remove} />}
     </View>
@@ -73,19 +73,18 @@ export function GameRow({ white, black, result = '*', accuracy, me, details, onP
 }
 
 const styles = StyleSheet.create({
-  rows: { borderRadius: 12, backgroundColor: color.surface, overflow: 'hidden' },
+  rows: { borderRadius: RADIUS.card, backgroundColor: color.surface, overflow: 'hidden' },
   divided: { borderTopWidth: 1, borderColor: color.bg },
-  game: { flex: 1, minWidth: 0, gap: 3, paddingVertical: 11, paddingHorizontal: 14 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  wide: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  game: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 11, paddingHorizontal: 14 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   half: { flex: 1, minWidth: 0 },
-  result: { width: 44, textAlign: 'center', color: color.text, fontSize: 15, fontWeight: '700' },
+  result: { ...textStyle.label, width: 44, textAlign: 'center', fontWeight: '700' },
   // The same in every row, so that they line up.
   beside: { width: 184, textAlign: 'right' },
-  name: { flex: 1, color: color.text, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  name: { ...textStyle.label, flex: 1 },
   rating: { color: color.dim, fontWeight: '400' },
-  accuracy: { color: color.accent, fontSize: 14, fontVariant: ['tabular-nums'] },
-  score: { width: 18, textAlign: 'right', color: color.text, fontSize: 15, fontWeight: '700' },
-  detail: { color: color.dim, fontSize: 14, lineHeight: 19 },
+  accuracy: { ...textStyle.small, color: color.accent, fontVariant: ['tabular-nums'] },
+  score: { ...textStyle.label, width: 18, textAlign: 'right', fontWeight: '700' },
   remove: { width: 52, paddingHorizontal: 0, borderRadius: 0, backgroundColor: 'transparent' },
 });

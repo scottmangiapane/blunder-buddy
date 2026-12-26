@@ -7,7 +7,7 @@ import { betterMove, formatLine, isKeyMoment } from '../core/variation';
 import { useExplorer } from '../state/useExplorer';
 import { useReview } from '../state/useReview';
 import { useVariation } from '../state/useVariation';
-import { color, STACK_GAP } from '../theme';
+import { color, STACK_GAP, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { EVAL_BAR_WIDTH } from '../components/EvalBar';
@@ -137,10 +137,10 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
 
 const styles = StyleSheet.create({
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 8 },
-  playerName: { flex: 1, color: color.text, fontSize: 15, fontWeight: '600' },
+  playerName: { ...textStyle.label, flex: 1 },
   dim: { color: color.dim, fontWeight: '400' },
-  accuracy: { color: color.text, fontSize: 14, fontVariant: ['tabular-nums'] },
-  clock: { color: color.dim, fontSize: 14, fontVariant: ['tabular-nums'] },
+  accuracy: { ...textStyle.small, color: color.text, fontVariant: ['tabular-nums'] },
+  clock: { ...textStyle.small, fontVariant: ['tabular-nums'] },
   track: { height: 4, borderRadius: 2, backgroundColor: color.raised, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: color.accent },
 });

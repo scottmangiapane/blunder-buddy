@@ -3,7 +3,7 @@ import { formatScore } from '../core/winrate';
 import { lineNames, numbered } from '../core/variation';
 import type { GameMove, Line, MoveReview } from '../core/types';
 import type { Explorer } from '../state/useExplorer';
-import { color, LABELS, STACK_GAP, textStyle } from '../theme';
+import { color, LABELS, PRESSED, RADIUS, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
 import { ControlIcon } from './icons';
 
@@ -15,12 +15,12 @@ export function LineButton({ lead, fen, line, onPress, style }: { lead: string; 
       role="button"
       aria-label={`${lead} ${san}. Watch the line`}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, style, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.button, style, pressed && PRESSED]}
     >
       <ControlIcon name="play" color={color.accent} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.lead} numberOfLines={1}>{lead}</Text>
-        <Text style={styles.move} numberOfLines={1}>
+        <Text style={textStyle.small} numberOfLines={1}>{lead}</Text>
+        <Text style={textStyle.label} numberOfLines={1}>
           {san} <Text style={styles.score}>({formatScore(line)})</Text>
         </Text>
       </View>
@@ -67,13 +67,11 @@ export function PreviewCard({ preview }: { preview: NonNullable<Explorer['previe
 
 const styles = StyleSheet.create({
   button: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 10,
-    borderRadius: 8, backgroundColor: color.raised,
+    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 8,
+    borderRadius: RADIUS.control, backgroundColor: color.raised,
   },
-  lead: { color: color.dim, fontSize: 13 },
-  move: { color: color.text, fontSize: 15, fontWeight: '700' },
   score: { color: color.dim, fontWeight: '400' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: STACK_GAP },
   played: { color: color.text },
   current: { color: color.accent, fontWeight: '700' },
 });

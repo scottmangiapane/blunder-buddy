@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Evaluation, Line } from '../core/types';
 import { lineNames } from '../core/variation';
 import { formatScore } from '../core/winrate';
-import { color } from '../theme';
+import { color, PRESSED, RADIUS, textStyle } from '../theme';
 import { ControlIcon } from './icons';
 
 interface RowProps {
@@ -22,7 +22,7 @@ const Row = memo(function Row({ fen, line, onPlay, onWatch }: RowProps) {
         role="button"
         aria-label={`Play ${first}, ${formatScore(line)}`}
         onPress={() => onPlay(line.pv[0])}
-        style={({ pressed }) => [styles.play, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [styles.play, pressed && PRESSED]}
       >
         <Text style={[styles.score, ahead ? styles.white : styles.black]}>{formatScore(line)}</Text>
         <Text style={styles.moves} numberOfLines={1}>
@@ -33,7 +33,7 @@ const Row = memo(function Row({ fen, line, onPlay, onWatch }: RowProps) {
         role="button"
         aria-label={`Watch the line starting ${first}`}
         onPress={() => onWatch(line)}
-        style={({ pressed }) => [styles.watch, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [styles.watch, pressed && PRESSED]}
       >
         <ControlIcon name="play" color={color.accent} />
       </Pressable>
@@ -68,16 +68,16 @@ export function EngineLines({ fen, evaluation, count, searching, onPlay, onWatch
 
 const styles = StyleSheet.create({
   list: { gap: 4 },
-  depth: { color: color.dim, fontSize: 14, marginBottom: 2, fontVariant: ['tabular-nums'] },
-  row: { flexDirection: 'row', height: 44, borderRadius: 6, backgroundColor: color.surface },
-  play: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8 },
+  depth: { ...textStyle.small, marginBottom: 4, fontVariant: ['tabular-nums'] },
+  row: { flexDirection: 'row', height: 44, borderRadius: RADIUS.control, backgroundColor: color.surface },
+  play: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8 },
   watch: { width: 48, alignItems: 'center', justifyContent: 'center' },
   score: {
-    minWidth: 52, paddingVertical: 4, borderRadius: 4, overflow: 'hidden', textAlign: 'center',
+    minWidth: 52, paddingVertical: 4, borderRadius: RADIUS.inner, overflow: 'hidden', textAlign: 'center',
     fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'],
   },
   white: { backgroundColor: color.white, color: color.onWhite },
   black: { backgroundColor: color.black, color: color.white },
-  moves: { flex: 1, color: color.dim, fontSize: 15 },
+  moves: { ...textStyle.detail, flex: 1 },
   first: { color: color.text, fontWeight: '700' },
 });

@@ -21,21 +21,38 @@ export const color = {
   highlight: 'rgba(233, 180, 76, 0.5)',
 };
 
+/** Cards and lists, the controls on them, and small things inside those. */
+export const RADIUS = { card: 12, control: 8, inner: 6 };
+
+/** Between the page and the sides of the screen. */
+export const MARGIN = 16;
+/** The widest that a page without a board gets. */
+export const PAGE_WIDTH = 800;
+
+/** Added to anything while it's pressed. */
+export const PRESSED = { opacity: 0.7 };
+
 export const textStyle = {
   pageTitle: { color: color.text, fontSize: 32, fontWeight: '800' },
+  /** Over a part of a page. */
+  heading: { color: color.text, fontSize: 20, lineHeight: 28, fontWeight: '700' },
   title: { color: color.text, fontSize: 18, fontWeight: '700' },
+  strong: { color: color.text, fontSize: 16, fontWeight: '600' },
+  /** Names, and what's on smaller controls. */
+  label: { color: color.text, fontSize: 15, lineHeight: 20, fontWeight: '600' },
   body: { color: color.text, fontSize: 16, lineHeight: 24 },
   intro: { color: color.dim, fontSize: 16, lineHeight: 24 },
   detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
+  small: { color: color.dim, fontSize: 14, lineHeight: 20 },
   error: { color: color.danger, fontSize: 15, lineHeight: 21 },
   /** Pressable words beside other things. */
-  action: { color: color.accent, fontSize: 15, fontWeight: '600' },
+  action: { color: color.accent, fontSize: 15, lineHeight: 20, fontWeight: '600' },
   link: { color: color.text, fontSize: 16, textDecorationLine: 'underline' },
   /** On a line of its own, with room to tap. */
   loneLink: { alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' },
   /** A box to type in. */
   input: {
-    height: 50, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 8, borderWidth: 1, borderColor: color.line,
+    height: 50, paddingHorizontal: 14, paddingVertical: 13, borderRadius: RADIUS.control, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.surface, color: color.text, fontSize: 16, lineHeight: 22, textAlignVertical: 'top',
   },
 } satisfies Record<string, TextStyle>;

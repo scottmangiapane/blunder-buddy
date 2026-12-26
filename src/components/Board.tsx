@@ -4,13 +4,13 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { parsePieces, squareName, turnOf } from '../core/squares';
 import type { Label } from '../core/types';
 import type { LegalMove } from '../core/variation';
-import { color, LABELS } from '../theme';
+import { color, LABELS, RADIUS } from '../theme';
 import { point, squareAt } from './boardGeometry';
 import { LabelIcon } from './icons';
 import { PIECES } from './pieces';
 import { isDrag, TouchSurface, useTouch } from './TouchSurface';
 
-export interface Slide {
+interface Slide {
   from: string;
   to: string;
 }
@@ -233,6 +233,6 @@ const styles = StyleSheet.create({
   target: { zIndex: 4, alignItems: 'center', justifyContent: 'center' },
   promotion: {
     position: 'absolute', zIndex: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly',
-    borderRadius: 10, backgroundColor: '#b9c4cd', borderWidth: 2, borderColor: color.bg,
+    borderRadius: RADIUS.card, backgroundColor: color.boardDark, borderWidth: 2, borderColor: color.bg,
   },
 });

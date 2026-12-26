@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { onOtherTab, read, write } from './storage';
 
 /** Something saved on the device that pages show, and that they see change. */
-export interface Kept<T> {
+interface Kept<T> {
   /** The same object until it changes. */
   get: () => T;
   /** Reads it again first, in case another tab has written since. */

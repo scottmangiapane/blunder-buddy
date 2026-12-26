@@ -7,7 +7,7 @@ const MAX_MONTHS = 12;
 const MAX_GUESSES = 2;
 const GUESS_MONTHS = 3;
 
-export interface SharedGame {
+interface SharedGame {
   id: string;
   daily: boolean;
   /** Against a bot. The API leaves these out. */
@@ -93,7 +93,7 @@ async function findIn(
   return null;
 }
 
-export interface Candidates {
+interface Candidates {
   /** Typed in by the user for this game. */
   named?: string;
   /** Players from games opened before, likeliest first. */

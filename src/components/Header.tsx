@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWide } from '../state/useWide';
-import { color, textStyle } from '../theme';
+import { color, MARGIN, RADIUS, textStyle } from '../theme';
 import { Button } from './Button';
 import { Logo } from './Logo';
 
@@ -25,7 +25,7 @@ export function HeadingRow({ title, detail, action }: Heading) {
     <View style={styles.heading}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text role="heading" style={textStyle.title} numberOfLines={1}>{title}</Text>
-        {!!detail && <Text style={styles.detail} numberOfLines={1}>{detail}</Text>}
+        {!!detail && <Text style={textStyle.small} numberOfLines={1}>{detail}</Text>}
       </View>
       {action}
     </View>
@@ -83,15 +83,14 @@ export function Header({ heading }: { heading?: Heading }) {
 
 const styles = StyleSheet.create({
   bar: { borderBottomWidth: 1, borderColor: color.line, backgroundColor: color.bg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 28, height: HEADER_HEIGHT - 1, paddingHorizontal: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 24, height: HEADER_HEIGHT - 1, paddingHorizontal: MARGIN },
   // Lines the arrow up with the logo, with room around it to tap.
-  inner: { gap: 4, paddingLeft: 8, paddingRight: 14 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  name: { color: color.text, fontSize: 18, fontWeight: '800' },
+  inner: { gap: 4, paddingLeft: MARGIN - 10 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  name: { ...textStyle.title, fontWeight: '800' },
   back: { width: 44, paddingHorizontal: 0, backgroundColor: 'transparent' },
   places: { flexDirection: 'row', gap: 4 },
-  place: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, color: color.dim, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  place: { ...textStyle.label, paddingHorizontal: 14, paddingVertical: 10, borderRadius: RADIUS.control, color: color.dim },
   here: { color: color.text, backgroundColor: color.raised },
   heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  detail: { color: color.dim, fontSize: 14, lineHeight: 18 },
 });

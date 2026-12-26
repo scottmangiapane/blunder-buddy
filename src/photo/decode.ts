@@ -15,7 +15,7 @@ const OVERRULES = 3;
 /** How many pieces to offer for a square. */
 const OFFERED = 4;
 
-export interface SquareReading {
+interface SquareReading {
   /** What could be here, likeliest first. '' is empty. */
   guesses: string[];
   /** Where it is in the photo. */

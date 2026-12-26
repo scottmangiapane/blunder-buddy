@@ -14,6 +14,7 @@ the web build is a folder of static files. The Android app and the site both wor
 | `npm run build:web` | Static site in `dist/` |
 | `npm run test:browser` | Try the site in `dist/` in Chrome, with the real engine and photo reader. Add `-- "part of a name"` to run only some checks |
 | `npm run build:openings` | Rebuild `src/core/openings.json` from `data/openings` |
+| `node scripts/build-pieces.mjs <folder of SVGs>` | Rebuild `src/components/pieces.ts` |
 
 ## Hosting
 
@@ -38,7 +39,7 @@ network when there is one, so a new version shows up straight away. The dev serv
 - `src/host`: the mobile app's hidden web view, which runs the engine and the photo reader. See Android below.
 - `src/state`: React hooks and storage that connect the above to the UI.
 - `src/app`: one small file per page. `src/screens` has the bigger pages, and `src/components` the parts
-  they're made of. Shared by web and native.
+  they're made of. Shared by web and native. Sizes and text styles used in more than one place are in `src/theme.ts`.
 
 Every position gets a quick search. Positions whose evaluation contradicts the next one are searched
 again with 8x the nodes.
@@ -47,8 +48,8 @@ again with 8x the nodes.
 
 `src/state/games.ts` keeps the last 50 games and their reviews on the device, and forgets the oldest sooner if the
 browser runs out of room. The home page lists those, and a player's latest games on each site
-(`src/components/GamesPanel.tsx`). Only sites with a connected account
-get a tab. Connecting takes a username, which is only kept on the device.
+(`src/components/GamesPanel.tsx`). Only sites with a connected account get a tab. Connecting takes a username, which is
+only kept on the device.
 
 `src/core/chesscom.ts` and `src/core/lichess.ts` use the sites' public APIs. Lichess answers "Not found" to anything it
 takes for a crawler, including `curl`, headless Chrome and Android's usual user agent, so `src/state/request.ts` gives
@@ -86,8 +87,8 @@ to `/photo` and text to `/import`, like the iPhone shortcut below.
 
 ## iPhone shortcut
 
-`/iphone` explains how to add the site to the Home Screen, and links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
-`https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
+`/iphone` explains how to add the site to the Home Screen, and links to a shortcut that adds Blunder
+Buddy to the iOS share menu. It opens `https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
 text is a PGN, a FEN or anything containing a Chess.com or Lichess game link, such as the app's share message:
 
     Check out this #chess game:
