@@ -52,7 +52,7 @@ export function AnalysisScreen({ startFen, side: bottom = turnOf(startFen) }: { 
     <BoardLayout
       wide={wide}
       height={size}
-      header={<Button title="Edit position" onPress={edit} small style={wide ? undefined : { marginLeft: 'auto' }} />}
+      heading={{ title: 'Analysis board', action: <Button title="Edit position" onPress={edit} small /> }}
       board={
         <ExplorerBoard
           explorer={explorer}

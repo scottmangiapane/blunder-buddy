@@ -229,7 +229,27 @@ await Promise.all([
       await tab.waitForFunction((n) => document.body.innerText.includes(n), {}, name);
     }
   }),
+  check('has the same top bar on every page', '/setup', async ({ page, see, press }) => {
+    const bar = () => page.waitForFunction(() => {
+      const shown = [...document.querySelectorAll('[role=banner]')].find((e) => e.checkVisibility());
+      return shown && JSON.stringify(shown.getBoundingClientRect());
+    }).then((h) => h.jsonValue());
+    const phone = await bar();
+    await press('Back'); // to the home page, though there's nothing to go back to
+    await see('Your games');
+    assert.equal(await bar(), phone);
+    await page.setViewport({ width: 1280, height: 800 });
+    const go = async (title) => (await page.waitForFunction((t) => [...document.querySelectorAll('[role=navigation] a')].find((e) => e.innerText === t && e.checkVisibility()), {}, title)).asElement().click();
+    const computer = await bar();
+    for (const [title, text] of [['Scan a board', 'Choose a photo'], ['Set up a position', 'White to move'], ['Games', 'Your games']]) {
+      await go(title);
+      await see(text);
+      await page.waitForFunction((t) => [...document.querySelectorAll('[aria-current=page]')].find((e) => e.checkVisibility())?.innerText === t, {}, title);
+      assert.equal(await bar(), computer);
+    }
+  }),
   check('goes home by the logo and back, keeping the right game', '/', async ({ page, see, press }) => {
+    await page.setViewport({ width: 1280, height: 800 }); // phones only have the logo at home
     const box = () => page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Game"]')].find((e) => e.checkVisibility()));
     const game = (white) => `[White "${white}"]\n[Black "Rival"]\n\n${MATE}`;
     const review = async (white) => {
@@ -240,7 +260,7 @@ await Promise.all([
       await analyzed(page);
     };
     await review('First');
-    await page.click('[aria-label="Blunder Buddy home"]');
+    await page.evaluate(() => [...document.querySelectorAll('[aria-label="Blunder Buddy home"]')].find((e) => e.checkVisibility()).click());
     await review('Second');
     await page.goBack();
     await box();

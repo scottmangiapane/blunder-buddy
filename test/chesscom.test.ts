@@ -144,18 +144,18 @@ describe('listChesscomGames', () => {
   it('shows the newest first, a page at a time, without asking twice', async () => {
     const { calls, fetcher } = server({
       '/ann/games/archives': archives('ann', '2026/11', '2026/12'),
-      '/ann/games/2026/12': { games: [...Array.from({ length: 30 }, (_, i) => game(100 + i)), game(999, { rules: 'chess960' })] },
+      '/ann/games/2026/12': { games: [...Array.from({ length: 19 }, (_, i) => game(100 + i)), game(999, { rules: 'chess960' })] },
       '/ann/games/2026/11': { games: [game(50, { white: { username: 'Ann', result: 'agreed' }, black: { username: 'bob', result: 'agreed' } })] },
     });
     const first = await listChesscomGames('Ann', fetcher);
-    expect(first.games).toHaveLength(20);
+    expect(first.games).toHaveLength(10);
     expect(first.games[0]).toEqual({
-      id: '129', white: { name: 'Ann', rating: '1200' }, black: { name: 'bob', rating: '900' }, result: '1-0', speed: 'blitz', time: 129000, pgn: 'pgn 129',
+      id: '118', white: { name: 'Ann', rating: '1200' }, black: { name: 'bob', rating: '900' }, result: '1-0', speed: 'blitz', time: 118000, pgn: 'pgn 118',
     });
     expect(calls).toHaveLength(2);
     const second = await first.next!();
-    expect(second.games.map((g) => g.id)).toEqual([...Array.from({ length: 10 }, (_, i) => `${109 - i}`), '50']);
-    expect(second.games[10].result).toBe('1/2-1/2');
+    expect(second.games.map((g) => g.id)).toEqual([...Array.from({ length: 9 }, (_, i) => `${108 - i}`), '50']);
+    expect(second.games[9].result).toBe('1/2-1/2');
     expect(second.next).toBeUndefined();
     expect(calls).toHaveLength(3);
   });

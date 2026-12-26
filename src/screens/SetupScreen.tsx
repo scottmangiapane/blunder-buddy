@@ -5,7 +5,7 @@ import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate,
 import type { Color } from '../core/types';
 import type { PhotoReading } from '../state/photoReading';
 import { usePageBelow } from '../state/usePageBelow';
-import { color, textStyle } from '../theme';
+import { color, STACK_GAP, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
 import { Choice } from '../components/Choice';
@@ -69,13 +69,10 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
     <BoardLayout
       wide={wide}
       height={editHeight(size)}
-      header={
-        <>
-          <Text role="heading" style={[textStyle.title, { flexShrink: 1 }]}>{fromPhoto ? 'Tap a square to fix it' : 'Set up a position'}</Text>
-          {fromPhoto && hasPhotoPage && <Button title="Corners" onPress={() => router.back()} small style={{ marginLeft: 'auto' }} />}
-        </>
-      }
-      compact
+      heading={{
+        title: fromPhoto ? 'Tap a square to fix it' : 'Set up a position',
+        action: fromPhoto && hasPhotoPage && <Button title="Corners" onPress={() => router.back()} small />,
+      }}
       board={
         <EditBoard
           setup={setup}
@@ -98,49 +95,52 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
           onPress={() => router.push(positionLink('analyze', toFen(setup), flipped ? 'b' : 'w'))}
         />
       }
-    >
-      {reading && (
-        <>
-          <Image source={{ uri: reading.uri }} resizeMode="contain" aria-label="Your photo" style={{ width: '100%', height: room }} />
-          {fromPhoto && <Text style={textStyle.detail}>
-            {marked.length
-              ? `Tap a square to see it up close and pick another piece. ${marked.length === 1 ? 'The square marked in red is a guess' : `The ${marked.length} squares marked in red are guesses`}, and others could be wrong too.`
-              : 'Tap a square to see it up close and pick another piece. Any of them could be wrong.'}
-          </Text>}
-        </>
-      )}
-      <Text style={textStyle.detail}>
-        {fromPhoto ? 'You can also drag pieces from the top and bottom rows, around the board, or off it to remove them.' : 'Drag pieces onto the board, or tap one and then the squares it goes on. Drag a piece off the board to remove it.'}
-      </Text>
-      <View style={styles.row}>
-        <Button title="Clear" onPress={() => replace(EMPTY)} small style={styles.action} />
-        <Button title="Reset" onPress={() => replace(parseSetup(START_FEN))} small style={styles.action} />
-        <Button title="Flip" onPress={() => setFlipped(!flipped)} small style={styles.action} />
-        {reading && <Button title="Rotate" onPress={quarterTurn} small style={styles.action} />}
-      </View>
-      <View role="radiogroup" aria-label="Whose turn it is" style={styles.row}>
-        {(['w', 'b'] as const).map((turn) => (
-          <Choice
-            key={turn}
-            role="radio"
-            title={turn === 'w' ? 'White to move' : 'Black to move'}
-            on={setup.turn === turn}
-            onPress={() => setSetup({ ...setup, turn })}
-          />
-        ))}
-      </View>
-      {!!possible && (
-        <View style={{ gap: 8 }}>
-          <Text style={styles.label}>Can still castle</Text>
-          <View style={[styles.row, { flexWrap: 'wrap' }]}>
-            {CASTLING.filter(([right]) => possible.includes(right)).map(([right, name]) => (
-              <Choice key={right} role="checkbox" title={name} on={setup.castling.includes(right)} onPress={() => toggle(right)} />
+      moves={
+        <View style={{ gap: STACK_GAP }}>
+          {reading && (
+            <>
+              <Image source={{ uri: reading.uri }} resizeMode="contain" aria-label="Your photo" style={{ width: '100%', height: room }} />
+              {fromPhoto && <Text style={textStyle.detail}>
+                {marked.length
+                  ? `Tap a square to see it up close and pick another piece. ${marked.length === 1 ? 'The square marked in red is a guess' : `The ${marked.length} squares marked in red are guesses`}, and others could be wrong too.`
+                  : 'Tap a square to see it up close and pick another piece. Any of them could be wrong.'}
+              </Text>}
+            </>
+          )}
+          <Text style={textStyle.detail}>
+            {fromPhoto ? 'You can also drag pieces from the top and bottom rows, around the board, or off it to remove them.' : 'Drag pieces onto the board, or tap one and then the squares it goes on. Drag a piece off the board to remove it.'}
+          </Text>
+          <View style={styles.row}>
+            <Button title="Clear" onPress={() => replace(EMPTY)} small style={styles.action} />
+            <Button title="Reset" onPress={() => replace(parseSetup(START_FEN))} small style={styles.action} />
+            <Button title="Flip" onPress={() => setFlipped(!flipped)} small style={styles.action} />
+            {reading && <Button title="Rotate" onPress={quarterTurn} small style={styles.action} />}
+          </View>
+          <View role="radiogroup" aria-label="Whose turn it is" style={styles.row}>
+            {(['w', 'b'] as const).map((turn) => (
+              <Choice
+                key={turn}
+                role="radio"
+                title={turn === 'w' ? 'White to move' : 'Black to move'}
+                on={setup.turn === turn}
+                onPress={() => setSetup({ ...setup, turn })}
+              />
             ))}
           </View>
+          {!!possible && (
+            <View style={{ gap: 8 }}>
+              <Text style={styles.label}>Can still castle</Text>
+              <View style={[styles.row, { flexWrap: 'wrap' }]}>
+                {CASTLING.filter(([right]) => possible.includes(right)).map(([right, name]) => (
+                  <Choice key={right} role="checkbox" title={name} on={setup.castling.includes(right)} onPress={() => toggle(right)} />
+                ))}
+              </View>
+            </View>
+          )}
+          {problem && <Text role="status" style={textStyle.error}>{problem}</Text>}
         </View>
-      )}
-      {problem && <Text role="status" style={textStyle.error}>{problem}</Text>}
-    </BoardLayout>
+      }
+    />
   );
 }
 

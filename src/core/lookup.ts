@@ -55,4 +55,4 @@ export interface GamePage {
   next?: () => Promise<GamePage>;
 }
 
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 10;

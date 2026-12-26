@@ -1,10 +1,11 @@
 import { router, useNavigation } from 'expo-router';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasCamera } from '../photo/pickPhoto';
 import { middle } from '../photo/geometry';
 import { useInBrowser } from '../state/useInBrowser';
 import { usePhotoReader } from '../state/usePhotoReader';
+import { useWide } from '../state/useWide';
 import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from '../components/Button';
 import { CornerPicker } from '../components/CornerPicker';
@@ -15,6 +16,8 @@ import { Page } from '../components/Page';
 export function PhotoScreen({ shared }: { shared: boolean }) {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const wide = useWide();
   const camera = useInBrowser() && hasCamera();
   const { photo, opening, corners, sure, busy, error, choose, startOver, setCorners, read } =
     usePhotoReader(shared, (link) => {
@@ -38,15 +41,13 @@ export function PhotoScreen({ shared }: { shared: boolean }) {
       </Page>
     );
   }
+  const title = !corners ? 'Finding the board…' : busy ? 'Reading the pieces…' : 'Check the corners';
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Header compact>
-            <Text role="heading" style={styles.title}>{!corners ? 'Finding the board…' : busy ? 'Reading the pieces…' : 'Check the corners'}</Text>
-          </Header>
-        </View>
-        <Text style={[textStyle.intro, styles.hint]}>
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <Header heading={{ title }} />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 8 + bottom }]}>
+        {wide && <Text role="heading" style={[textStyle.pageTitle, styles.text]}>{title}</Text>}
+        <Text style={[textStyle.intro, styles.text, styles.hint]}>
           {!corners
             ? 'The first time can take a few seconds.'
             : sure
@@ -57,26 +58,25 @@ export function PhotoScreen({ shared }: { shared: boolean }) {
           <CornerPicker
             photo={photo}
             width={Math.min(width, 900)}
-            height={Math.max(320, height - 260)}
+            height={Math.max(320, height - (wide ? 310 : 260))}
             corners={corners ?? middle(photo)}
             onChange={setCorners}
           />
         </View>
-        <View style={styles.buttons}>
+        <View style={[styles.text, styles.buttons]}>
           {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
           <Button title={busy ? 'Reading the pieces…' : 'Read the pieces'} primary disabled={!corners || busy} onPress={read} />
           <Button title="Use another photo" disabled={busy} onPress={startOver} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { alignItems: 'center', paddingVertical: 8, gap: 8 },
-  header: { width: '100%', maxWidth: 560, paddingHorizontal: 14 },
-  title: { color: color.text, fontSize: 22, fontWeight: '800' },
   // Always two lines tall, so the photo doesn't jump when the hint changes.
-  hint: { minHeight: 48, width: '100%', maxWidth: 560, paddingHorizontal: 14 },
-  buttons: { width: '100%', maxWidth: 560, paddingHorizontal: 14, gap: STACK_GAP },
+  hint: { minHeight: 48 },
+  text: { width: '100%', maxWidth: 800, paddingHorizontal: 20 },
+  buttons: { gap: STACK_GAP },
 });

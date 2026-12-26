@@ -1,31 +1,35 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWide } from '../state/useWide';
 import { color, textStyle } from '../theme';
 import { Header } from './Header';
 
 interface Props {
-  title: string;
+  /** The home page has none. */
+  title?: string;
   intro: string;
   children?: ReactNode;
 }
 
+/** Any page without a board: one column that scrolls under the top bar. */
 export function Page({ title, intro, children }: Props) {
+  const wide = useWide();
+  const { bottom } = useSafeAreaInsets();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Header />
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <Header heading={title ? { title } : undefined} />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 20 + bottom }]} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 8 }}>
-          <Text role="heading" style={styles.title}>{title}</Text>
+          {wide && !!title && <Text role="heading" style={textStyle.pageTitle}>{title}</Text>}
           <Text style={textStyle.intro}>{intro}</Text>
         </View>
         {children}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: 20, paddingTop: 12, gap: 24 },
-  title: { color: color.text, fontSize: 32, fontWeight: '800' },
+  content: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 20, gap: 24 },
 });

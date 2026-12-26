@@ -1,9 +1,10 @@
 import { type ComponentRef, type ReactNode, type Ref } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWide, WIDE } from '../state/useWide';
 import { color, STACK_GAP } from '../theme';
 import { EVAL_BAR_WIDTH } from './EvalBar';
-import { Header, HEADER_HEIGHT } from './Header';
+import { Header, HEADER_HEIGHT, HeadingRow, type Heading } from './Header';
 
 /** The width of what's beside the board. */
 const PANEL = 400;
@@ -12,8 +13,8 @@ const PANEL = 400;
 export function useBoardSize(rows = 8) {
   const { width, height } = useWindowDimensions();
   // Side by side needs enough height for the summary and the moves; otherwise everything scrolls.
-  const wide = width >= 900 && height >= 720;
-  const tall = (height - (wide ? 164 : 260)) * (8 / rows);
+  const wide = width >= WIDE && height >= 720;
+  const tall = (height - HEADER_HEIGHT - (wide ? 108 : 212)) * (8 / rows);
   const room = wide ? Math.min(tall, width - 480) : Math.min(width - EVAL_BAR_WIDTH, tall, 640);
   // Short windows, like a phone on its side, scroll instead of shrinking the board to nothing.
   return { wide, size: 8 * Math.floor(Math.max(240, room) / 8) };
@@ -23,30 +24,28 @@ interface Props {
   wide: boolean;
   /** Of the panel beside the board. */
   height: number;
-  /** In the logo's row: beside it on phones, and above the panel otherwise. */
-  header: ReactNode;
-  /** Leaves the app's name out on phones, to make room for the header. */
-  compact?: boolean;
+  heading: Heading;
   board: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   /** Scrolls on its own beside the board, and with everything else on phones. */
   moves?: ReactNode;
   movesRef?: Ref<ComponentRef<typeof ScrollView>>;
   controls: ReactNode;
 }
 
-export function BoardLayout({ wide, height, header, compact, board, children, moves, movesRef, controls }: Props) {
+export function BoardLayout({ wide, height, heading, board, children, moves, movesRef, controls }: Props) {
   const insets = useSafeAreaInsets();
+  /** The top bar has links instead of the heading. */
+  const links = useWide();
+  const row = <View style={styles.heading}><HeadingRow {...heading} /></View>;
   if (wide) {
     return (
-      <View style={styles.wide}>
-        <View style={styles.column}>
-          <Header />
+      <View style={styles.page}>
+        <Header heading={heading} />
+        <View style={styles.wide}>
           {board}
-        </View>
-        <View style={[styles.column, { width: PANEL }]}>
-          <View style={styles.beside}>{header}</View>
-          <View style={{ height, gap: STACK_GAP }}>
+          <View style={{ width: PANEL, height, gap: STACK_GAP }}>
+            {row}
             {children}
             <ScrollView ref={movesRef} style={{ flex: 1 }}>
               {moves}
@@ -58,9 +57,10 @@ export function BoardLayout({ wide, height, header, compact, board, children, mo
     );
   }
   return (
-    <View style={[styles.page, { paddingTop: insets.top }]}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center' }}>
-        <View style={styles.top}><Header compact={compact}>{header}</Header></View>
+    <View style={styles.page}>
+      <Header heading={heading} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingTop: links ? 0 : 8 }}>
+        {links && <View style={styles.top}>{row}</View>}
         {board}
         <View style={styles.sections}>
           {children}
@@ -74,11 +74,10 @@ export function BoardLayout({ wide, height, header, compact, board, children, mo
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.bg },
-  wide: { flex: 1, flexDirection: 'row', gap: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: color.bg },
-  column: { gap: 8 },
-  // As tall as the logo's row, so the two line up.
-  beside: { height: HEADER_HEIGHT, flexDirection: 'row', alignItems: 'center' },
+  wide: { flex: 1, flexDirection: 'row', gap: 28, alignItems: 'center', justifyContent: 'center' },
+  // As tall as a button, whether or not it has one.
+  heading: { height: 44, flexDirection: 'row' },
   sections: { width: '100%', maxWidth: 666, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 24, gap: STACK_GAP },
-  top: { width: '100%', maxWidth: 666, paddingHorizontal: 8, paddingVertical: 6 },
+  top: { width: '100%', maxWidth: 666, paddingHorizontal: 14, paddingVertical: 6 },
   dock: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderColor: color.line, backgroundColor: color.surface },
 });

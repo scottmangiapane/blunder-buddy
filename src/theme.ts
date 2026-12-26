@@ -22,6 +22,7 @@ export const color = {
 };
 
 export const textStyle = {
+  pageTitle: { color: color.text, fontSize: 32, fontWeight: '800' },
   title: { color: color.text, fontSize: 18, fontWeight: '700' },
   body: { color: color.text, fontSize: 16, lineHeight: 24 },
   intro: { color: color.dim, fontSize: 16, lineHeight: 24 },
@@ -41,6 +42,9 @@ export const textStyle = {
 
 /** Between stacked buttons, and whatever goes with them. Buttons side by side are 8 apart. */
 export const STACK_GAP = 12;
+
+/** The home page's buttons that computers have in the top bar instead. */
+export const TILES_ID = 'tiles';
 
 export const LABELS: Record<Label, { name: string; phrase: string; color: string }> = {
   brilliant: { name: 'Brilliant', phrase: 'is brilliant', color: '#2bb8ad' },

@@ -151,7 +151,7 @@ function Reviewed() {
         result={headers.Result}
         accuracy={accuracy}
         me={sideOf(white, black, names)}
-        details={[date && shortDate(date), !accuracy && 'Review not finished']}
+        details={[date && shortDate(date), !accuracy && 'Not finished']}
         onPress={() => open(id)}
         onRemove={editing ? () => forgetGame(id) : undefined}
       />

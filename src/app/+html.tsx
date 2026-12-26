@@ -1,12 +1,16 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
-import { color } from '../theme';
+import { WIDE } from '../state/useWide';
+import { color, TILES_ID } from '../theme';
 
 /**
  * Shows before any JavaScript runs, and behind the page after that. Phones also use this background for the
  * area around the gesture bar. Without it, all of that is white.
  */
 const BACKGROUND = `html, body { background-color: ${color.bg}; color-scheme: dark; }`;
+
+/** Prerendered pages are laid out for phones. This keeps the home page from jumping when a computer takes over. */
+const ON_COMPUTERS = `@media (min-width: ${WIDE}px) { #${TILES_ID} { display: none; } }`;
 
 const BASE = process.env.EXPO_BASE_URL ?? '';
 
@@ -27,7 +31,7 @@ export default function Html({ children }: PropsWithChildren) {
         <link rel="manifest" href={`${BASE}/manifest.json`} />
         <link rel="apple-touch-icon" href={`${BASE}/icons/180.png`} />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: BACKGROUND }} />
+        <style dangerouslySetInnerHTML={{ __html: BACKGROUND + ON_COMPUTERS }} />
         {process.env.NODE_ENV === 'production' && <script dangerouslySetInnerHTML={{ __html: OFFLINE }} />}
         {headNodes}
       </head>

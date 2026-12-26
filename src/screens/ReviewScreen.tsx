@@ -90,7 +90,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     </View>
   ) : null;
 
-  const opening = review.opening && `${review.opening.name} (${review.opening.eco})`;
+  const opening = review.opening ? `${review.opening.name} (${review.opening.eco})` : undefined;
   const keyPlies = review.moves.flatMap((m, i) => (isKeyMoment(m) ? [i + 1] : []));
   const nextKey = keyPlies.find((p) => p > ply);
   const keyTitle = nextKey
@@ -124,10 +124,9 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
   const moves = <MoveList moves={game.moves} reviews={review.moves} ply={ply} onSelect={goTo} />;
   const summary = <Summary game={game} review={review} compact={wide} />;
   const buttons = <MoveControls controls={controls} first="First move" onFlip={() => setFlipped(!flipped)} />;
-  const header = <Text style={styles.opening} numberOfLines={2}>{opening ?? ''}</Text>;
 
   return (
-    <BoardLayout wide={wide} height={size + 72} header={header} compact board={board} moves={moves} movesRef={moveScroll} controls={buttons}>
+    <BoardLayout wide={wide} height={size + 72} heading={{ title: 'Game review', detail: opening }} board={board} moves={moves} movesRef={moveScroll} controls={buttons}>
       {status}
       {card}
       {graph}
@@ -137,7 +136,6 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
 }
 
 const styles = StyleSheet.create({
-  opening: { flexShrink: 1, color: color.dim, fontSize: 14, lineHeight: 18 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 8 },
   playerName: { flex: 1, color: color.text, fontSize: 15, fontWeight: '600' },
   dim: { color: color.dim, fontWeight: '400' },

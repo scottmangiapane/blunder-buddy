@@ -50,15 +50,15 @@ describe('listLichessGames', () => {
     players: { white: { user: { name: 'Ann' }, rating: 1500 }, black: { aiLevel: 3 } }, ...extra,
   });
   it('reads a page, and asks for older games after it', async () => {
-    const { calls, fetcher } = server(200, Array.from({ length: 20 }, (_, i) => line(i, i === 1 ? { moves: '' } : i === 2 ? { winner: undefined } : {})).join('\n') + '\n');
+    const { calls, fetcher } = server(200, Array.from({ length: 10 }, (_, i) => line(i, i === 1 ? { moves: '' } : i === 2 ? { winner: undefined } : {})).join('\n') + '\n');
     const { games, next } = await listLichessGames('Ann', fetcher);
-    expect(games).toHaveLength(19); // one had no moves
+    expect(games).toHaveLength(9); // one had no moves
     expect(games[0]).toEqual({
       id: 'game0', white: { name: 'Ann', rating: '1500' }, black: { name: 'Computer level 3', rating: undefined }, result: '0-1', speed: 'blitz', time: 1000, pgn: 'pgn 0',
     });
     expect(games[1].result).toBe('1/2-1/2');
     await next!();
-    expect(calls[1].url.searchParams.get('until')).toBe('980');
+    expect(calls[1].url.searchParams.get('until')).toBe('990');
   });
   it('knows when there are no more, or no such player', async () => {
     expect(await listLichessGames('Ann', server(200, '').fetcher)).toEqual({ games: [], next: undefined });
