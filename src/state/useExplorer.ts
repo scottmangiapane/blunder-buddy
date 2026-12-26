@@ -35,7 +35,8 @@ export function useExplorer(game: Game, startPly = 0) {
     return () => clearTimeout(timer);
   }, [playing, at]);
 
-  const move: GameMove | undefined = at ? line[at - 1] : game.moves[ply - 1];
+  const moveTo = (n: Nav): GameMove | undefined => (n.at ? n.line[n.at - 1] : game.moves[n.ply - 1]);
+  const move = moveTo(board);
   const fen = move ? move.after : game.startFen;
   const legal = useMemo(() => legalMoves(fen), [fen]);
 
@@ -76,12 +77,15 @@ export function useExplorer(game: Game, startPly = 0) {
       setPreview(null);
       setBoard((b) => play(b, game, made, animate));
     },
-    /** Plays an engine line from the position on the board, or `instead` of the move that led to it. */
+    /** Plays an engine line from where the user is, or `instead` of the move that led there. It can replace another preview. */
     watch: (title: string, engineLine: Line, instead = false) => {
-      const replaces = (instead && move) || null;
-      const moves = lineMoves(replaces ? replaces.before : fen, ply + at + (replaces ? 0 : 1), engineLine);
-      const next = branch(board, moves, replaces);
-      setPreview({ title, line: engineLine, home: board, start: next.at, paused: false });
+      const home = preview?.home ?? board;
+      const last = moveTo(home);
+      const replaces = (instead && last) || null;
+      const start = replaces ? replaces.before : last ? last.after : game.startFen;
+      const moves = lineMoves(start, home.ply + home.at + (replaces ? 0 : 1), engineLine);
+      const next = branch(home, moves, replaces);
+      setPreview({ title, line: engineLine, home, start: next.at, paused: false });
       setBoard(next);
     },
     preview: preview && {

@@ -55,7 +55,6 @@ export function GamesPanel() {
   const tabs: [ListName, string][] = [...sites.map((site): [ListName, string] => [site, SITE_NAMES[site]]), ['reviewed', 'Reviewed']];
   return (
     <View style={styles.stack}>
-      {sites.length > 0 && <Button title="Practice your mistakes" primary onPress={() => router.push('/practice')} />}
       {sites.length > 0 && <Tabs label="Your games" tabs={tabs} on={list} onChange={pick} />}
       {player ? (
         <Latest key={`${list} ${player}`} site={list} player={player} onManage={() => setManaging(true)} />

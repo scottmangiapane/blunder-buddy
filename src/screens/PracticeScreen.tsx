@@ -1,7 +1,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MISTAKE_LOSS, reviewMove } from '../core/classify';
+import { GOOD_LOSS, MISTAKE_LOSS, reviewMove } from '../core/classify';
 import { shortDate } from '../core/dates';
 import { parseGame } from '../core/pgn';
 import { SIDE } from '../core/squares';
@@ -52,11 +52,13 @@ export function PracticeScreen({ puzzle, status, onNext }: Props) {
   const review = !tried || !move ? undefined
     : known ? reviewMove({ move, before, after: known, prev: game.moves[ply - 1] }) : variation.reviews[0];
 
-  /** Any move that isn't a mistake will do. */
-  const solved = !!review && review.loss <= MISTAKE_LOSS;
-  const graded = !!review && !preview;
+  /** Not only by the best move, because others can be as good. */
+  const solved = !!review && review.loss <= GOOD_LOSS;
+  /** Neither right nor wrong. */
+  const close = !!review && !solved && review.loss <= MISTAKE_LOSS;
+  const graded = !!review && !preview && !close;
   const over = solved || shown;
-  // Not only on Next, because the person may leave first.
+  // Not on Next, because the person may leave first.
   useEffect(() => {
     if (graded) record(id, solved);
   }, [id, graded, solved]);
@@ -64,10 +66,14 @@ export function PracticeScreen({ puzzle, status, onNext }: Props) {
   const [best] = before.lines;
   const showBest = () => watch('The best line', best, tried);
   const showAnswer = () => {
-    record(id, false);
+    record(id, false, true);
     setShown(true);
     showBest();
   };
+  const when = `against ${opponent} on ${shortDate(new Date(time))}`;
+  // Naming their move any sooner would give away that it's wrong.
+  const from = review && move?.uci === mistake.uci ? 'You played this in the game too.'
+    : over ? `You played ${mistake.san} ${when}.` : `From your game ${when}.`;
   const reviewGame = async () => router.push(`${await openShared(pgn, player)}?move=${ply + 1}`);
 
   return (
@@ -114,7 +120,7 @@ export function PracticeScreen({ puzzle, status, onNext }: Props) {
             </View>
           )}
           {variation.error && <RetryError message={variation.error} onRetry={variation.retry} />}
-          <Text style={textStyle.detail}>You played {mistake.san} against {opponent} on {shortDate(new Date(time))}.</Text>
+          <Text style={textStyle.detail}>{close && !over ? 'Close, but there’s something better.' : from}</Text>
         </>
       )}
     </BoardLayout>

@@ -66,12 +66,15 @@ describe('puzzles', () => {
   });
   it('count only the first try, and bring back the ones that were missed', () => {
     addPuzzles(mine, [mistake(5, 0.1), mistake(9, 0.4)]);
-    record('g 9', false);
-    record('g 9', true);
+    record('g 5', false);
+    expect(nextPuzzle(practice.get().puzzles)?.ply).toBe(5); // it was left unsolved
     record('g 5', true);
-    expect(practice.get().puzzles.map((p) => p.solved)).toEqual([true, false]);
+    record('g 9', true);
+    expect(practice.get().puzzles.map((p) => p.solved)).toEqual([false, true]);
     expect(nextPuzzle(practice.get().puzzles)).toBeUndefined();
     practiceMissed();
-    expect(nextPuzzle(practice.get().puzzles)?.ply).toBe(9);
+    expect(nextPuzzle(practice.get().puzzles)?.ply).toBe(5);
+    record('g 5', false, true); // the answer was shown
+    expect(nextPuzzle(practice.get().puzzles)).toBeUndefined();
   });
 });

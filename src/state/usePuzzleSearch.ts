@@ -6,7 +6,7 @@ import { createEngines } from '../engine/createEngines';
 import { findMistakes } from '../engine/findMistakes';
 import type { Engine } from '../engine/types';
 import { useKept } from './kept';
-import { addPuzzles, practice, untried, type MyGame } from './practice';
+import { addPuzzles, practice, unfinished, type MyGame } from './practice';
 
 /** More would finish sooner, but heat the phone and slow down everything else. */
 const ENGINES = 2;
@@ -37,7 +37,7 @@ export function usePuzzleSearch(games: MyGame[] | undefined, active: boolean, en
       for (const mine of games) {
         const { puzzles, searched } = practice.get();
         if (searched.includes(mine.id)) continue;
-        if (untried(puzzles).length >= enough) return;
+        if (unfinished(puzzles).length >= enough) return;
         const game = readGame(mine.pgn);
         if (game && !engines.length) engines = createEngines(ENGINES);
         const mistakes = game ? await findMistakes(game, mine.me, engines) : [];

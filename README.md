@@ -58,8 +58,9 @@ the app a name of its own.
 ## Practice
 
 Turns the mistakes in someone's latest 20 games into puzzles. `src/engine/findMistakes.ts` skims each game, then checks what it
-finds. A mistake only becomes a puzzle if just one or two moves weren't mistakes, and any of those solves it. The home page finds
-a few ahead of time while it's open, and the practice page finds the rest. Each game is only looked through once.
+finds. A mistake only becomes a puzzle if just one or two moves weren't mistakes. Any move about as good as the best one solves it, and
+an inaccuracy counts as neither right nor wrong. The home page finds a few puzzles ahead of time while it's open, and the
+practice page finds the rest. Each game is only looked through once.
 
 ## Positions
 

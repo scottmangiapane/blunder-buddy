@@ -33,13 +33,15 @@ export function materialBalance(move: GameMove): number {
   return balance;
 }
 
+/** Giving away no more expected score than this is about as good as the best move. */
+export const GOOD_LOSS = 0.05;
 /** Giving away more expected score than this is a mistake. */
 export const MISTAKE_LOSS = 0.1;
 
 /** Bands follow Chess.com's published expected-points table. */
 function band(loss: number): Label {
   if (loss <= 0.02) return 'excellent';
-  if (loss <= 0.05) return 'good';
+  if (loss <= GOOD_LOSS) return 'good';
   if (loss <= MISTAKE_LOSS) return 'inaccuracy';
   if (loss <= 0.2) return 'mistake';
   return 'blunder';

@@ -13,13 +13,13 @@ export const SITE_NAMES: Record<Site, string> = { chesscom: 'Chess.com', lichess
 export const SITES = Object.keys(SITE_NAMES) as Site[];
 
 /** Where the person plays, and as whom. */
-export function Accounts({ onConnect }: { onConnect: (site: Site) => void }) {
+export function Accounts({ onConnect }: { onConnect?: (site: Site) => void }) {
   return (
     <View style={{ gap: STACK_GAP }}>
       <Text style={textStyle.detail}>
-        Connect where you play, and your latest games are listed here. All it takes is your username, which stays on this device.
+        Connect where you play to review your latest games and practice your mistakes. All it takes is your username, which stays on this device.
       </Text>
-      {SITES.map((site) => <Account key={site} site={site} onConnect={() => onConnect(site)} />)}
+      {SITES.map((site) => <Account key={site} site={site} onConnect={() => onConnect?.(site)} />)}
     </View>
   );
 }

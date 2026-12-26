@@ -250,7 +250,7 @@ await Promise.all([
     assert.equal(await bar(), phone);
     await page.setViewport({ width: 1280, height: 800 });
     const computer = await bar();
-    for (const [title, text] of [['Practice', 'Connect Chess.com or Lichess first'], ['Scan a board', 'Choose a photo'], ['Set up a position', 'White to move'], ['Games', 'Your games']]) {
+    for (const [title, text] of [['Practice', 'turn into puzzles'], ['Scan a board', 'Choose a photo'], ['Set up a position', 'White to move'], ['Games', 'Your games']]) {
       await (await shown('[role=navigation] a', title)).click();
       await see(text);
       await shown('[aria-current=page]', title);
@@ -377,10 +377,9 @@ await Promise.all([
     await see('Lost · Bullet · ');
     assert.equal(await rows(), 2);
   }, { fake: NEW_GAMES }),
-  check('turns someone’s own mistakes into puzzles', '/', async ({ page, shown, see, press, drag, type }) => {
+  check('turns someone’s own mistakes into puzzles', '/practice', async ({ page, shown, see, press, drag, type }) => {
     await type('Chess.com username', 'bob');
     await press('Connect Chess.com');
-    await press('Practice your mistakes');
     await see('Find a better move for Black');
     const bar = async () => (await shown('[aria-label^="Evaluation"]')).evaluate((e) => e.ariaLabel);
     const before = await bar();
@@ -389,24 +388,39 @@ await Promise.all([
     const game = new Chess();
     game.loadPgn(MISTAKES);
     const { from, to, san } = game.history({ verbose: true }).find((m) => m.before.startsWith(placement));
-    await see(`You played ${san} against Alice`);
+    await see('From your game against Alice');
+    assert(!(await page.evaluate(() => document.body.innerText)).includes(san)); // that would be a hint
     const turned = (name) => square(name).map((n) => 1 - n); // Black is at the bottom
     await drag('Chess board', turned(from), turned(to));
     await shown('[aria-label^="Punished by"], [aria-label^="Best reply"]');
+    await see('You played this in the game too');
     assert.notEqual(await bar(), before);
     assert.equal(await page.$('[aria-label^="Best was"]'), null); // that would give it away
     await press('Try again');
     await see('Find a better move for Black');
     assert.equal(await bar(), before);
+    // The other way to take back isn't quite as good.
+    await drag('Chess board', turned('b7'), turned('c6'));
+    await see('Close, but there’s something better');
+    // It's still there after leaving, because it isn't solved yet.
+    await page.reload();
+    await see('Find a better move for Black');
+    // Asking for the answer while another line plays starts from the puzzle, not from that line.
+    await drag('Chess board', turned(from), turned(to));
+    await (await shown('[aria-label^="Punished by"]')).click();
+    await page.waitForFunction(() => document.querySelector('[role=button][aria-label="Replay"], [aria-label="Replay"]') || document.body.innerText.includes('Replay'));
     await press('Show answer');
+    await see('4... dxc6');
     await press('Back to puzzle');
-    await see('The answer');
+    await see(`${san} is a blunder`);
+    await shown('[aria-label^="Best was dxc6"]');
+    await see('You played this in the game too');
     await press('Review game');
     await see('Game review');
     await see(`${san} is`);
-    // It counts as tried, though Next was never pressed.
+    // It's finished, though Next was never pressed.
     await page.goto(`${site}/practice`);
-    await page.waitForFunction((san) => /Find a better move|That’s all for now/.test(document.body.innerText) && !document.body.innerText.includes(`You played ${san} `), {}, san);
+    await see('Try the one you missed again');
   }, { fake: MISTAKES_GAMES }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');

@@ -18,8 +18,10 @@ export interface Puzzle extends Mistake {
   opponent: string;
   /** When the game was played, in milliseconds. */
   time: number;
-  /** Once it's been tried: whether the first move was a good one. */
+  /** Whether the first try was right. An inaccuracy isn't counted as a try. */
   solved?: boolean;
+  /** It was solved in the end, or the answer was shown. */
+  done?: boolean;
 }
 
 interface Practice {
@@ -37,7 +39,7 @@ export interface MyGame extends ListedGame {
 export const asMine = (games: ListedGame[], player: string) =>
   games.map((game): MyGame => ({ ...game, me: game.black.name.toLowerCase() === player.toLowerCase() ? 'b' : 'w' }));
 
-export const untried = (puzzles: Puzzle[]) => puzzles.filter((p) => p.solved === undefined);
+export const unfinished = (puzzles: Puzzle[]) => puzzles.filter((p) => !p.done);
 
 /** Saves what was found in a game, so that it's never looked through again. */
 export const addPuzzles = ({ id, pgn, me, white, black, time }: MyGame, mistakes: Mistake[]) =>
@@ -47,13 +49,17 @@ export const addPuzzles = ({ id, pgn, me, white, black, time }: MyGame, mistakes
     return { puzzles: [...puzzles, ...added].slice(-MAX_PUZZLES), searched: [id, ...searched].slice(0, MAX_SEARCHED) };
   });
 
-/** Only the first try counts. */
-export const record = (id: string, solved: boolean) =>
-  practice.update((all) => ({ ...all, puzzles: all.puzzles.map((p) => (p.id === id ? { ...p, solved: p.solved ?? solved } : p)) }));
+/** Saves a try, or with `done`, that the answer was shown. Only the first counts, but it isn't done until it's solved. */
+export const record = (id: string, solved: boolean, done = solved) =>
+  practice.update((all) => ({
+    ...all,
+    puzzles: all.puzzles.map((p) => (p.id === id ? { ...p, solved: p.solved ?? solved, done: p.done || done } : p)),
+  }));
 
-/** Brings back the ones that weren't solved. */
+/** Brings back the ones that weren't solved on the first try. */
 export const practiceMissed = () =>
-  practice.update((all) => ({ ...all, puzzles: all.puzzles.map((p) => ({ ...p, solved: p.solved || undefined })) }));
+  practice.update((all) => ({ ...all, puzzles: all.puzzles.map((p) => (p.solved === false ? { ...p, solved: undefined, done: undefined } : p)) }));
 
-/** The clearest one that hasn't been tried. */
-export const nextPuzzle = (puzzles: Puzzle[]): Puzzle | undefined => untried(puzzles).sort((a, b) => b.clarity - a.clarity)[0];
+/** One that was left before it was solved, or else the clearest. */
+export const nextPuzzle = (puzzles: Puzzle[]): Puzzle | undefined =>
+  unfinished(puzzles).sort((a, b) => Number(b.solved === false) - Number(a.solved === false) || b.clarity - a.clarity)[0];

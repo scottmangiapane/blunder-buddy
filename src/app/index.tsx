@@ -17,11 +17,15 @@ export const generateMetadata = () =>
 // A static file from public/, so it needs the full address to bypass the router.
 const LICENSES_URL = 'https://scottmangiapane.com/no-takebacks/licenses.txt';
 
-function Tile({ title, icon, onPress }: { title: string; icon: ControlIconName; onPress: () => void }) {
+/** With `detail`, it takes up a row of its own. */
+function Tile({ title, detail, icon, onPress }: { title: string; detail?: string; icon: ControlIconName; onPress: () => void }) {
   return (
-    <Pressable role="button" aria-label={title} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && PRESSED]}>
+    <Pressable role="button" aria-label={title} onPress={onPress} style={({ pressed }) => [styles.tile, detail && styles.row, pressed && PRESSED]}>
       <ControlIcon name={icon} color={color.accent} />
-      <Text style={textStyle.label}>{title}</Text>
+      <View>
+        <Text style={textStyle.label}>{title}</Text>
+        {detail && <Text style={textStyle.small}>{detail}</Text>}
+      </View>
     </Pressable>
   );
 }
@@ -38,6 +42,7 @@ export default function Home() {
         {/* The top bar has these when there's room. Until the page knows, +html.tsx hides them there. */}
         {!wide && (
           <View id={TILES_ID} style={styles.tiles}>
+            <Tile title="Practice" detail="Puzzles from your own mistakes" icon="target" onPress={() => router.push('/practice')} />
             <Tile title="Scan a board" icon="camera" onPress={() => router.push('/photo')} />
             <Tile title="Set up a position" icon="board" onPress={() => router.push('/setup')} />
           </View>
@@ -62,8 +67,9 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', gap: 8 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { flex: 1, gap: 8, padding: 14, borderRadius: RADIUS.card, backgroundColor: color.surface },
+  row: { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 14 },
   footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
   small: { ...textStyle.small, padding: 8 },
 });

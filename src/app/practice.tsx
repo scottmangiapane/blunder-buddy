@@ -1,6 +1,7 @@
-import { Link, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
+import { Accounts } from '../components/Accounts';
 import { Button } from '../components/Button';
 import { Page } from '../components/Page';
 import { RetryError } from '../components/RetryError';
@@ -9,7 +10,7 @@ import { pageMetadata } from '../metadata';
 import { PracticeScreen } from '../screens/PracticeScreen';
 import { accounts } from '../state/games';
 import { useKept } from '../state/kept';
-import { nextPuzzle, practice, practiceMissed, untried } from '../state/practice';
+import { nextPuzzle, practice, practiceMissed, unfinished } from '../state/practice';
 import { useInBrowser } from '../state/useInBrowser';
 import { useMyGames } from '../state/useMyGames';
 import { usePuzzleSearch } from '../state/usePuzzleSearch';
@@ -37,7 +38,7 @@ export default function Practice() {
   const puzzle = puzzles.find((p) => p.id === current) ?? nextPuzzle(puzzles);
   if (puzzle && puzzle.id !== current) setCurrent(puzzle.id);
 
-  const left = untried(puzzles).filter((p) => p !== puzzle).length;
+  const left = unfinished(puzzles).filter((p) => p !== puzzle).length;
   const missed = puzzles.filter((p) => p.solved === false).length;
   const progress = games ? `Looking through your games: ${search.done} of ${games.length}` : 'Getting your games…';
 
@@ -55,7 +56,7 @@ export default function Practice() {
         />
       ) : !connected ? (
         <Page title={HEADING} intro={INTRO}>
-          <Link href="/" style={textStyle.link}>Connect Chess.com or Lichess first</Link>
+          <Accounts />
         </Page>
       ) : failed ? (
         <Page title={HEADING} intro={INTRO}>
