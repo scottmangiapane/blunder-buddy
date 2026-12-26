@@ -62,6 +62,7 @@ async function check(name, route, steps, { fake, missing, offline } = {}) {
     await (await page.waitForSelector('[aria-label="Game"]')).focus();
     await page.keyboard.sendCharacter(text);
   };
+  const type = async (label, text) => (await page.waitForSelector(`[aria-label="${label}"]`)).type(text);
   const drag = async (label, from, to) => {
     const box = await (await page.waitForSelector(`[aria-label^="${label}"]`)).boundingBox();
     const at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
@@ -72,7 +73,7 @@ async function check(name, route, steps, { fake, missing, offline } = {}) {
   };
   try {
     await page.goto(`${site}${route}`);
-    await steps({ page, see, press, drag, paste });
+    await steps({ page, see, press, type, drag, paste });
     assert.deepEqual(problems, []);
     console.log('ok  ', name);
   } catch (error) {
@@ -184,10 +185,10 @@ await Promise.all([
     await see('Alice');
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: GAMES }),
-  check('asks who played, then remembers the finished review', '/', async ({ page, see, press, paste }) => {
+  check('asks who played, then remembers the finished review', '/', async ({ page, see, press, type, paste }) => {
     await paste(LINK);
     await press('Review');
-    await page.type('[aria-label="Chess.com username"]', 'bob');
+    await type('Chess.com username', 'bob');
     await press('Find game');
     await analyzed(page);
     const accuracy = () => page.evaluate(() => document.body.innerText.match(/[\d.]+% accuracy/g)?.join());
@@ -277,13 +278,13 @@ await Promise.all([
     await analyzed(page);
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: LICHESS_GAMES }),
-  check('picks from someone’s games on either site', '/', async ({ page, see, press }) => {
+  check('picks from someone’s games on either site', '/', async ({ page, see, press, type }) => {
     await press('Pick from your games');
-    await page.type('[aria-label="Chess.com username"]', 'bob');
+    await type('Chess.com username', 'bob');
     await press('Show');
     await see('Rapid · ');
     await (await page.waitForSelector('[role=radio][aria-label="Lichess"]')).click();
-    await page.type('[aria-label="Lichess username"]', 'bob');
+    await type('Lichess username', 'bob');
     await press('Show');
     await see('Blitz · ');
     await (await page.waitForSelector('[aria-label^="Review Alice vs Bob"]')).click();
