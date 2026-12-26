@@ -41,6 +41,7 @@ interface ApiGame {
   winner?: 'white' | 'black';
   players: { white: ApiPlayer; black: ApiPlayer };
   moves?: string;
+  lastFen?: string;
   pgn?: string;
 }
 
@@ -54,7 +55,7 @@ const RESULTS = { white: '1-0', black: '0-1' };
 
 /** Someone's games up to a time, or now. */
 export async function listLichessGames(player: string, fetcher: Fetch, until?: number): Promise<GamePage> {
-  const url = `${HOME}/api/games/user/${encodeURIComponent(player)}?max=${PAGE_SIZE}&pgnInJson=true&clocks=true&evals=false&perfType=${SPEEDS}${until ? `&until=${until}` : ''}`;
+  const url = `${HOME}/api/games/user/${encodeURIComponent(player)}?max=${PAGE_SIZE}&pgnInJson=true&lastFen=true&clocks=true&evals=false&perfType=${SPEEDS}${until ? `&until=${until}` : ''}`;
   // One game on each line.
   const found = await get(SITE, () => fetcher(url, { Accept: 'application/x-ndjson' }), async (r) =>
     (await r.text()).split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line) as ApiGame));
@@ -67,6 +68,7 @@ export async function listLichessGames(player: string, fetcher: Fetch, until?: n
       result: g.winner ? RESULTS[g.winner] : '1/2-1/2',
       speed: g.speed,
       time: g.createdAt,
+      fen: g.lastFen,
       pgn: g.pgn!,
     })),
     next: found.length === PAGE_SIZE ? () => listLichessGames(player, fetcher, found[found.length - 1].createdAt - 1) : undefined,

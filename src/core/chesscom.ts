@@ -46,6 +46,8 @@ interface ApiPlayer {
 interface ApiGame {
   url: string;
   pgn?: string;
+  /** The final position. */
+  fen?: string;
   rules: string;
   time_class: string;
   /** In seconds. */
@@ -143,6 +145,7 @@ const listed = (g: ApiGame): ListedGame => ({
   result: g.white.result === 'win' ? '1-0' : g.black.result === 'win' ? '0-1' : '1/2-1/2',
   speed: g.time_class,
   time: g.end_time * 1000,
+  fen: g.fen,
   pgn: g.pgn!,
 });
 

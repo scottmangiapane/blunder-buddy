@@ -139,7 +139,7 @@ describe('fetchSharedPgn', () => {
 
 describe('listChesscomGames', () => {
   const game = (id: number, extra = {}) =>
-    live(id, { time_class: 'blitz', end_time: id, white: { username: 'Ann', rating: 1200, result: 'win' }, black: { username: 'bob', rating: 900, result: 'resigned' }, ...extra });
+    live(id, { time_class: 'blitz', end_time: id, fen: `fen ${id}`, white: { username: 'Ann', rating: 1200, result: 'win' }, black: { username: 'bob', rating: 900, result: 'resigned' }, ...extra });
 
   it('shows the newest first, a page at a time, without asking twice', async () => {
     const { calls, fetcher } = server({
@@ -150,7 +150,7 @@ describe('listChesscomGames', () => {
     const first = await listChesscomGames('Ann', fetcher);
     expect(first.games).toHaveLength(10);
     expect(first.games[0]).toEqual({
-      id: '118', white: { name: 'Ann', rating: '1200' }, black: { name: 'bob', rating: '900' }, result: '1-0', speed: 'blitz', time: 118000, pgn: 'pgn 118',
+      id: '118', white: { name: 'Ann', rating: '1200' }, black: { name: 'bob', rating: '900' }, result: '1-0', speed: 'blitz', time: 118000, fen: 'fen 118', pgn: 'pgn 118',
     });
     expect(calls).toHaveLength(2);
     const second = await first.next!();

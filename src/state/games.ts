@@ -33,6 +33,8 @@ export interface RecentGame {
   id: string;
   /** The site's own ID for it, if it came from one. */
   siteId?: string;
+  /** The final position. Older ones don't have it. */
+  fen?: string;
   /** Only the ones that the list shows. */
   headers: Record<string, string>;
   /** Once the review is finished. */
@@ -56,7 +58,7 @@ function keep(game: Game, { evals, hint }: Omit<Saved, 'pgn'>) {
   const accuracy = saved.evals && gameAccuracy(game, reviewGame(game, saved.evals, null).moves as MoveReview[]);
   const headers = Object.fromEntries(LISTED.flatMap((name) => (game.headers[name] ? [[name, game.headers[name]]] : [])));
   recentGames.update((before) => {
-    const list = [{ id, siteId: siteIdOf(game.headers), headers, accuracy }, ...before.filter((g) => g.id !== id)];
+    const list = [{ id, siteId: siteIdOf(game.headers), fen: game.moves.at(-1)!.after, headers, accuracy }, ...before.filter((g) => g.id !== id)];
     const forgetOldest = () => remove(keyOf(list.pop()!.id));
     while (list.length > MAX_RECENT) forgetOldest();
     while (!write(keyOf(id), saved) && list.length > 1) forgetOldest();

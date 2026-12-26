@@ -46,6 +46,8 @@ export interface ListedGame {
   speed: string;
   /** When it was played, in milliseconds. */
   time: number;
+  /** The final position, if the site gave it. */
+  fen?: string;
   pgn: string;
 }
 

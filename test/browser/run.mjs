@@ -94,6 +94,7 @@ async function check(name, route, steps, { fake, missing, offline } = {}) {
 
 const square = (name) => ['abcdefgh'.indexOf(name[0]), 8 - Number(name[1])].map((n) => (n + 0.5) / 8);
 const MATE = '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0';
+const MATED = 'r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4';
 const analyzed = (page) =>
   page.waitForFunction(() => document.body.innerText.includes('% accuracy') && !document.querySelector('[role=progressbar]'));
 
@@ -102,14 +103,14 @@ const LINK = 'https://www.chess.com/game/live/190000000050';
 const GAMES = {
   '/bob/games/archives': { archives: [`${CHESSCOM}/bob/games/2026/12`] },
   '/bob/games/2026/12': {
-    games: [{ url: LINK, rules: 'chess', time_class: 'rapid', end_time: 1798286820, white: { username: 'Alice', rating: 1200, result: 'win' }, black: { username: 'Bob', rating: 1100, result: 'checkmated' }, pgn: `[Site "Chess.com"]\n[Link "${LINK}"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
+    games: [{ url: LINK, rules: 'chess', time_class: 'rapid', end_time: 1798286820, fen: MATED, white: { username: 'Alice', rating: 1200, result: 'win' }, black: { username: 'Bob', rating: 1100, result: 'checkmated' }, pgn: `[Site "Chess.com"]\n[Link "${LINK}"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
   },
 };
 const LICHESS_PGN = `[Site "https://lichess.org/game/q7ZvsdUF"]\n[White "Alice"]\n[Black "Bob"]\n[Date "2026.12.24"]\n[Result "1-0"]\n[Variant "Standard"]\n\n${MATE}`;
 const LICHESS_GAMES = {
   [`${LICHESS}/game/export/q7ZvsdUF`]: LICHESS_PGN,
   [`${LICHESS}/api/games/user/bob`]: `${JSON.stringify({
-    id: 'q7ZvsdUF', speed: 'blitz', createdAt: 1798286820678, winner: 'white', moves: 'e4 e5', pgn: LICHESS_PGN,
+    id: 'q7ZvsdUF', speed: 'blitz', createdAt: 1798286820678, winner: 'white', moves: 'e4 e5', lastFen: MATED, pgn: LICHESS_PGN,
     players: { white: { user: { name: 'Alice' }, rating: 1500 }, black: { user: { name: 'Bob' }, rating: 1400 } },
   })}\n`,
 };
@@ -321,6 +322,8 @@ await Promise.all([
     await press('Connect Lichess');
     await see('Lost · Blitz · ');
     assert.equal(await tabs(), 'Lichess,Reviewed');
+    // How it ended: every piece but the pawn that was taken.
+    assert.equal(await page.$$eval('[aria-label^="Review Alice vs Bob"] svg > g', (all) => all.length), 31);
     await (await page.waitForSelector('[aria-label^="Review Alice vs Bob"]')).click();
     await analyzed(page);
     assert.equal(await topPlayer(page), 'Alice');

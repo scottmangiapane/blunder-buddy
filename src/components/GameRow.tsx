@@ -5,13 +5,18 @@ import type { Color } from '../core/types';
 import { useWide } from '../state/useWide';
 import { color, RADIUS, textStyle } from '../theme';
 import { Button } from './Button';
+import { MiniBoard } from './MiniBoard';
 import { Swatch } from './Swatch';
 
-/** Rows in one box, with lines between them. */
+/** One above the other, or two side by side where there's room. */
 export function GameRows({ children }: { children: ReactNode }) {
+  const wide = useWide();
+  const rows = Children.toArray(children);
   return (
     <View style={styles.rows}>
-      {Children.map(children, (row, i) => <View style={i > 0 && styles.divided}>{row}</View>)}
+      {rows.map((row, i) => <View key={i} style={[styles.row, wide && styles.half]}>{row}</View>)}
+      {/* Keeps the last one from filling the whole width. */}
+      {wide && rows.length % 2 === 1 && <View style={styles.half} />}
     </View>
   );
 }
@@ -21,7 +26,9 @@ interface Props {
   black: ListedPlayer;
   /** As in a PGN. */
   result?: string;
-  /** Once it's been reviewed. */
+  /** The final position. */
+  fen?: string;
+  /** Once it's been reviewed, which takes the place of the ratings. */
   accuracy?: Record<Color, number | undefined>;
   /** The side of the person using this device, if known. */
   me?: Color;
@@ -38,19 +45,18 @@ function outcome(result: string, me?: Color): string | undefined {
   return (result === '1-0') === (me === 'w') ? 'Won' : 'Lost';
 }
 
-/** A game in a list: a line for each player and one about the game, or all on one line where there's room. */
-export function GameRow({ white, black, result = '*', accuracy, me, details, onPress, onRemove }: Props) {
-  const wide = useWide();
+/** A game in a list: how it ended, a line for each player, and one about the game. */
+export function GameRow({ white, black, result = '*', fen, accuracy, me, details, onPress, onRemove }: Props) {
   const [forWhite, forBlack] = result.replaceAll('1/2', '½').split('-');
   const detail = [outcome(result, me), ...details].filter(Boolean).join(' · ');
   const line = (side: Color, { name, rating }: ListedPlayer, score?: string) => (
-    <View style={[styles.line, wide && styles.half]}>
+    <View style={styles.line}>
       <Swatch side={side} />
       <Text style={styles.name} numberOfLines={1}>
-        {name}{rating && !(wide && accuracy) && /\d/.test(rating) ? <Text style={styles.rating}> ({rating})</Text> : null}
+        {name}{rating && !accuracy && /\d/.test(rating) ? <Text style={styles.rating}> ({rating})</Text> : null}
       </Text>
       {accuracy?.[side] !== undefined && <Text style={styles.accuracy}>{accuracy[side].toFixed(1)}%</Text>}
-      {!wide && !!forBlack && <Text style={styles.score}>{score}</Text>}
+      {!!forBlack && <Text style={styles.score}>{score}</Text>}
     </View>
   );
   const title = `${white.name} vs ${black.name}`;
@@ -60,12 +66,14 @@ export function GameRow({ white, black, result = '*', accuracy, me, details, onP
         role="button"
         aria-label={`Review ${title}${detail && `, ${detail}`}`}
         onPress={onPress}
-        style={({ pressed }) => [styles.game, wide && styles.wide, pressed && { backgroundColor: color.raised }]}
+        style={({ pressed }) => [styles.game, pressed && { backgroundColor: color.raised }]}
       >
-        {line('w', white, forWhite)}
-        {wide && <Text style={styles.result}>{forBlack ? `${forWhite}–${forBlack}` : 'vs'}</Text>}
-        {line('b', black, forBlack)}
-        {(wide || !!detail) && <Text style={[textStyle.small, wide && styles.beside]} numberOfLines={1}>{detail}</Text>}
+        <MiniBoard fen={fen} size={72} flipped={me === 'b'} />
+        <View style={styles.about}>
+          {line('w', white, forWhite)}
+          {line('b', black, forBlack)}
+          {!!detail && <Text style={textStyle.small} numberOfLines={1}>{detail}</Text>}
+        </View>
       </Pressable>
       {onRemove && <Button icon="erase" title={`Remove ${title}`} onPress={onRemove} style={styles.remove} />}
     </View>
@@ -73,15 +81,12 @@ export function GameRow({ white, black, result = '*', accuracy, me, details, onP
 }
 
 const styles = StyleSheet.create({
-  rows: { borderRadius: RADIUS.card, backgroundColor: color.surface, overflow: 'hidden' },
-  divided: { borderTopWidth: 1, borderColor: color.bg },
-  game: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 11, paddingHorizontal: 14 },
+  rows: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  row: { flexBasis: '100%', borderRadius: RADIUS.card, backgroundColor: color.surface, overflow: 'hidden' },
+  half: { flexBasis: '45%', flexGrow: 1 },
+  game: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 },
+  about: { flex: 1, minWidth: 0, gap: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  wide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  half: { flex: 1, minWidth: 0 },
-  result: { ...textStyle.label, width: 44, textAlign: 'center', fontWeight: '700' },
-  // The same in every row, so that they line up.
-  beside: { width: 184, textAlign: 'right' },
   name: { ...textStyle.label, flex: 1 },
   rating: { color: color.dim, fontWeight: '400' },
   accuracy: { ...textStyle.small, color: color.accent, fontVariant: ['tabular-nums'] },

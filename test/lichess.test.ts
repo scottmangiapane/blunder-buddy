@@ -46,7 +46,7 @@ describe('fetchLichessPgn', () => {
 
 describe('listLichessGames', () => {
   const line = (i: number, extra = {}) => JSON.stringify({
-    id: `game${i}`, speed: 'blitz', createdAt: 1000 - i, winner: 'black', moves: 'e4 e5', pgn: `pgn ${i}`,
+    id: `game${i}`, speed: 'blitz', createdAt: 1000 - i, winner: 'black', moves: 'e4 e5', lastFen: `fen ${i}`, pgn: `pgn ${i}`,
     players: { white: { user: { name: 'Ann' }, rating: 1500 }, black: { aiLevel: 3 } }, ...extra,
   });
   it('reads a page, and asks for older games after it', async () => {
@@ -54,7 +54,7 @@ describe('listLichessGames', () => {
     const { games, next } = await listLichessGames('Ann', fetcher);
     expect(games).toHaveLength(9); // one had no moves
     expect(games[0]).toEqual({
-      id: 'game0', white: { name: 'Ann', rating: '1500' }, black: { name: 'Computer level 3', rating: undefined }, result: '0-1', speed: 'blitz', time: 1000, pgn: 'pgn 0',
+      id: 'game0', white: { name: 'Ann', rating: '1500' }, black: { name: 'Computer level 3', rating: undefined }, result: '0-1', speed: 'blitz', time: 1000, fen: 'fen 0', pgn: 'pgn 0',
     });
     expect(games[1].result).toBe('1/2-1/2');
     await next!();

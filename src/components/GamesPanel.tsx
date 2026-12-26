@@ -108,6 +108,7 @@ function Latest({ site, player, onManage }: { site: Site; player: string; onMana
               white={game.white}
               black={game.black}
               result={game.result}
+              fen={game.fen}
               accuracy={reviewed.find((r) => r.siteId === game.id)?.accuracy}
               me={sideOf(game.white.name, game.black.name, [player])}
               details={[`${game.speed[0].toUpperCase()}${game.speed.slice(1)}`, shortDate(new Date(game.time))]}
@@ -146,7 +147,7 @@ function Reviewed() {
     reopenGame(id);
     router.push('/review');
   };
-  const row = ({ id, headers, accuracy }: RecentGame) => {
+  const row = ({ id, fen, headers, accuracy }: RecentGame) => {
     const date = pgnDate(headers.Date);
     const [white, black] = [headers.White ?? SIDE.w, headers.Black ?? SIDE.b];
     return (
@@ -155,6 +156,7 @@ function Reviewed() {
         white={{ name: white, rating: headers.WhiteElo }}
         black={{ name: black, rating: headers.BlackElo }}
         result={headers.Result}
+        fen={fen}
         accuracy={accuracy}
         me={sideOf(white, black, names)}
         details={[date && shortDate(date), !accuracy && 'Not finished']}
