@@ -6,7 +6,7 @@ import { fetchLichessPgn, listLichessGames, parseLichess } from '../core/lichess
 import type { GamePage } from '../core/lookup';
 import { hasPgn, parseGame } from '../core/pgn';
 import { checkFen, isPosition, positionLink } from '../core/position';
-import { countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts, type Site } from '../core/players';
+import { clearLeader, countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts, type Site } from '../core/players';
 import type { Color, Evaluation, Game, MoveReview } from '../core/types';
 import { kept } from './kept';
 import { read, readForTab, remove, write, writeForTab } from './storage';
@@ -123,8 +123,8 @@ export function currentGame(): { game: Game; evals: Evaluation[]; flipped: boole
 /** Makes this the game to show, with its evaluations once they're all known. */
 export const saveGame = (game: Game, evals?: Evaluation[]) => keep(game, { evals });
 
-/** Who might be using this device, going by the games opened on it. */
-export const likelyPlayer = (site: Site): string => knownPlayers(playerCounts(site))[0] ?? '';
+/** Who seems to be using this device, going by the games opened on it. */
+export const likelyPlayer = (site: Site): string => clearLeader(playerCounts(site)) ?? '';
 
 /** Someone's latest games. */
 export const listGames = (site: Site, player: string): Promise<GamePage> =>
@@ -132,11 +132,10 @@ export const listGames = (site: Site, player: string): Promise<GamePage> =>
 
 export const saveAccount = (site: Site, player: string) => accounts.update((all) => ({ ...all, [site]: player }));
 
-/** Forgets the username, including that it's likely to be theirs. The games they reviewed stay. */
+/** Forgets the username, and who has been in the games, or it would suggest an opponent next. The reviewed games stay. */
 export function disconnect(site: Site) {
-  const player = accounts.get()[site]?.toLowerCase();
   accounts.update((all) => ({ ...all, [site]: undefined }));
-  write(PLAYERS[site], Object.fromEntries(Object.entries(playerCounts(site)).filter(([name]) => name.toLowerCase() !== player)));
+  remove(PLAYERS[site]);
 }
 
 /** The lists on the home page: the latest games on each connected site, and the reviewed ones. */

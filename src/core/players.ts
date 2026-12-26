@@ -33,6 +33,12 @@ export function countPlayers(counts: PlayerCounts, headers: Headers): PlayerCoun
 /** Likeliest first. */
 export const knownPlayers = (counts: PlayerCounts) => Object.keys(counts).reverse();
 
+/** Whoever is in more games than anyone else. Nobody after only one game, because it could be either player. */
+export function clearLeader(counts: PlayerCounts): string | undefined {
+  const [first, second] = knownPlayers(counts);
+  return counts[first] > (counts[second] ?? 1) ? first : undefined;
+}
+
 /**
  * Whether to open the game from Black's side. Whoever has been in more games is taken to be the
  * person using this device. If that's a tie, `hint` is a name from the link or typed in.

@@ -94,6 +94,7 @@ describe('accounts', () => {
   });
   it('disconnects one, and keeps its reviews', async () => {
     await openShared(pgn('Ann'));
+    expect(likelyPlayer('chesscom')).toBe(''); // it could be either player
     await openShared(pgn('Ann').replace('Rival', 'Other'));
     saveAccount('chesscom', 'ann');
     saveAccount('lichess', 'ann2');
@@ -102,7 +103,7 @@ describe('accounts', () => {
     disconnect('chesscom');
     expect(accounts.get()).toEqual({ lichess: 'ann2' });
     expect(firstList()).toBe('lichess');
-    expect(likelyPlayer('chesscom')).not.toBe('Ann');
+    expect(likelyPlayer('chesscom')).toBe('');
     expect(names()).toEqual(['Ann', 'Ann']);
   });
 });

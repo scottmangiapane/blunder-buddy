@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts } from '../src/core/players';
+import { clearLeader, countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts } from '../src/core/players';
 
 const game = (White: string, Black: string, Site = 'Chess.com') => ({ White, Black, Site });
 const after = (...games: ReturnType<typeof game>[]) => games.reduce<PlayerCounts>(countPlayers, {});
@@ -9,6 +9,12 @@ it('learns who uses the device from who keeps turning up', () => {
   expect(knownPlayers(counts)[0]).toBe('dad');
   expect(playsBlack(game('y', 'dad'), counts)).toBe(true);
   expect(playsBlack(game('dad', 'y'), counts)).toBe(false);
+});
+it('names someone only when they’re clearly ahead', () => {
+  expect(clearLeader({})).toBeUndefined();
+  expect(clearLeader(after(game('dad', 'x')))).toBeUndefined();
+  expect(clearLeader(after(game('dad', 'x'), game('x', 'dad')))).toBeUndefined();
+  expect(clearLeader(after(game('dad', 'x'), game('x', 'dad'), game('y', 'dad')))).toBe('dad');
 });
 it('uses the hint only to break a tie', () => {
   const first = game('Rocky9_11Paul', 'Hulusi-Tmgr');
