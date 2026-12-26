@@ -22,6 +22,7 @@ import { Button } from './Button';
 import { GameRow, GameRows } from './GameRow';
 import { RetryError } from './RetryError';
 import { Tabs } from './Tabs';
+import { TextButton } from './TextButton';
 
 /** How many reviewed games to show to begin with. */
 const FIRST = 10;
@@ -38,7 +39,6 @@ export function GamesPanel() {
   const sites = SITES.filter((site) => connected[site]);
   const pick = (name: ListName) => {
     setPicked(name);
-    setManaging(false);
     rememberList(name);
   };
 
@@ -74,7 +74,7 @@ function sideOf(white: string, black: string, names: string[]): Color | undefine
 
 function Sample() {
   return (
-    <Text role="button" onPress={() => void openShared(SAMPLE_PGN).then(router.push)} style={textStyle.loneLink}>
+    <Text role="button" onPress={() => void openShared(SAMPLE_PGN).then(router.push)} style={[textStyle.link, styles.sample]}>
       Try a sample game
     </Text>
   );
@@ -84,7 +84,7 @@ function ListHeading({ title, action, onPress }: { title: string; action: string
   return (
     <View style={styles.heading}>
       <Text style={[textStyle.strong, { flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
-      <Text role="button" onPress={onPress} style={[textStyle.action, styles.action]}>{action}</Text>
+      <TextButton title={action} onPress={onPress} />
     </View>
   );
 }
@@ -193,7 +193,6 @@ function Reviewed() {
 
 const styles = StyleSheet.create({
   stack: { gap: STACK_GAP },
+  sample: { alignSelf: 'center', marginVertical: -7 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  // Room to tap.
-  action: { paddingVertical: 12, paddingLeft: 14 },
 });

@@ -47,9 +47,8 @@ export const textStyle = {
   error: { color: color.danger, fontSize: 15, lineHeight: 21 },
   /** Pressable words beside other things. */
   action: { color: color.accent, fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  link: { color: color.text, fontSize: 16, textDecorationLine: 'underline' },
-  /** On a line of its own, with room to tap. */
-  loneLink: { alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' },
+  /** On a line of its own, with room to press above and below that doesn't push other things away. */
+  link: { alignSelf: 'flex-start', paddingVertical: 14, marginVertical: -14, color: color.text, fontSize: 16, lineHeight: 20, textDecorationLine: 'underline' },
   /** A box to type in. */
   input: {
     height: 50, paddingHorizontal: 14, paddingVertical: 13, borderRadius: RADIUS.control, borderWidth: 1, borderColor: color.line,

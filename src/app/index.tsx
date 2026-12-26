@@ -71,5 +71,6 @@ const styles = StyleSheet.create({
   tile: { flex: 1, gap: 8, padding: 14, borderRadius: RADIUS.card, backgroundColor: color.surface },
   row: { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 14 },
   footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16 },
-  small: { ...textStyle.small, padding: 8 },
+  // 48 high, but only takes up 36.
+  small: { ...textStyle.small, paddingVertical: 14, marginVertical: -6, paddingHorizontal: 8 },
 });

@@ -341,6 +341,9 @@ await Promise.all([
     await (await page.waitForSelector('text/Accounts')).click();
     await type('Chess.com username', 'bob');
     await press('Connect Chess.com');
+    // It stays, in case there's more to change.
+    await page.waitForSelector('[aria-label="Disconnect Chess.com"]');
+    await press('Done');
     await see('Lost · Rapid · ');
     assert.equal(await tabs(), 'Chess.com,Lichess,Reviewed');
     await tab('Lichess');
