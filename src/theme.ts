@@ -27,6 +27,8 @@ export const textStyle = {
   intro: { color: color.dim, fontSize: 16, lineHeight: 24 },
   detail: { color: color.dim, fontSize: 15, lineHeight: 21 },
   error: { color: color.danger, fontSize: 15, lineHeight: 21 },
+  /** Pressable words beside other things. */
+  action: { color: color.accent, fontSize: 15, fontWeight: '600' },
   link: { color: color.text, fontSize: 16, textDecorationLine: 'underline' },
   /** On a line of its own, with room to tap. */
   loneLink: { alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' },

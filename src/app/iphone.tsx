@@ -5,9 +5,9 @@ import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
 import { color, textStyle } from '../theme';
 
-const TITLE = 'Add Blunder Buddy to your iPhone';
+const TITLE = 'Use Blunder Buddy on iPhone';
 export const generateMetadata = () =>
-  pageMetadata(TITLE, 'Review your Chess.com games for free, straight from the share menu.');
+  pageMetadata(TITLE, 'Review your Chess.com and Lichess games for free, from your Home Screen or the share menu.');
 
 /** A snapshot: after editing the shortcut, share it again and replace this link. */
 const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/e401bc0757644d199c6ca2703f2f3a93';
@@ -28,42 +28,29 @@ function Steps({ title, steps }: { title: string; steps: string[] }) {
 
 export default function IPhone() {
   return (
-    <Page
-      title="Add to your iPhone"
-      intro="Send games here straight from the Chess.com app. You only need to set this up once."
-    >
+    <Page title="Use it on iPhone" intro="Keep Blunder Buddy on your Home Screen, with your latest games ready to review.">
       <Title title={TITLE} />
       <Steps
-        title="Set it up"
+        title="Add it to your Home Screen"
         steps={[
-          'On your iPhone, tap the button below.',
-          'Tap Add Shortcut.',
+          'Open this site in Safari and tap Share, then Add to Home Screen.',
+          'Open it from there and enter your Chess.com or Lichess username. Your latest games are listed each time you come back.',
+        ]}
+      />
+      <Text style={styles.text}>Once it has opened, it works offline too, except for finding new games.</Text>
+      <Steps
+        title="Or share games to it"
+        steps={[
+          'Tap the button below, then Add Shortcut. You only have to do this once.',
+          'In the Chess.com app, open a finished game and tap Share.',
+          'Scroll down the share menu, past the row of apps, and tap Analyze with Blunder Buddy. If your iPhone asks for permission, tap Allow.',
         ]}
       />
       <Link href={SHORTCUT_URL} style={styles.button}>Get the shortcut</Link>
-      <Steps
-        title="Review a game"
-        steps={[
-          'In the Chess.com app, open a finished game and tap Share.',
-          'Scroll down the share menu, past the row of apps, and tap Analyze with Blunder Buddy.',
-          'If your iPhone asks for permission, tap Allow.',
-        ]}
-      />
       <Text style={styles.text}>
         To move it higher in the list, scroll to the bottom of the share menu, tap Edit Actions, and add it to your
-        favorites.
+        favorites. Shared games open in Safari, which keeps its own list of reviewed games.
       </Text>
-      <Steps
-        title="Open it like an app"
-        steps={[
-          'Open this site in Safari and tap Share, then Add to Home Screen.',
-          'Open it from there once while you’re online. After that, it works offline too.',
-        ]}
-      />
-      <Text style={styles.text}>
-        Games you share from Chess.com open in Safari, which keeps its own list of recent reviews.
-      </Text>
-      <Link href="/" style={textStyle.loneLink}>Paste a game instead</Link>
     </Page>
   );
 }

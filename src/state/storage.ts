@@ -17,5 +17,8 @@ export function write(key: string, value: unknown): boolean {
 }
 export const remove = (key: string) => void Storage.removeItemSync(key);
 
+/** There are no tabs, so this never happens. */
+export const onOtherTab: (key: string, listener: () => void) => void = () => {};
+
 export const readForTab = read;
 export const writeForTab = write;

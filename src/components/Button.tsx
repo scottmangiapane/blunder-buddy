@@ -15,6 +15,8 @@ interface Props {
 }
 
 export function Button({ title, icon, onPress, primary, disabled, small, style }: Props) {
+  // A dimmed accent looks like mud.
+  const lit = primary && !disabled;
   return (
     <Pressable
       role="button"
@@ -24,15 +26,15 @@ export function Button({ title, icon, onPress, primary, disabled, small, style }
       style={({ pressed }) => [
         styles.button,
         small && styles.small,
-        primary && { backgroundColor: color.accent },
-        (pressed || disabled) && { opacity: disabled ? 0.35 : 0.7 },
+        lit && { backgroundColor: color.accent },
+        (pressed || disabled) && { opacity: disabled ? 0.45 : 0.7 },
         style,
       ]}
     >
       {icon ? (
-        <ControlIcon name={icon} color={primary ? color.onAccent : color.text} />
+        <ControlIcon name={icon} color={lit ? color.onAccent : color.text} />
       ) : (
-        <Text style={[styles.text, primary && { color: color.onAccent }]}>{title}</Text>
+        <Text style={[styles.text, lit && { color: color.onAccent }]}>{title}</Text>
       )}
     </Pressable>
   );

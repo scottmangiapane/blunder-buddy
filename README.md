@@ -46,7 +46,8 @@ again with 8x the nodes.
 ## Games
 
 `src/state/games.ts` keeps the last 50 games and their reviews on the device, and forgets the oldest sooner if the
-browser runs out of room. `/games` lists a player's latest games.
+browser runs out of room. The home page lists those, and a player's latest games on each site
+(`src/components/GamesPanel.tsx`). Entering a username is all it takes, and it's only kept on the device.
 
 `src/core/chesscom.ts` and `src/core/lichess.ts` use the sites' public APIs. Lichess answers "Not found" to anything it
 takes for a crawler, including `curl`, headless Chrome and Android's usual user agent, so `src/state/request.ts` gives
@@ -84,7 +85,7 @@ to `/photo` and text to `/import`, like the iPhone shortcut below.
 
 ## iPhone shortcut
 
-`/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
+`/iphone` explains how to add the site to the Home Screen, and links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
 `https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
 text is a PGN, a FEN or anything containing a Chess.com or Lichess game link, such as the app's share message:
 

@@ -7,16 +7,14 @@ import { isPosition } from '../core/position';
 import { openShared } from '../state/games';
 import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
+import { UsernameForm } from './UsernameForm';
 
 /** Asks who played, for a link that can't be found from the players seen so far. */
 export function PlayerForm({ text, reason, replace }: { text: string; reason: string; replace?: boolean }) {
-  const [name, setName] = useState('');
   const [error, setError] = useState(reason);
   const [busy, setBusy] = useState(false);
-  const player = name.trim().replace(/^@/, '');
 
-  const submit = async () => {
-    if (!player || busy) return;
+  const submit = async (player: string) => {
     setBusy(true);
     try {
       const page = await openShared(text, player);
@@ -32,19 +30,7 @@ export function PlayerForm({ text, reason, replace }: { text: string; reason: st
   return (
     <View style={styles.form}>
       <Text role="alert" style={textStyle.body}>{error}</Text>
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={() => void submit()}
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        placeholder="Chess.com username"
-        placeholderTextColor={color.dim}
-        aria-label="Chess.com username"
-        style={textStyle.input}
-      />
-      <Button title={busy ? 'Finding your game…' : 'Find game'} primary disabled={busy || !player} onPress={() => void submit()} />
+      <UsernameForm site="Chess.com" title={busy ? 'Finding…' : 'Find game'} busy={busy} onSubmit={(player) => void submit(player)} />
     </View>
   );
 }

@@ -95,7 +95,7 @@ const LINK = 'https://www.chess.com/game/live/190000000050';
 const GAMES = {
   '/bob/games/archives': { archives: [`${CHESSCOM}/bob/games/2026/12`] },
   '/bob/games/2026/12': {
-    games: [{ url: LINK, rules: 'chess', time_class: 'rapid', end_time: 1798286820, white: { username: 'Alice', rating: 1200, result: 'win' }, black: { username: 'Bob', rating: 1100, result: 'checkmated' }, pgn: `[Site "Chess.com"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
+    games: [{ url: LINK, rules: 'chess', time_class: 'rapid', end_time: 1798286820, white: { username: 'Alice', rating: 1200, result: 'win' }, black: { username: 'Bob', rating: 1100, result: 'checkmated' }, pgn: `[Site "Chess.com"]\n[Link "${LINK}"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
   },
 };
 const LICHESS_PGN = `[Site "https://lichess.org/game/q7ZvsdUF"]\n[White "Alice"]\n[Black "Bob"]\n[Date "2026.12.24"]\n[Result "1-0"]\n[Variant "Standard"]\n\n${MATE}`;
@@ -249,7 +249,8 @@ await Promise.all([
     await see('First');
     await see('% accuracy');
   }),
-  check('lists recent reviews, and opens and removes them', '/', async ({ page, see, press, paste }) => {
+  check('lists reviewed games, and opens and removes them', '/', async ({ page, see, press, paste }) => {
+    const tab = async (name) => (await page.waitForSelector(`[role=tab][aria-label="${name}"]`)).click();
     const game = (white) => `[White "${white}"]\n[Black "Rival"]\n[Date "2026.12.24"]\n[Result "1-0"]\n\n${MATE}`;
     for (const white of ['First', 'Second']) {
       await page.goto(site);
@@ -260,7 +261,7 @@ await Promise.all([
     let engines = 0;
     page.on('request', (r) => (engines += r.url().includes('stockfish')));
     await page.goto(site);
-    await see('Recent reviews');
+    // With no username yet, these are what there is to show.
     await (await page.waitForSelector('[aria-label^="Review First vs Rival"]')).click();
     await analyzed(page);
     await see('First');
@@ -268,6 +269,12 @@ await Promise.all([
     await page.goBack();
     // Opening it moved it to the top.
     await page.waitForFunction(() => /First[^]*Second/.test(document.body.innerText));
+    await tab('Lichess');
+    await see('See your latest Lichess games');
+    await page.reload();
+    await see('See your latest Lichess games'); // it remembers
+    await tab('Reviewed');
+    await (await page.waitForSelector('text/Edit')).click();
     await press('Remove First vs Rival');
     await page.waitForFunction(() => !document.body.innerText.includes('First'));
     await page.reload();
@@ -279,20 +286,24 @@ await Promise.all([
     assert.equal(await topPlayer(page), 'Alice');
   }, { fake: LICHESS_GAMES }),
   check('picks from someone’s games on either site', '/', async ({ page, see, press, type }) => {
-    await press('Pick from your games');
+    const tab = async (name) => (await page.waitForSelector(`[role=tab][aria-label="${name}"]`)).click();
     await type('Chess.com username', 'bob');
     await press('Show');
-    await see('Rapid · ');
-    await (await page.waitForSelector('[role=radio][aria-label="Lichess"]')).click();
+    await see('Lost · Rapid · ');
+    await tab('Lichess');
     await type('Lichess username', 'bob');
     await press('Show');
-    await see('Blitz · ');
+    await see('Lost · Blitz · ');
     await (await page.waitForSelector('[aria-label^="Review Alice vs Bob"]')).click();
     await analyzed(page);
     assert.equal(await topPlayer(page), 'Alice');
-    // It remembers who, and lists their games straight away.
-    await page.goto(`${site}/games`);
-    await see('Blitz · ');
+    // It remembers who, lists their games straight away, and knows which were reviewed.
+    await page.goto(site);
+    await see('Lost · Blitz · ');
+    await page.waitForFunction(() => /Alice[^]*\d%[^]*Lost · Blitz/.test(document.body.innerText));
+    await tab('Chess.com');
+    await see('Lost · Rapid · ');
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /\d%/);
   }, { fake: { ...GAMES, ...LICHESS_GAMES } }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');

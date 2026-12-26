@@ -32,6 +32,8 @@ export function LabelIcon({ label, size }: { label: Label; size: number }) {
 }
 
 const CONTROL_PATHS = {
+  board: 'M4.5 4.5h15v15h-15zM12 4.5v15M4.5 12h15',
+  camera: 'M3.5 8h4l1.8-2.8h5.4L16.5 8h4v11h-17zM12 10a3.1 3.1 0 1 0 0 6.2a3.1 3.1 0 1 0 0-6.2',
   flip: 'M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5',
   first: 'M6 6v12M18 6l-6 6 6 6',
   previous: 'M15 5.5L8.5 12l6.5 6.5',

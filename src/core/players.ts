@@ -11,6 +11,13 @@ export function siteOf({ Site: site = '' }: Headers): Site | undefined {
   return /lichess\.org/i.test(site) ? 'lichess' : undefined;
 }
 
+/** The site's own ID for a game, which is the end of its address. Chess.com and Lichess put that in different places. */
+export function siteIdOf(headers: Headers): string | undefined {
+  const site = siteOf(headers);
+  const address = site === 'lichess' ? headers.Site : site && headers.Link;
+  return address?.match(/([a-z\d]+)\/?$/i)?.[1];
+}
+
 export function countPlayers(counts: PlayerCounts, headers: Headers): PlayerCounts {
   const next = new Map(Object.entries(counts));
   for (const name of [headers.White, headers.Black]) {

@@ -50,3 +50,8 @@ export function writeForTab(key: string, value: unknown) {
   write(key, value);
   thisTab.set(key, JSON.stringify(value));
 }
+
+/** Calls this when another tab writes something. */
+export function onOtherTab(key: string, listener: () => void) {
+  globalThis.window?.addEventListener('storage', (e) => e.key === key && listener());
+}

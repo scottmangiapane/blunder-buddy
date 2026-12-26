@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { countPlayers, knownPlayers, playsBlack, siteOf, type PlayerCounts } from '../src/core/players';
+import { countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts } from '../src/core/players';
 
 const game = (White: string, Black: string, Site = 'Chess.com') => ({ White, Black, Site });
 const after = (...games: ReturnType<typeof game>[]) => games.reduce<PlayerCounts>(countPlayers, {});
@@ -21,6 +21,13 @@ it('knows which sites have usernames', () => {
   expect(siteOf(game('a', 'b', 'https://lichess.org/game/q7ZvsdUF'))).toBe('lichess');
   expect(siteOf(game('Morphy', 'Duke', 'Paris'))).toBeUndefined();
   expect(siteOf({})).toBeUndefined();
+});
+it('finds the site’s own ID for a game', () => {
+  expect(siteIdOf({ Site: 'Chess.com', Link: 'https://www.chess.com/game/live/190000000050' })).toBe('190000000050');
+  expect(siteIdOf({ Site: 'https://lichess.org/game/q7ZvsdUF' })).toBe('q7ZvsdUF');
+  expect(siteIdOf({ Site: 'https://lichess.org/q7ZvsdUF' })).toBe('q7ZvsdUF');
+  expect(siteIdOf({ Site: 'Chess.com' })).toBeUndefined();
+  expect(siteIdOf({ Site: 'Paris' })).toBeUndefined();
 });
 it('stays small', () => {
   const many = after(game('dad', 'a'), game('dad', 'b'), ...Array.from({ length: 40 }, (_, i) => game(`w${i}`, `b${i}`)));
