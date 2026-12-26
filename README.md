@@ -86,8 +86,12 @@ site and inside that web view, and the ones next to them without it by the app, 
     npx expo prebuild -p android --no-install
     cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
 
-It ends up in `android/app/build/outputs/apk/release/`. It's signed with a debug key that anyone could sign with, so
-make a real one before giving the app to other people.
+It ends up in `android/app/build/outputs/apk/release/`, signed with a debug key that anyone could sign with. To release it:
+
+1. Raise `version` and `android.versionCode` in `app.json`. Android won't install a lower `versionCode` over a higher one.
+2. Build it as above, then sign it with the release key using `apksigner`. Every release needs the same key, or people have to
+   uninstall the old one first, which deletes their reviews.
+3. Attach it to a GitHub release as `no-takebacks.apk`. `/android` links to the newest file with that name.
 
 Other apps can share games and pictures of boards straight to the app: `src/app/+native-intent.ts` passes pictures
 to `/photo` and text to `/import`, like the iPhone shortcut below.

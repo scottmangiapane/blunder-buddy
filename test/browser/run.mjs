@@ -425,6 +425,14 @@ await Promise.all([
     await page.goto(`${site}/practice`);
     await see('Try the one you missed again');
   }, { fake: MISTAKES_GAMES }),
+  check('explains how to use it on a phone', '/', async ({ page, see }) => {
+    for (const [name, text, link] of [['iPhone', 'Add it to your Home Screen', /icloud\.com\/shortcuts/], ['Android', 'Install the app', /latest\/download\/no-takebacks\.apk$/]]) {
+      await page.goto(site);
+      await (await page.waitForSelector(`text/Use it on ${name}`)).click();
+      await see(text);
+      assert(await page.$$eval('a', (all) => all.map((a) => a.href)).then((all) => all.some((href) => link.test(href))));
+    }
+  }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
     assert.equal(await page.title(), 'Page not found | No Takebacks');

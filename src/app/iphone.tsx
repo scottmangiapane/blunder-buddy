@@ -1,9 +1,9 @@
-import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
+import { LinkButton, Steps } from '../components/Guide';
 import { Page } from '../components/Page';
 import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
-import { color, RADIUS, STACK_GAP, textStyle } from '../theme';
+import { textStyle } from '../theme';
 
 const TITLE = 'Use No Takebacks on iPhone';
 export const generateMetadata = () =>
@@ -11,20 +11,6 @@ export const generateMetadata = () =>
 
 /** A snapshot: after editing the shortcut, share it again and replace this link. */
 const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/9d318a3d60644939af7ebb8ae8dd88da';
-
-function Steps({ title, steps }: { title: string; steps: string[] }) {
-  return (
-    <View style={styles.section}>
-      <Text role="heading" aria-level={2} style={textStyle.heading}>{title}</Text>
-      {steps.map((step, i) => (
-        <View key={step} style={styles.step}>
-          <Text style={styles.number}>{i + 1}</Text>
-          <Text style={styles.text}>{step}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 export default function IPhone() {
   return (
@@ -37,7 +23,7 @@ export default function IPhone() {
           'Open it from there and enter your Chess.com or Lichess username. Your latest games are listed each time you come back.',
         ]}
       />
-      <Text style={styles.text}>Once it has opened, it works offline too, except for finding new games.</Text>
+      <Text style={textStyle.body}>Once it has opened, it works offline too, except for finding new games.</Text>
       <Steps
         title="Or share games to it"
         steps={[
@@ -46,25 +32,11 @@ export default function IPhone() {
           'Scroll down the share menu, past the row of apps, and tap Analyze with No Takebacks. If your iPhone asks for permission, tap Allow.',
         ]}
       />
-      <Link href={SHORTCUT_URL} style={styles.button}>Get the shortcut</Link>
-      <Text style={styles.text}>
+      <LinkButton title="Get the shortcut" href={SHORTCUT_URL} />
+      <Text style={textStyle.body}>
         To move it higher in the list, scroll to the bottom of the share menu, tap Edit Actions, and add it to your
         favorites. Shared games open in Safari, which keeps its own list of reviewed games.
       </Text>
     </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  section: { gap: STACK_GAP },
-  step: { flexDirection: 'row', gap: 12 },
-  number: {
-    width: 26, height: 26, borderRadius: 13, backgroundColor: color.raised, color: color.text,
-    fontSize: 14, fontWeight: '700', lineHeight: 26, textAlign: 'center',
-  },
-  text: { flex: 1, ...textStyle.body },
-  button: {
-    ...textStyle.strong, paddingVertical: 14, borderRadius: RADIUS.control, backgroundColor: color.accent, color: color.onAccent,
-    textAlign: 'center',
-  },
-});

@@ -54,7 +54,10 @@ export default function Home() {
       </View>
       <View style={styles.footer}>
         {Platform.OS === 'web' ? (
-          <Link href="/iphone" style={styles.small}>Use it on iPhone</Link>
+          <>
+            <Link href="/android" style={styles.small}>Use it on Android</Link>
+            <Link href="/iphone" style={styles.small}>Use it on iPhone</Link>
+          </>
         ) : (
           <Text style={[styles.small, { textAlign: 'center' }]}>
             To open a game or a picture of a board from another app, share it with No Takebacks.
