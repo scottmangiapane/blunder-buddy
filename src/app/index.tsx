@@ -1,14 +1,14 @@
 import { Link, router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { Button } from '../components/Button';
-import { Page } from '../components/Page';
+import { Page, Section } from '../components/Page';
 import { PgnForm } from '../components/PgnForm';
+import { RecentReviews } from '../components/RecentReviews';
 import { Title } from '../components/Title';
 import { SAMPLE_PGN } from '../core/samples';
 import { pageMetadata } from '../metadata';
-import { openShared } from '../state/currentGame';
-import { color, STACK_GAP, textStyle } from '../theme';
+import { openShared } from '../state/games';
+import { color, textStyle } from '../theme';
 
 const TITLE = 'Blunder Buddy';
 export const generateMetadata = () =>
@@ -16,15 +16,6 @@ export const generateMetadata = () =>
 
 // A static file from public/, so it needs the full address to bypass the router.
 const LICENSES_URL = 'https://scottmangiapane.com/blunder-buddy/licenses.txt';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: STACK_GAP }}>
-      <Text role="heading" aria-level={2} style={textStyle.title}>{title}</Text>
-      {children}
-    </View>
-  );
-}
 
 export default function Home() {
   return (
@@ -36,10 +27,12 @@ export default function Home() {
       <Title title={TITLE} />
       <Section title="Review a game">
         <PgnForm />
+        <Button title="Pick from your games" onPress={() => router.push('/games')} />
         <Text role="button" onPress={() => void openShared(SAMPLE_PGN).then(router.push)} style={textStyle.loneLink}>
           Try a sample game
         </Text>
       </Section>
+      <RecentReviews />
       <Section title="Explore a position">
         <Button title="Use a photo or screenshot" onPress={() => router.push('/photo')} />
         <Button title="Set up a position" onPress={() => router.push('/setup')} />
@@ -48,7 +41,7 @@ export default function Home() {
         <Link href="/iphone" style={textStyle.loneLink}>Share from Chess.com on iPhone</Link>
       ) : (
         <Text style={[textStyle.intro, { textAlign: 'center' }]}>
-          You can also share a Chess.com game, or a picture of a board, from another app. Tap Share, then pick Blunder Buddy.
+          You can also share a Chess.com or Lichess game, or a picture of a board, from another app. Tap Share, then pick Blunder Buddy.
         </Text>
       )}
       <Link

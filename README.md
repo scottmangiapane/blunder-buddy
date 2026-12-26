@@ -1,8 +1,8 @@
 # Blunder Buddy
 
-Free chess game review. Share a game from Chess.com or paste a PGN, and Stockfish analyzes it on your own device.
-You can also paste a FEN or set up a position to explore. There is no server: the web build is a folder of static files,
-and the Android app works offline except for looking up Chess.com links.
+Free chess game review. Share a game from Chess.com or Lichess, pick one from a list of yours, or paste a PGN, and
+Stockfish analyzes it on your own device. You can also paste a FEN or set up a position to explore. There is no server:
+the web build is a folder of static files. The Android app and the site both work offline, except for looking up games.
 
 ## Commands
 
@@ -23,6 +23,12 @@ repo settings, set **Pages > Source** to **GitHub Actions**.
 The site is served from `https://scottmangiapane.com/blunder-buddy/`. The path is set by
 `experiments.baseUrl` in `app.json`; to serve it from the root of a domain, remove that.
 
+## Offline
+
+`npm run build:web` ends by adding a service worker, `scripts/sw.js`, with a list of the site's files. The first visit
+saves everything but the photo reader (about 4 MB), which is saved when it's first used. Pages still come from the
+network when there is one, so a new version shows up straight away. The dev server has no service worker.
+
 ## Layout
 
 - `src/core`: PGN parsing, move labels, accuracy, openings. Plain TypeScript, no UI.
@@ -36,6 +42,15 @@ The site is served from `https://scottmangiapane.com/blunder-buddy/`. The path i
 
 Every position gets a quick search. Positions whose evaluation contradicts the next one are searched
 again with 8x the nodes.
+
+## Games
+
+`src/state/games.ts` keeps the last 50 games and their reviews on the device, and forgets the oldest sooner if the
+browser runs out of room. `/games` lists a player's latest games.
+
+`src/core/chesscom.ts` and `src/core/lichess.ts` use the sites' public APIs. Lichess answers "Not found" to anything it
+takes for a crawler, including `curl`, headless Chrome and Android's usual user agent, so `src/state/request.ts` gives
+the app a name of its own.
 
 ## Positions
 
@@ -71,7 +86,7 @@ to `/photo` and text to `/import`, like the iPhone shortcut below.
 
 `/iphone` links to a shortcut that adds Blunder Buddy to the iOS share menu. It opens
 `https://scottmangiapane.com/blunder-buddy/import#game=<percent-encoded text>`, where the
-text is a PGN, a FEN or anything containing a Chess.com game link, such as the app's share message:
+text is a PGN, a FEN or anything containing a Chess.com or Lichess game link, such as the app's share message:
 
     Check out this #chess game:
     white vs black - https://www.chess.com/live/game/123456789

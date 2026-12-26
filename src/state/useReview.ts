@@ -7,7 +7,7 @@ import type { Evaluation, Game, MoveReview } from '../core/types';
 import { analyzeGame } from '../engine/analyzeGame';
 import { createEngines } from '../engine/createEngines';
 import type { Engine } from '../engine/types';
-import { saveGame } from './currentGame';
+import { saveGame } from './games';
 
 /** `active` is false while another page is on top, when nothing should run. */
 export function useReview(game: Game, saved: Evaluation[], active: boolean) {

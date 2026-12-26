@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { ReviewScreen } from '../screens/ReviewScreen';
-import { currentGame } from '../state/currentGame';
+import { currentGame } from '../state/games';
 import { pageMetadata } from '../metadata';
 import { useInBrowser } from '../state/useInBrowser';
 import { Title } from '../components/Title';

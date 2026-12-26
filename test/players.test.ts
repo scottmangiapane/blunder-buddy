@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { countPlayers, knownPlayers, playsBlack, type PlayerCounts } from '../src/core/players';
+import { countPlayers, knownPlayers, playsBlack, siteOf, type PlayerCounts } from '../src/core/players';
 
 const game = (White: string, Black: string, Site = 'Chess.com') => ({ White, Black, Site });
 const after = (...games: ReturnType<typeof game>[]) => games.reduce<PlayerCounts>(countPlayers, {});
@@ -16,8 +16,13 @@ it('uses the hint only to break a tie', () => {
   expect(playsBlack(first, after(first))).toBe(false);
   expect(playsBlack(first, after(first, game('Rocky9_11Paul', 'z')), 'hulusi-tmgr')).toBe(false);
 });
-it('ignores other sites and stays small', () => {
-  expect(after(game('Morphy', 'Duke', 'Paris'))).toEqual({});
+it('knows which sites have usernames', () => {
+  expect(siteOf(game('a', 'b'))).toBe('chesscom');
+  expect(siteOf(game('a', 'b', 'https://lichess.org/game/q7ZvsdUF'))).toBe('lichess');
+  expect(siteOf(game('Morphy', 'Duke', 'Paris'))).toBeUndefined();
+  expect(siteOf({})).toBeUndefined();
+});
+it('stays small', () => {
   const many = after(game('dad', 'a'), game('dad', 'b'), ...Array.from({ length: 40 }, (_, i) => game(`w${i}`, `b${i}`)));
   expect(knownPlayers(many)).toHaveLength(20);
   expect(knownPlayers(many)[0]).toBe('dad');

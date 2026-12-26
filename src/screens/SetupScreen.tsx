@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { EMPTY, parseSetup, positionLink, possibleCastling, problemWith, rotate, rotateSquare, type Setup, START_FEN, toFen } from '../core/position';
 import type { Color } from '../core/types';
 import type { PhotoReading } from '../state/photoReading';
@@ -8,19 +8,12 @@ import { usePageBelow } from '../state/usePageBelow';
 import { color, textStyle } from '../theme';
 import { BoardLayout, useBoardSize } from '../components/BoardLayout';
 import { Button } from '../components/Button';
+import { Choice } from '../components/Choice';
 import { EDIT_ROWS, EditBoard, editHeight } from '../components/EditBoard';
 
 const CASTLING: [right: string, name: string][] = [
   ['K', 'White short (O-O)'], ['Q', 'White long (O-O-O)'], ['k', 'Black short (O-O)'], ['q', 'Black long (O-O-O)'],
 ];
-
-function Choice({ title, on, role, onPress }: { title: string; on: boolean; role: 'radio' | 'checkbox'; onPress: () => void }) {
-  return (
-    <Pressable role={role} aria-label={title} aria-checked={on} onPress={onPress} style={[styles.choice, on && styles.on]}>
-      <Text style={[styles.choiceText, on && { color: color.accent }]}>{title}</Text>
-    </Pressable>
-  );
-}
 
 interface Props {
   initial: Setup;
@@ -155,10 +148,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, paddingHorizontal: 8 },
   label: { color: color.dim, fontSize: 15 },
-  choice: {
-    flexGrow: 1, flexBasis: '45%', minHeight: 44, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: color.line,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  on: { backgroundColor: color.raised, borderColor: color.accent },
-  choiceText: { color: color.text, fontSize: 15, fontWeight: '600' },
 });

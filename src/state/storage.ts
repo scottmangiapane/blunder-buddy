@@ -10,7 +10,12 @@ export function read<T>(key: string): T | null {
   }
 }
 
-export const write = (key: string, value: unknown) => Storage.setItemSync(key, JSON.stringify(value));
+/** Whether there was room. Always, on a phone. */
+export function write(key: string, value: unknown): boolean {
+  Storage.setItemSync(key, JSON.stringify(value));
+  return true;
+}
+export const remove = (key: string) => void Storage.removeItemSync(key);
 
 export const readForTab = read;
 export const writeForTab = write;

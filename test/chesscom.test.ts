@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchSharedPgn, parseShared } from '../src/core/chesscom';
+import { fetchSharedPgn, listChesscomGames, parseShared } from '../src/core/chesscom';
 import { hasPgn } from '../src/core/pgn';
 
 const MESSAGE = 'Check out this #chess game:\nwhite_1 vs Black-2 - https://www.chess.com/live/game/190000000050';
@@ -11,8 +11,8 @@ function server(routes: Record<string, unknown>) {
   const fetcher = async (url: string) => {
     calls.push(url.replace(API, ''));
     const body = routes[url.replace(API, '')];
-    if (typeof body === 'number') return { ok: false, status: body, json: async () => ({}) };
-    return { ok: !!body, status: body ? 200 : 404, json: async () => body };
+    if (typeof body === 'number') return { ok: false, status: body, json: async () => ({}), text: async () => '' };
+    return { ok: !!body, status: body ? 200 : 404, json: async () => body, text: async () => '' };
   };
   return { calls, fetcher };
 }
@@ -127,12 +127,39 @@ describe('fetchSharedPgn', () => {
     await expect(fetchSharedPgn(shared, {}, refuse)).rejects.toMatchObject({ message: expect.stringMatching(/bots/), remedy: undefined });
   });
   it('says to try again when the answer is cut off or isn’t Chess.com’s', async () => {
-    const garbled = async () => ({ ok: true, status: 200, json: async () => JSON.parse('<html>') });
+    const garbled = async () => ({ ok: true, status: 200, json: async () => JSON.parse('<html>'), text: async () => '<html>' });
     await expect(fetchSharedPgn(shared, {}, garbled)).rejects.toMatchObject({ message: expect.stringMatching(/reach Chess.com/), remedy: 'retry' });
   });
   it('stops as soon as Chess.com says to slow down', async () => {
     const { calls, fetcher } = server({ '/p1/games/archives': 429, '/p2/games/archives': archives('p2', '2026/12') });
     await expect(fetchSharedPgn({ ...shared, players: [] }, { known: ['p1', 'p2'] }, fetcher)).rejects.toMatchObject({ remedy: 'retry' });
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('listChesscomGames', () => {
+  const game = (id: number, extra = {}) =>
+    live(id, { time_class: 'blitz', end_time: id, white: { username: 'Ann', rating: 1200, result: 'win' }, black: { username: 'bob', rating: 900, result: 'resigned' }, ...extra });
+
+  it('shows the newest first, a page at a time, without asking twice', async () => {
+    const { calls, fetcher } = server({
+      '/ann/games/archives': archives('ann', '2026/11', '2026/12'),
+      '/ann/games/2026/12': { games: [...Array.from({ length: 30 }, (_, i) => game(100 + i)), game(999, { rules: 'chess960' })] },
+      '/ann/games/2026/11': { games: [game(50, { white: { username: 'Ann', result: 'agreed' }, black: { username: 'bob', result: 'agreed' } })] },
+    });
+    const first = await listChesscomGames('Ann', fetcher);
+    expect(first.games).toHaveLength(20);
+    expect(first.games[0]).toEqual({
+      id: '129', white: { name: 'Ann', rating: '1200' }, black: { name: 'bob', rating: '900' }, result: '1-0', speed: 'blitz', time: 129000, pgn: 'pgn 129',
+    });
+    expect(calls).toHaveLength(2);
+    const second = await first.next!();
+    expect(second.games.map((g) => g.id)).toEqual([...Array.from({ length: 10 }, (_, i) => `${109 - i}`), '50']);
+    expect(second.games[10].result).toBe('1/2-1/2');
+    expect(second.next).toBeUndefined();
+    expect(calls).toHaveLength(3);
+  });
+  it('says if there’s no such player', async () => {
+    await expect(listChesscomGames('nobody', server({}).fetcher)).rejects.toMatchObject({ remedy: 'player' });
   });
 });

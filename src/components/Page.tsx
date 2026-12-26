@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { color, textStyle } from '../theme';
+import { color, STACK_GAP, textStyle } from '../theme';
 import { Header } from './Header';
 import { Logo } from './Logo';
 
@@ -28,6 +28,16 @@ export function Page({ title, intro, home, children }: Props) {
         {children}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Part of a page, under its own heading. */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: STACK_GAP }}>
+      <Text role="heading" aria-level={2} style={textStyle.title}>{title}</Text>
+      {children}
+    </View>
   );
 }
 

@@ -7,14 +7,17 @@ import { launch } from 'puppeteer-core';
 
 const ROOT = path.join(import.meta.dirname, '../../dist');
 const BASE = '/blunder-buddy';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 const CHESSCOM = 'https://api.chess.com/pub/player';
+const LICHESS = 'https://lichess.org';
 const CHROME =
   process.env.CHROME ??
   ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((file) => fs.existsSync(file));
 
 /** Like GitHub Pages: a folder wins over a page with the same name, and the site is under a path. */
+let down = false;
 const server = http.createServer((request, response) => {
+  if (down) return request.socket.destroy();
   const { pathname } = new URL(request.url, 'http://localhost');
   const file = path.join(ROOT, decodeURIComponent(pathname.slice(BASE.length)) || 'index.html');
   const found = [file, `${file}.html`, path.join(file, 'index.html')].find((f) => fs.existsSync(f));
@@ -31,20 +34,23 @@ const site = `http://127.0.0.1:${server.address().port}${BASE}`;
 const browser = await launch({ executablePath: CHROME, headless: true, args: process.env.CI ? ['--no-sandbox'] : [] });
 
 /** Opens a page in a fresh profile. Anything that goes wrong in it fails the check. */
-async function check(name, route, steps, { fake, missing } = {}) {
+async function check(name, route, steps, { fake, missing, offline } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   page.setDefaultTimeout(60_000);
+  // Its requests can't be watched or faked, so only the check that needs it has it.
+  if (!offline) await page.setBypassServiceWorker(true);
   const problems = [];
+  const isFake = (url) => fake && (url.startsWith(CHESSCOM) || url.startsWith(LICHESS));
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && !(missing && r.url() === `${site}${route}`) && problems.push(`${r.status()} ${r.url()}`));
-  page.on('request', (r) => !/^(blob|data):/.test(r.url()) && !r.url().startsWith(site) && !(fake && r.url().startsWith(CHESSCOM)) && problems.push(`Outside request: ${r.url()}`));
+  page.on('request', (r) => !/^(blob|data):/.test(r.url()) && !r.url().startsWith(site) && !isFake(r.url()) && problems.push(`Outside request: ${r.url()}`));
   if (fake) {
     await page.setRequestInterception(true);
     page.on('request', (r) => {
-      if (!r.url().startsWith(CHESSCOM)) return r.continue();
-      const body = fake[r.url().slice(CHESSCOM.length)];
-      r.respond({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body ?? {}) });
+      if (!isFake(r.url())) return r.continue();
+      const body = fake[r.url().replace(CHESSCOM, '').replace(/\?.*/, '')];
+      r.respond({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: typeof body === 'string' ? body : JSON.stringify(body ?? {}) });
       if (!body) problems.push(`Unexpected request: ${r.url()}`);
     });
   }
@@ -88,8 +94,16 @@ const LINK = 'https://www.chess.com/game/live/190000000050';
 const GAMES = {
   '/bob/games/archives': { archives: [`${CHESSCOM}/bob/games/2026/12`] },
   '/bob/games/2026/12': {
-    games: [{ url: LINK, rules: 'chess', pgn: `[Site "Chess.com"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
+    games: [{ url: LINK, rules: 'chess', time_class: 'rapid', end_time: 1798286820, white: { username: 'Alice', rating: 1200, result: 'win' }, black: { username: 'Bob', rating: 1100, result: 'checkmated' }, pgn: `[Site "Chess.com"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
   },
+};
+const LICHESS_PGN = `[Site "https://lichess.org/game/q7ZvsdUF"]\n[White "Alice"]\n[Black "Bob"]\n[Date "2026.12.24"]\n[Result "1-0"]\n[Variant "Standard"]\n\n${MATE}`;
+const LICHESS_GAMES = {
+  [`${LICHESS}/game/export/q7ZvsdUF`]: LICHESS_PGN,
+  [`${LICHESS}/api/games/user/bob`]: `${JSON.stringify({
+    id: 'q7ZvsdUF', speed: 'blitz', createdAt: 1798286820678, winner: 'white', moves: 'e4 e5', pgn: LICHESS_PGN,
+    players: { white: { user: { name: 'Alice' }, rating: 1500 }, black: { user: { name: 'Bob' }, rating: 1400 } },
+  })}\n`,
 };
 /** Black's side is at the bottom when Black's name is the lower one. */
 const topPlayer = (page) => page.evaluate(() => document.body.innerText.match(/Alice|Bob/)[0]);
@@ -228,11 +242,57 @@ await Promise.all([
     await page.goBack();
     await box();
     await page.goBack();
+    await analyzed(page); // the home page lists its name too
     await see('First');
     await page.reload();
     await see('First');
     await see('% accuracy');
   }),
+  check('lists recent reviews, and opens and removes them', '/', async ({ page, see, press, paste }) => {
+    const game = (white) => `[White "${white}"]\n[Black "Rival"]\n[Date "2026.12.24"]\n[Result "1-0"]\n\n${MATE}`;
+    for (const white of ['First', 'Second']) {
+      await page.goto(site);
+      await paste(game(white));
+      await press('Review');
+      await analyzed(page);
+    }
+    let engines = 0;
+    page.on('request', (r) => (engines += r.url().includes('stockfish')));
+    await page.goto(site);
+    await see('Recent reviews');
+    await (await page.waitForSelector('[aria-label^="Review First vs Rival"]')).click();
+    await analyzed(page);
+    await see('First');
+    assert.equal(engines, 0);
+    await page.goBack();
+    // Opening it moved it to the top.
+    await page.waitForFunction(() => /First[^]*Second/.test(document.body.innerText));
+    await press('Remove First vs Rival');
+    await page.waitForFunction(() => !document.body.innerText.includes('First'));
+    await page.reload();
+    await see('Second');
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /First/);
+  }),
+  check('opens a Lichess link, from the right side', `/import#game=${encodeURIComponent('Look! https://lichess.org/q7ZvsdUF/black')}`, async ({ page }) => {
+    await analyzed(page);
+    assert.equal(await topPlayer(page), 'Alice');
+  }, { fake: LICHESS_GAMES }),
+  check('picks from someone’s games on either site', '/', async ({ page, see, press }) => {
+    await press('Pick from your games');
+    await page.type('[aria-label="Chess.com username"]', 'bob');
+    await press('Show');
+    await see('Rapid · ');
+    await (await page.waitForSelector('[role=radio][aria-label="Lichess"]')).click();
+    await page.type('[aria-label="Lichess username"]', 'bob');
+    await press('Show');
+    await see('Blitz · ');
+    await (await page.waitForSelector('[aria-label^="Review Alice vs Bob"]')).click();
+    await analyzed(page);
+    assert.equal(await topPlayer(page), 'Alice');
+    // It remembers who, and lists their games straight away.
+    await page.goto(`${site}/games`);
+    await see('Blitz · ');
+  }, { fake: { ...GAMES, ...LICHESS_GAMES } }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
     assert.equal(await page.title(), 'Page not found | Blunder Buddy');
@@ -333,5 +393,25 @@ await Promise.all([
     await page.waitForFunction(() => !document.querySelector('[aria-label="What’s on b2?"]'));
   }),
 ]);
+// Last, because it takes the site down.
+await check('works offline after one visit', '/', async ({ page, see, press, paste }) => {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve));
+  });
+  const files = await page.evaluate(async () => (await (await caches.open('blunder-buddy')).keys()).map((r) => r.url));
+  assert.ok(!files.some((url) => url.includes('/photo-reader/')), 'The photo reader shouldn’t be downloaded until it’s used.');
+  down = true;
+  await page.reload();
+  await paste(MATE);
+  await press('Review');
+  await analyzed(page);
+  await page.reload();
+  await see('% accuracy');
+  await page.goto(`${site}/setup`);
+  await see('Set up a position');
+  await page.goto(`${site}/nope`);
+  await see('Page not found');
+}, { offline: true });
 await browser.close();
 server.close();

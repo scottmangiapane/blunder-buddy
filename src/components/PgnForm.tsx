@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { messageOf } from '../core/errors';
-import { LookupError } from '../core/chesscom';
+import { LookupError } from '../core/lookup';
 import { isPosition } from '../core/position';
-import { openShared } from '../state/currentGame';
+import { openShared } from '../state/games';
 import { color, STACK_GAP, textStyle } from '../theme';
 import { Button } from './Button';
 
@@ -42,7 +42,7 @@ export function PlayerForm({ text, reason, replace }: { text: string; reason: st
         placeholder="Chess.com username"
         placeholderTextColor={color.dim}
         aria-label="Chess.com username"
-        style={styles.input}
+        style={textStyle.input}
       />
       <Button title={busy ? 'Finding your game…' : 'Find game'} primary disabled={busy || !player} onPress={() => void submit()} />
     </View>
@@ -87,10 +87,10 @@ export function PgnForm({ initialText = '', initialError = '' }) {
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
-          placeholder="Chess.com link, PGN or FEN"
+          placeholder="Game link, PGN or FEN"
           placeholderTextColor={color.dim}
           aria-label="Game"
-          style={[styles.input, styles.paste]}
+          style={[textStyle.input, styles.paste]}
         />
         {!asking && <Button title={busy ? 'Finding…' : isPosition(text) ? 'Analyze' : 'Review'} primary disabled={busy || !text.trim()} onPress={() => void submit(text)} />}
       </View>
@@ -103,9 +103,5 @@ export function PgnForm({ initialText = '', initialError = '' }) {
 const styles = StyleSheet.create({
   form: { gap: STACK_GAP },
   row: { flexDirection: 'row', gap: 8 },
-  input: {
-    height: 50, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 8, borderWidth: 1, borderColor: color.line,
-    backgroundColor: color.surface, color: color.text, fontSize: 16, lineHeight: 22, textAlignVertical: 'top',
-  },
   paste: { flex: 1, minWidth: 0 },
 });

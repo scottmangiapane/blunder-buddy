@@ -40,8 +40,12 @@ export function extractPgn(text: string): string {
   return result ? body.slice(0, result.index! + result[0].length) : body;
 }
 
+/** Some of these have only legal chess moves, but the engine would judge them by the wrong rules. */
+const VARIANT = /^\[\s*Variant\s+"[^"]*(?:960|fischer|crazyhouse|bughouse|atomic|anti|giveaway|suicide|horde|hill|check|racing)/im;
+
 export function parseGame(text: string): Game {
   const pgn = extractPgn(text);
+  if (VARIANT.test(pgn)) throw new PgnError('That game is a chess variant, which can’t be reviewed yet.');
   const chess = new Chess();
   try {
     chess.loadPgn(plainComments(plainQuotes(pgn)));
@@ -76,7 +80,7 @@ export function parseGame(text: string): Game {
 }
 
 /**
- * Reads `#game=<percent-encoded text>`, where the text is a PGN or a Chess.com share message.
+ * Reads `#game=<percent-encoded text>`, where the text is a PGN, a FEN, or text with a game link.
  * The value is always last, so it may contain anything.
  */
 export function sharedFromHash(hash: string): string | null {

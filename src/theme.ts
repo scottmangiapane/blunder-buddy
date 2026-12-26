@@ -30,6 +30,11 @@ export const textStyle = {
   link: { color: color.text, fontSize: 16, textDecorationLine: 'underline' },
   /** On a line of its own, with room to tap. */
   loneLink: { alignSelf: 'center', padding: 8, color: color.text, fontSize: 16, textDecorationLine: 'underline' },
+  /** A box to type in. */
+  input: {
+    height: 50, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 8, borderWidth: 1, borderColor: color.line,
+    backgroundColor: color.surface, color: color.text, fontSize: 16, lineHeight: 22, textAlignVertical: 'top',
+  },
 } satisfies Record<string, TextStyle>;
 
 /** Between stacked buttons, and whatever goes with them. Buttons side by side are 8 apart. */

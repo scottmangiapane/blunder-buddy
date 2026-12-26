@@ -6,10 +6,10 @@ import { Page } from '../components/Page';
 import { PgnForm, PlayerForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
 import { messageOf } from '../core/errors';
-import { LookupError } from '../core/chesscom';
+import { LookupError } from '../core/lookup';
 import { sharedFromHash } from '../core/pgn';
 import { pageMetadata } from '../metadata';
-import { openShared } from '../state/currentGame';
+import { openShared } from '../state/games';
 import { useSharedHash } from '../state/useSharedHash';
 import { STACK_GAP } from '../theme';
 
@@ -23,7 +23,7 @@ interface Failure {
 
 /**
  * Where the iOS Shortcut and Android's share menu land:
- * /import#game=<percent-encoded PGN, FEN, or text with a Chess.com game link>.
+ * /import#game=<percent-encoded PGN, FEN, or text with a game link>.
  * The fragment is never sent to the host.
  */
 export default function Import() {

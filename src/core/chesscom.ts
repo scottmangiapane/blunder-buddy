@@ -1,21 +1,11 @@
-/** Finds a shared Chess.com game through its public API, which lists games by player and month. */
+/** Finds games through Chess.com's public API, which lists them by player and month. */
+import { get as lookUp, LookupError, PAGE_SIZE, type Fetch, type GamePage, type ListedGame } from './lookup';
 
 const API = 'https://api.chess.com/pub/player';
 const MAX_MONTHS = 12;
 /** Known players are only guesses, so they get few requests before we ask instead: 8 at most. */
 const MAX_GUESSES = 2;
 const GUESS_MONTHS = 3;
-
-type Remedy = 'retry' | 'player';
-
-export class LookupError extends Error {
-  /** What could make it work: trying again later, or naming one of the players. */
-  readonly remedy?: Remedy;
-  constructor(message: string, remedy?: Remedy) {
-    super(message);
-    this.remedy = remedy;
-  }
-}
 
 export interface SharedGame {
   id: string;
@@ -47,25 +37,34 @@ export function parseShared(text: string): SharedGame | null {
   };
 }
 
+interface ApiPlayer {
+  username: string;
+  rating?: number;
+  result: string;
+}
+
 interface ApiGame {
   url: string;
   pgn?: string;
   rules: string;
+  time_class: string;
+  /** In seconds. */
+  end_time: number;
+  white: ApiPlayer;
+  black: ApiPlayer;
 }
 
-type Fetch = (url: string) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
+const get = <T>(path: string, fetcher: Fetch) => lookUp('Chess.com', () => fetcher(`${API}/${path}`), (r) => r.json() as Promise<T>);
 
-async function get<T>(url: string, fetcher: Fetch): Promise<T | null> {
-  try {
-    const response = await fetcher(url);
-    if (response.status === 404 || response.status === 410) return null;
-    if (response.ok) return (await response.json()) as T;
-  } catch {
-    // Offline, cut off partway, or something in between answered with a page of its own.
-    throw new LookupError('Couldn’t reach Chess.com. Check your connection and try again.', 'retry');
-  }
-  throw new LookupError('Chess.com isn’t answering right now. Try again in a minute.', 'retry');
+/** The months this player has games in, newest first, or null if there's no such player. */
+async function monthsOf(player: string, fetcher: Fetch): Promise<string[] | null> {
+  const list = await get<{ archives: string[] }>(`${encodeURIComponent(player.toLowerCase())}/games/archives`, fetcher);
+  // Use only the date, so a response can't send us to another address.
+  return list && list.archives.flatMap((month) => month.match(/\/(\d{4}\/\d{2})$/)?.[1] ?? []).reverse();
 }
+
+const gamesIn = async (player: string, month: string, fetcher: Fetch) =>
+  (await get<{ games: ApiGame[] }>(`${encodeURIComponent(player.toLowerCase())}/games/${month}`, fetcher))?.games ?? [];
 
 const idOf = (game: ApiGame) => game.url.split('/').pop() ?? '';
 
@@ -76,13 +75,10 @@ async function findIn(
   months: number,
   fetcher: Fetch,
 ): Promise<string | null | undefined> {
-  const base = `${API}/${encodeURIComponent(player.toLowerCase())}/games`;
-  const list = await get<{ archives: string[] }>(`${base}/archives`, fetcher);
-  if (!list) return undefined;
-  for (const month of list.archives.slice(-months).reverse()) {
-    // Use only the date, so a response can't send us to another address.
-    const date = month.match(/\/(\d{4}\/\d{2})$/)?.[1];
-    const games = (date && (await get<{ games: ApiGame[] }>(`${base}/${date}`, fetcher))?.games) || [];
+  const all = await monthsOf(player, fetcher);
+  if (!all) return undefined;
+  for (const month of all.slice(0, months)) {
+    const games = await gamesIn(player, month, fetcher);
     const found = games.find((g) => idOf(g) === shared.id);
     if (found) {
       if (found.rules !== 'chess' || !found.pgn) {
@@ -106,8 +102,8 @@ export interface Candidates {
 
 export async function fetchSharedPgn(
   shared: SharedGame,
-  { named, known = [] }: Candidates = {},
-  fetcher: Fetch = (url) => fetch(url),
+  { named, known = [] }: Candidates,
+  fetcher: Fetch,
 ): Promise<string> {
   if (shared.bot) {
     throw new LookupError('Chess.com doesn’t share games against bots. Copy the game’s PGN and paste it here instead.');
@@ -136,4 +132,37 @@ export async function fetchSharedPgn(
     throw new LookupError('Chess.com hasn’t listed that game yet. If it just finished, try again in a minute.', 'retry');
   }
   throw new LookupError('Enter the Chess.com username of either player to find this game.', 'player');
+}
+
+const describe = ({ username, rating }: ApiPlayer) => ({ name: username, rating: rating?.toString() });
+
+const listed = (g: ApiGame): ListedGame => ({
+  id: idOf(g),
+  white: describe(g.white),
+  black: describe(g.black),
+  result: g.white.result === 'win' ? '1-0' : g.black.result === 'win' ? '0-1' : '1/2-1/2',
+  speed: g.time_class,
+  time: g.end_time * 1000,
+  pgn: g.pgn!,
+});
+
+/** Someone's latest games. Variants are left out. */
+export async function listChesscomGames(player: string, fetcher: Fetch): Promise<GamePage> {
+  const months = await monthsOf(player, fetcher);
+  if (!months) throw new LookupError(`There’s no Chess.com player called ${player}.`, 'player');
+  /** `ready` is games already fetched but not shown, because a month can have hundreds. */
+  const page = async (ready: ListedGame[], left: string[]): Promise<GamePage> => {
+    let used = 0;
+    while (ready.length < PAGE_SIZE && used < Math.min(left.length, GUESS_MONTHS)) {
+      const games = await gamesIn(player, left[used++], fetcher);
+      const newest = games.filter((g) => g.rules === 'chess' && g.pgn).map(listed).sort((a, b) => b.time - a.time);
+      ready = [...ready, ...newest];
+    }
+    const [rest, monthsLeft] = [ready.slice(PAGE_SIZE), left.slice(used)];
+    return {
+      games: ready.slice(0, PAGE_SIZE),
+      next: rest.length || monthsLeft.length ? () => page(rest, monthsLeft) : undefined,
+    };
+  };
+  return page([], months);
 }

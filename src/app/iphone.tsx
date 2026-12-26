@@ -53,6 +53,16 @@ export default function IPhone() {
         To move it higher in the list, scroll to the bottom of the share menu, tap Edit Actions, and add it to your
         favorites.
       </Text>
+      <Steps
+        title="Open it like an app"
+        steps={[
+          'Open this site in Safari and tap Share, then Add to Home Screen.',
+          'Open it from there once while you’re online. After that, it works offline too.',
+        ]}
+      />
+      <Text style={styles.text}>
+        Games you share from Chess.com open in Safari, which keeps its own list of recent reviews.
+      </Text>
       <Link href="/" style={textStyle.loneLink}>Paste a game instead</Link>
     </Page>
   );

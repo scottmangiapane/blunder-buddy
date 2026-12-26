@@ -1,10 +1,17 @@
-/** How many games opened on this device each Chess.com player was in, least likely "me" first. */
+/** How many games opened on this device each player on a site was in, least likely "me" first. */
 export type PlayerCounts = Record<string, number>;
 
 type Headers = Record<string, string>;
 
+export type Site = 'chesscom' | 'lichess';
+
+/** Where a game was played, if it's somewhere that people have usernames. */
+export function siteOf({ Site: site = '' }: Headers): Site | undefined {
+  if (/chess\.com/i.test(site)) return 'chesscom';
+  return /lichess\.org/i.test(site) ? 'lichess' : undefined;
+}
+
 export function countPlayers(counts: PlayerCounts, headers: Headers): PlayerCounts {
-  if (!/chess\.com/i.test(headers.Site ?? '')) return counts;
   const next = new Map(Object.entries(counts));
   for (const name of [headers.White, headers.Black]) {
     if (!name) continue;
