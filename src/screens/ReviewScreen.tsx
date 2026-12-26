@@ -25,13 +25,15 @@ interface Props {
   game: Game;
   saved: Evaluation[];
   startFlipped: boolean;
+  /** How many moves in to start. */
+  startPly: number;
 }
 
-export function ReviewScreen({ game, saved, startFlipped }: Props) {
+export function ReviewScreen({ game, saved, startFlipped, startPly }: Props) {
   const { wide, short, size } = useBoardSize();
   const focused = useIsFocused();
   const { evals, review, accuracy, progress, error, retry } = useReview(game, saved, focused);
-  const explorer = useExplorer(game);
+  const explorer = useExplorer(game, Math.max(0, Math.min(game.moves.length, startPly)));
   const { nav, move, preview, controls, goTo, watch } = explorer;
   const { ply } = nav;
   const variation = useVariation(game, nav, { evals, active: focused && !preview });

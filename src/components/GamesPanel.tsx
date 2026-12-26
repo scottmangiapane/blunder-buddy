@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { pgnDate, shortDate } from '../core/dates';
 import { messageOf } from '../core/errors';
@@ -12,8 +12,10 @@ import {
   accounts, firstList, forgetGame, openShared, recentGames, rememberList, reopenGame, type ListName, type RecentGame,
 } from '../state/games';
 import { useKept } from '../state/kept';
+import { asMine, PRACTICE_GAMES } from '../state/practice';
 import { usePullToRefresh } from '../state/pullToRefresh';
 import { useGameList } from '../state/useGameList';
+import { usePuzzleSearch } from '../state/usePuzzleSearch';
 import { STACK_GAP, textStyle } from '../theme';
 import { Accounts, SITE_NAMES, SITES } from './Accounts';
 import { Button } from './Button';
@@ -23,6 +25,9 @@ import { Tabs } from './Tabs';
 
 /** How many reviewed games to show to begin with. */
 const FIRST = 10;
+
+/** How many mistakes to find ahead of time, so that practice can start straight away. The practice page finds the rest. */
+const READY = 5;
 
 /** The person's games: the latest on each site they've connected, and the ones reviewed on this device. */
 export function GamesPanel() {
@@ -50,6 +55,7 @@ export function GamesPanel() {
   const tabs: [ListName, string][] = [...sites.map((site): [ListName, string] => [site, SITE_NAMES[site]]), ['reviewed', 'Reviewed']];
   return (
     <View style={styles.stack}>
+      {sites.length > 0 && <Button title="Practice your mistakes" primary onPress={() => router.push('/practice')} />}
       {sites.length > 0 && <Tabs label="Your games" tabs={tabs} on={list} onChange={pick} />}
       {player ? (
         <Latest key={`${list} ${player}`} site={list} player={player} onManage={() => setManaging(true)} />
@@ -85,7 +91,9 @@ function ListHeading({ title, action, onPress }: { title: string; action: string
 }
 
 function Latest({ site, player, onManage }: { site: Site; player: string; onManage: () => void }) {
-  const { games, hasMore, loadingMore, failed, refresh, more } = useGameList(site, player, useIsFocused());
+  const active = useIsFocused();
+  const { games, hasMore, loadingMore, failed, refresh, more } = useGameList(site, player, active);
+  usePuzzleSearch(useMemo(() => games && asMine(games.slice(0, PRACTICE_GAMES), player), [games, player]), active, READY);
   const reviewed = useKept(recentGames);
   const [problem, setProblem] = useState('');
 

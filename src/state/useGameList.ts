@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { messageOf } from '../core/errors';
-import { withLatest, type GamePage } from '../core/lookup';
+import { withLatest, type GamePage, type ListedGame } from '../core/lookup';
 import type { Site } from '../core/players';
 import { listGames, saveAccount } from './games';
 
@@ -20,6 +20,18 @@ export async function connect(site: Site, player: string) {
   const page = await listGames(site, player);
   lists.set(keyOf(site, player), { ...page, time: Date.now() });
   saveAccount(site, player);
+}
+
+/** Someone's latest games, as many as `count` if there are that many. Uses the list that's being shown if it can. */
+export async function latestGames(site: Site, player: string, count: number): Promise<ListedGame[]> {
+  const list = lists.get(keyOf(site, player));
+  let page: GamePage = list && Date.now() - list.time < FRESH ? list : await listGames(site, player);
+  let { games } = page;
+  while (games.length < count && page.next) {
+    page = await page.next();
+    games = [...games, ...page.games];
+  }
+  return games.slice(0, count);
 }
 
 /** Someone's latest games. `active` is false while another page is on top. The site and player can't change. */

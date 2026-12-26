@@ -55,6 +55,12 @@ only kept on the device.
 takes for a crawler, including `curl`, headless Chrome and Android's usual user agent, so `src/state/request.ts` gives
 the app a name of its own.
 
+## Practice
+
+Turns the mistakes in someone's latest 20 games into puzzles. `src/engine/findMistakes.ts` skims each game, then checks what it
+finds. A mistake only becomes a puzzle if just one or two moves weren't mistakes, and any of those solves it. The home page finds
+a few ahead of time while it's open, and the practice page finds the rest. Each game is only looked through once.
+
 ## Positions
 
 `/analyze#fen=<FEN, with "_" for spaces>` explores one position, searching deeper while it stays on the

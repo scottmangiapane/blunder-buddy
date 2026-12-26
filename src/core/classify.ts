@@ -33,11 +33,14 @@ export function materialBalance(move: GameMove): number {
   return balance;
 }
 
+/** Giving away more expected score than this is a mistake. */
+export const MISTAKE_LOSS = 0.1;
+
 /** Bands follow Chess.com's published expected-points table. */
 function band(loss: number): Label {
   if (loss <= 0.02) return 'excellent';
   if (loss <= 0.05) return 'good';
-  if (loss <= 0.1) return 'inaccuracy';
+  if (loss <= MISTAKE_LOSS) return 'inaccuracy';
   if (loss <= 0.2) return 'mistake';
   return 'blunder';
 }
@@ -70,7 +73,7 @@ export function classify({ move, prev, before, after, beforePrev }: Context): { 
     return { label: 'best', loss };
   }
   // The opponent slipped and this move hands the advantage straight back.
-  if (loss > 0.1 && beforePrev) {
+  if (loss > MISTAKE_LOSS && beforePrev) {
     const gift = pov(before) - pov(beforePrev);
     if (gift > 0.1 && pov(after) >= pov(beforePrev) - 0.05) return { label: 'miss', loss };
   }
@@ -123,7 +126,7 @@ export function reviewGame(game: Game, evals: (Evaluation | undefined)[], book: 
       beforePrev: i > 0 ? evals[i - 1] : undefined,
     });
     // Every move up to the last known position is theory, unless it's an outright error.
-    if (move.ply <= bookPly && result.loss <= 0.1) result.label = 'book';
+    if (move.ply <= bookPly && result.loss <= MISTAKE_LOSS) result.label = 'book';
     return result;
   });
   return { moves, opening };

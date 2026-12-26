@@ -117,6 +117,14 @@ export function play(nav: Nav, game: Game, move: GameMove, animate: boolean): Na
   return { ...nav, line: [...nav.line.slice(0, nav.at), move], at: nav.at + 1, slide };
 }
 
+/** What's already known of the position after a move, if it starts one of the lines found before it. */
+export function evaluationAfter({ depth, lines }: Evaluation, uci: string): Evaluation | undefined {
+  const line = lines.find(({ pv }) => pv[0] === uci);
+  if (!line) return undefined;
+  const rest = line.pv.slice(1);
+  return { score: line.score, win: line.win, depth, lines: rest.length ? [{ ...line, pv: rest }] : [] };
+}
+
 /** The engine's choice instead of this move, or undefined if it was this move or isn't known. */
 export function betterMove(move: GameMove, before?: Evaluation): Line | undefined {
   const top = before?.lines[0];

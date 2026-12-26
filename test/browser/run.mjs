@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { Chess } from 'chess.js';
 import { launch } from 'puppeteer-core';
 
 const ROOT = path.join(import.meta.dirname, '../../dist');
@@ -106,6 +107,10 @@ const GAMES = {
     games: [{ url: LINK, rules: 'chess', time_class: 'rapid', end_time: 1798286820, fen: MATED, white: { username: 'Alice', rating: 1200, result: 'win' }, black: { username: 'Bob', rating: 1100, result: 'checkmated' }, pgn: `[Site "Chess.com"]\n[Link "${LINK}"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
   },
 };
+/** Black, who is Bob, doesn't take back on move 4. */
+const MISTAKES = `[Site "Chess.com"]\n[Link "${LINK}2"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 h6 5. Ba4 b5 6. Bb3 1-0`;
+const MISTAKES_GAMES = structuredClone(GAMES);
+Object.assign(MISTAKES_GAMES['/bob/games/2026/12'].games[0], { url: `${LINK}2`, pgn: MISTAKES });
 /** For the check that adds one. */
 const NEW_GAMES = structuredClone(GAMES);
 const LICHESS_PGN = `[Site "https://lichess.org/game/q7ZvsdUF"]\n[White "Alice"]\n[Black "Bob"]\n[Date "2026.12.24"]\n[Result "1-0"]\n[Variant "Standard"]\n\n${MATE}`;
@@ -245,7 +250,7 @@ await Promise.all([
     assert.equal(await bar(), phone);
     await page.setViewport({ width: 1280, height: 800 });
     const computer = await bar();
-    for (const [title, text] of [['Scan a board', 'Choose a photo'], ['Set up a position', 'White to move'], ['Games', 'Your games']]) {
+    for (const [title, text] of [['Practice', 'Connect Chess.com or Lichess first'], ['Scan a board', 'Choose a photo'], ['Set up a position', 'White to move'], ['Games', 'Your games']]) {
       await (await shown('[role=navigation] a', title)).click();
       await see(text);
       await shown('[aria-current=page]', title);
@@ -372,6 +377,37 @@ await Promise.all([
     await see('Lost · Bullet · ');
     assert.equal(await rows(), 2);
   }, { fake: NEW_GAMES }),
+  check('turns someone’s own mistakes into puzzles', '/', async ({ page, shown, see, press, drag, type }) => {
+    await type('Chess.com username', 'bob');
+    await press('Connect Chess.com');
+    await press('Practice your mistakes');
+    await see('Find a better move for Black');
+    const bar = async () => (await shown('[aria-label^="Evaluation"]')).evaluate((e) => e.ariaLabel);
+    const before = await bar();
+    // Plays the same mistake again.
+    const placement = await (await shown('[aria-label^="Chess board"]')).evaluate((e) => e.ariaLabel.split(' ').at(-1));
+    const game = new Chess();
+    game.loadPgn(MISTAKES);
+    const { from, to, san } = game.history({ verbose: true }).find((m) => m.before.startsWith(placement));
+    await see(`You played ${san} against Alice`);
+    const turned = (name) => square(name).map((n) => 1 - n); // Black is at the bottom
+    await drag('Chess board', turned(from), turned(to));
+    await shown('[aria-label^="Punished by"], [aria-label^="Best reply"]');
+    assert.notEqual(await bar(), before);
+    assert.equal(await page.$('[aria-label^="Best was"]'), null); // that would give it away
+    await press('Try again');
+    await see('Find a better move for Black');
+    assert.equal(await bar(), before);
+    await press('Show answer');
+    await press('Back to puzzle');
+    await see('The answer');
+    await press('Review game');
+    await see('Game review');
+    await see(`${san} is`);
+    // It counts as tried, though Next was never pressed.
+    await page.goto(`${site}/practice`);
+    await page.waitForFunction((san) => /Find a better move|That’s all for now/.test(document.body.innerText) && !document.body.innerText.includes(`You played ${san} `), {}, san);
+  }, { fake: MISTAKES_GAMES }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
     assert.equal(await page.title(), 'Page not found | No Takebacks');

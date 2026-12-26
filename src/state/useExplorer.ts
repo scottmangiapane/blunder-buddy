@@ -21,8 +21,8 @@ export type Explorer = ReturnType<typeof useExplorer>;
  * Everything about moving around a game: stepping through it, trying other moves, and watching the
  * engine's lines play out. A game with no moves is one position, where every move is being tried.
  */
-export function useExplorer(game: Game) {
-  const [board, setBoard] = useState(START);
+export function useExplorer(game: Game, startPly = 0) {
+  const [board, setBoard] = useState<Nav>({ ...START, ply: startPly });
   const [preview, setPreview] = useState<Preview | null>(null);
   const { ply, at, line } = board;
   const last = game.moves.length;

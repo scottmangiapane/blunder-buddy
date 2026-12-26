@@ -9,7 +9,7 @@ import { Logo } from './Logo';
 
 export const HEADER_HEIGHT = 56;
 
-const PLACES: [href: Href & string, title: string][] = [['/', 'Games'], ['/photo', 'Scan a board'], ['/setup', 'Set up a position']];
+const PLACES: [href: Href & string, title: string][] = [['/', 'Games'], ['/practice', 'Practice'], ['/photo', 'Scan a board'], ['/setup', 'Set up a position']];
 
 export interface Heading {
   title: string;
