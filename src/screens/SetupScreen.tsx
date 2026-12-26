@@ -27,7 +27,7 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
   const { height } = useWindowDimensions();
   /** Sharing another picture takes this one's page away. */
   const hasPhotoPage = usePageBelow() === 'photo';
-  const { wide, size } = useBoardSize(EDIT_ROWS);
+  const { wide, short, size } = useBoardSize(EDIT_ROWS);
   const [setup, setSetup] = useState(initial);
   const [reading, setReading] = useState(read);
   /** Until the board is cleared or reset, after which the guesses mean nothing. */
@@ -63,7 +63,7 @@ export function SetupScreen({ initial, side, reading: read }: Props) {
     });
 
   // On phones this takes whatever height the board leaves, so that both can be seen at once.
-  const room = wide ? 260 : Math.max(150, height - editHeight(size) - 150);
+  const room = wide ? (short ? 150 : 260) : Math.max(150, height - editHeight(size) - 150);
 
   return (
     <BoardLayout

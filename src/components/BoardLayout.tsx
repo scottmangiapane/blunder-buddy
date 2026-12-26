@@ -11,15 +11,15 @@ const PANEL = 400;
 /** The biggest the board gets with everything else under it. */
 const MAX_BOARD = 640;
 
-/** `rows` is the height of everything on the board's side, in squares, if more than the board's 8. */
+/** `short` is when there's little room beside the board. `rows` is the height of everything on the board's side, in squares, if more than the board's 8. */
 export function useBoardSize(rows = 8) {
   const { width, height } = useWindowDimensions();
-  // Side by side needs enough height for the summary and the moves; otherwise everything scrolls.
-  const wide = width >= WIDE && height >= 720;
+  // Side by side needs enough height for a few moves under everything else; otherwise it all scrolls.
+  const wide = width >= WIDE && height >= 560;
   const tall = (height - HEADER_HEIGHT - (wide ? 108 : 212)) * (8 / rows);
   const room = wide ? Math.min(tall, width - 480) : Math.min(width - EVAL_BAR_WIDTH, tall, MAX_BOARD);
   // Short windows, like a phone on its side, scroll instead of shrinking the board to nothing.
-  return { wide, size: 8 * Math.floor(Math.max(240, room) / 8) };
+  return { wide, short: height < 720, size: 8 * Math.floor(Math.max(240, room) / 8) };
 }
 
 interface Props {

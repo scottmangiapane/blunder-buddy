@@ -28,7 +28,7 @@ interface Props {
 }
 
 export function ReviewScreen({ game, saved, startFlipped }: Props) {
-  const { wide, size } = useBoardSize();
+  const { wide, short, size } = useBoardSize();
   const focused = useIsFocused();
   const { evals, review, accuracy, progress, error, retry } = useReview(game, saved, focused);
   const explorer = useExplorer(game);
@@ -121,8 +121,15 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
     </View>
   );
   const graph = <EvalGraph evals={evals} moves={review.moves} ply={ply} onSelect={goTo} />;
-  const moves = <MoveList moves={game.moves} reviews={review.moves} ply={ply} onSelect={goTo} />;
   const summary = <Summary game={game} review={review} compact={wide} />;
+  /** Beside the board in a short window, the summary would leave the moves no room. */
+  const summaryLast = wide && short;
+  const moves = (
+    <View style={{ gap: STACK_GAP }}>
+      <MoveList moves={game.moves} reviews={review.moves} ply={ply} onSelect={goTo} />
+      {summaryLast && summary}
+    </View>
+  );
   const buttons = <MoveControls controls={controls} first="First move" onFlip={() => setFlipped(!flipped)} />;
 
   return (
@@ -130,7 +137,7 @@ export function ReviewScreen({ game, saved, startFlipped }: Props) {
       {status}
       {card}
       {graph}
-      {summary}
+      {!summaryLast && summary}
     </BoardLayout>
   );
 }

@@ -249,6 +249,17 @@ await Promise.all([
       assert.equal(await bar(), computer);
     }
   }),
+  check('shows the board and the moves side by side on a small laptop', '/', async ({ page, shown, press, paste }) => {
+    await page.setViewport({ width: 1280, height: 600 });
+    await paste(MATE);
+    await press('Review');
+    await analyzed(page);
+    const board = await (await shown('[aria-label^="Chess board"]')).boundingBox();
+    const next = await (await shown('[aria-label="Next move"]')).boundingBox();
+    assert.ok(next.x > board.x + board.width && next.y + next.height <= 600, 'The controls aren’t beside the board.');
+    const move = await (await shown('[role=button][aria-label^="e4"]')).boundingBox();
+    assert.ok(move.y + move.height * 2 < next.y, 'There’s no room for the moves.');
+  }),
   check('goes home by the logo and back, keeping the right game', '/', async ({ page, shown, see }) => {
     await page.setViewport({ width: 1280, height: 800 }); // phones only have the logo at home
     const box = () => shown('[aria-label="Game"]');
