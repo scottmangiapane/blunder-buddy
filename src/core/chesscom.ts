@@ -56,7 +56,7 @@ interface ApiGame {
   black: ApiPlayer;
 }
 
-const get = <T>(path: string, fetcher: Fetch) => lookUp('Chess.com', () => fetcher(`${API}/${path}`), (r) => r.json() as Promise<T>);
+const get = <T>(path: string, fetcher: Fetch) => lookUp('Chess.com', (signal) => fetcher(`${API}/${path}`, signal), (r) => r.json() as Promise<T>);
 
 /** The months this player has games in, newest first, or null if there's no such player. */
 async function monthsOf(player: string, fetcher: Fetch): Promise<string[] | null> {

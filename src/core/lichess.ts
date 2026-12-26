@@ -23,7 +23,7 @@ export function parseLichess(text: string): LichessLink | null {
 
 export async function fetchLichessPgn(id: string, fetcher: Fetch): Promise<string> {
   const url = `${HOME}/game/export/${id}?clocks=true&evals=false`;
-  const pgn = await get(SITE, () => fetcher(url, { Accept: 'application/x-chess-pgn' }), (r) => r.text());
+  const pgn = await get(SITE, (signal) => fetcher(url, signal, { Accept: 'application/x-chess-pgn' }), (r) => r.text());
   if (!pgn) throw new LookupError('There’s no Lichess game at that link.');
   return pgn;
 }
@@ -57,7 +57,7 @@ const RESULTS = { white: '1-0', black: '0-1' };
 export async function listLichessGames(player: string, fetcher: Fetch, until?: number): Promise<GamePage> {
   const url = `${HOME}/api/games/user/${encodeURIComponent(player)}?max=${PAGE_SIZE}&pgnInJson=true&lastFen=true&clocks=true&evals=false&perfType=${SPEEDS}${until ? `&until=${until}` : ''}`;
   // One game on each line.
-  const found = await get(SITE, () => fetcher(url, { Accept: 'application/x-ndjson' }), async (r) =>
+  const found = await get(SITE, (signal) => fetcher(url, signal, { Accept: 'application/x-ndjson' }), async (r) =>
     (await r.text()).split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line) as ApiGame));
   if (!found) throw new LookupError(`There’s no Lichess player called ${player}.`, 'player');
   return {

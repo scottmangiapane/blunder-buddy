@@ -106,6 +106,8 @@ const GAMES = {
     games: [{ url: LINK, rules: 'chess', time_class: 'rapid', end_time: 1798286820, fen: MATED, white: { username: 'Alice', rating: 1200, result: 'win' }, black: { username: 'Bob', rating: 1100, result: 'checkmated' }, pgn: `[Site "Chess.com"]\n[Link "${LINK}"]\n[White "Alice"]\n[Black "Bob"]\n[Result "1-0"]\n\n${MATE}` }],
   },
 };
+/** For the check that adds one. */
+const NEW_GAMES = structuredClone(GAMES);
 const LICHESS_PGN = `[Site "https://lichess.org/game/q7ZvsdUF"]\n[White "Alice"]\n[Black "Bob"]\n[Date "2026.12.24"]\n[Result "1-0"]\n[Variant "Standard"]\n\n${MATE}`;
 const LICHESS_GAMES = {
   [`${LICHESS}/game/export/q7ZvsdUF`]: LICHESS_PGN,
@@ -352,6 +354,24 @@ await Promise.all([
     await press('Connect Chess.com or Lichess');
     await page.waitForSelector('[aria-label="Lichess username"]');
   }, { fake: { ...GAMES, ...LICHESS_GAMES } }),
+  check('finds new games when someone comes back from another app', '/', async ({ page, see, press, type }) => {
+    await type('Chess.com username', 'bob');
+    await press('Connect Chess.com');
+    await see('Lost · Rapid · ');
+    const rows = () => page.$$eval('[aria-label^="Review Alice vs Bob"]', (all) => all.length);
+    const comeBack = () => page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
+    const { games } = NEW_GAMES['/bob/games/2026/12'];
+    games.unshift({ ...games[0], url: `${LINK}1`, time_class: 'bullet', end_time: games[0].end_time + 600 });
+    let asked = 0;
+    page.on('request', (r) => { if (r.url().startsWith(CHESSCOM)) asked++; });
+    await comeBack(); // too soon to ask again
+    await new Promise((done) => setTimeout(done, 500));
+    assert.deepEqual([asked, await rows()], [0, 1]);
+    await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 120_000; });
+    await comeBack();
+    await see('Lost · Bullet · ');
+    assert.equal(await rows(), 2);
+  }, { fake: NEW_GAMES }),
   check('explains a wrong address', '/nope', async ({ page, see }) => {
     await see('Page not found');
     assert.equal(await page.title(), 'Page not found | Blunder Buddy');

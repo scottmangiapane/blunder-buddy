@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { messageOf } from '../core/errors';
-import type { GamePage } from '../core/lookup';
+import { withLatest, type GamePage } from '../core/lookup';
 import type { Site } from '../core/players';
 import { listGames, saveAccount } from './games';
 
-/** Coming back to the list after this long checks for new games. */
+/** Coming back to the list after this long checks for new games, from another page or another app. */
 const FRESH = 60_000;
 
 interface List extends GamePage {
@@ -35,36 +36,41 @@ export function useGameList(site: Site, player: string, active: boolean) {
   }, [key]);
   const fail = (e: unknown) => setFailed(messageOf(e, 'Couldn’t get those games.'));
 
-  const refresh = useCallback(() => {
-    listGames(site, player).then((page) => {
-      const before = lists.get(key);
-      const same = before && before.games[0]?.id === page.games[0]?.id;
-      // If there's nothing new, keeps any older games that were loaded.
-      show({ ...(same ? before : page), time: Date.now() });
-    }, (e: unknown) => {
-      if (!lists.has(key)) fail(e); // otherwise there's still a list to show
-    });
+  /** Only throws if there's still a list to show. */
+  const refresh = useCallback(async () => {
+    if (!lists.has(key)) setFailed('');
+    try {
+      const latest = await listGames(site, player);
+      show({ ...withLatest(lists.get(key), latest), time: Date.now() });
+    } catch (e) {
+      if (lists.has(key)) throw e;
+      fail(e);
+    }
   }, [site, player, key, show]);
 
   useEffect(() => {
-    if (active && Date.now() - (lists.get(key)?.time ?? 0) > FRESH) refresh();
+    if (!active) return;
+    const check = () => {
+      if (Date.now() - (lists.get(key)?.time ?? 0) > FRESH) refresh().catch(() => {}); // the old list will do
+    };
+    check();
+    const listener = AppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => listener.remove();
   }, [active, key, refresh]);
 
-  const retry = () => {
-    setFailed('');
-    refresh();
-  };
   const more = async () => {
     if (!list?.next || loadingMore) return;
     setLoadingMore(true);
     try {
       const page = await list.next();
-      show({ games: [...list.games, ...page.games], next: page.next, time: list.time });
+      const now = lists.get(key)!;
+      // New games may have been added meanwhile. If the whole list was replaced, these don't follow on from it.
+      if (now.next === list.next) show({ ...now, games: [...now.games, ...page.games], next: page.next });
     } catch (e) {
       fail(e);
     } finally {
       setLoadingMore(false);
     }
   };
-  return { games: list?.games, hasMore: !!list?.next, loadingMore, failed, retry, more };
+  return { games: list?.games, hasMore: !!list?.next, loadingMore, failed, refresh, more };
 }

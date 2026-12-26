@@ -7,5 +7,5 @@ import type { Fetch } from '../core/lookup';
  */
 const NAME: Record<string, string> = Platform.OS === 'web' ? {} : { 'User-Agent': 'BlunderBuddy/1.0' };
 
-export const request: Fetch = (url, headers) =>
-  fetch(url, { headers: url.startsWith('https://lichess.org/') ? { ...headers, ...NAME } : headers });
+export const request: Fetch = (url, signal, headers) =>
+  fetch(url, { signal, headers: url.startsWith('https://lichess.org/') ? { ...headers, ...NAME } : headers });

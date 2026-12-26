@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { pgnDate, shortDate } from '../core/dates';
 import { messageOf } from '../core/errors';
@@ -12,6 +12,7 @@ import {
   accounts, firstList, forgetGame, openShared, recentGames, rememberList, reopenGame, type ListName, type RecentGame,
 } from '../state/games';
 import { useKept } from '../state/kept';
+import { usePullToRefresh } from '../state/pullToRefresh';
 import { useGameList } from '../state/useGameList';
 import { STACK_GAP, textStyle } from '../theme';
 import { Accounts, SITE_NAMES, SITES } from './Accounts';
@@ -84,9 +85,18 @@ function ListHeading({ title, action, onPress }: { title: string; action: string
 }
 
 function Latest({ site, player, onManage }: { site: Site; player: string; onManage: () => void }) {
-  const { games, hasMore, loadingMore, failed, retry, more } = useGameList(site, player, useIsFocused());
+  const { games, hasMore, loadingMore, failed, refresh, more } = useGameList(site, player, useIsFocused());
   const reviewed = useKept(recentGames);
   const [problem, setProblem] = useState('');
+
+  usePullToRefresh(useCallback(async () => {
+    setProblem('');
+    try {
+      await refresh();
+    } catch (e) {
+      setProblem(messageOf(e, 'Couldn’t check for new games.'));
+    }
+  }, [refresh]));
 
   const review = async (game: ListedGame) => {
     setProblem('');
@@ -118,7 +128,7 @@ function Latest({ site, player, onManage }: { site: Site; player: string; onMana
         </GameRows>
       )}
       {failed ? (
-        <RetryError message={failed} onRetry={games ? () => void more() : retry} />
+        <RetryError message={failed} onRetry={() => void (games ? more() : refresh())} />
       ) : !games ? (
         <Text role="status" style={textStyle.detail}>Getting your games…</Text>
       ) : hasMore ? (

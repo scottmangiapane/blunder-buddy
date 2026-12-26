@@ -4,7 +4,7 @@ import { parseGame } from '../src/core/pgn';
 
 const server = (status: number, body: string) => {
   const calls: { url: URL; headers?: Record<string, string> }[] = [];
-  const fetcher = async (url: string, headers?: Record<string, string>) => {
+  const fetcher = async (url: string, _: AbortSignal, headers?: Record<string, string>) => {
     calls.push({ url: new URL(url), headers });
     return { ok: status === 200, status, text: async () => body, json: async () => JSON.parse(body) };
   };
